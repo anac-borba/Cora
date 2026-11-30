@@ -74,6 +74,7 @@
 
   /* ---------- Telas (entrar / problema / app) ---------- */
   function show(which) {
+    { const sk = document.getElementById('skeleton'); if (sk) sk.hidden = true; }
     $('#login').hidden = which !== 'login';
     $('#problem').hidden = which !== 'problem';
     $('#app').hidden = which !== 'app';
@@ -137,7 +138,7 @@
             const raw0 = localStorage.getItem('mg-store');
             if (raw0) {
               STORE = Object.assign(defaultStore(), JSON.parse(raw0));
-              fetch('/api/store', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store: STORE }) }).catch(() => {});
+              fetch('/api/store', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store: STORE }) }).then((r) => { if (!r.ok) throw new Error('x'); }).catch(() => { if (Date.now() - lastErrToast > 8000) { lastErrToast = Date.now(); toast({ title: 'Não consegui salvar na nuvem', message: 'Suas mudanças podem não aparecer nos outros aparelhos.', tone: 'error', duration: 5000 }); } });
             }
           } catch (e) { /* ignorado */ }
           return;
@@ -150,12 +151,63 @@
       if (raw) STORE = Object.assign(defaultStore(), JSON.parse(raw));
     } catch (e) { /* ignorado */ }
   }
+  /* ---------- Avisos (toast): entra "juntando", sai "dissolvendo" ---------- */
+  const TOAST_MAX = 3;
+  let toastBox = null, lastErrToast = 0;
+  function toastHost() {
+    if (toastBox) return toastBox;
+    toastBox = document.createElement('div');
+    toastBox.id = 'toasts'; toastBox.setAttribute('role', 'status'); toastBox.setAttribute('aria-live', 'polite');
+    try { toastBox.setAttribute('popover', 'manual'); } catch (e) { /* ignorado */ }
+    document.body.appendChild(toastBox);
+    return toastBox;
+  }
+  function toastLeave(el) {
+    if (!el || el.dataset.out) return;
+    el.dataset.out = '1';
+    clearTimeout(el._t);
+    el.style.maxHeight = el.offsetHeight + 'px';
+    requestAnimationFrame(() => { el.classList.add('out'); el.style.maxHeight = '0px'; });
+    const done = () => { el.remove(); const h = toastBox; if (h && !h.children.length && h.hidePopover) { try { h.hidePopover(); } catch (e) { /* ignorado */ } } };
+    el.addEventListener('transitionend', (ev) => { if (ev.propertyName === 'max-height') done(); });
+    setTimeout(done, 700);
+  }
+  function toast(o) {
+    const box = toastHost();
+    if (box.showPopover) { try { box.showPopover(); } catch (e) { /* ignorado */ } }
+    const el = document.createElement('div');
+    el.className = 'toast ' + (o.tone || 'default');
+    el.innerHTML = '<span class="t-dot" aria-hidden="true"></span><div class="t-tx"><b></b>' + (o.message ? '<span></span>' : '') + '</div>' + (o.action ? '<button type="button" class="t-act"></button>' : '');
+    el.querySelector('b').textContent = o.title;
+    if (o.message) el.querySelector('.t-tx span').textContent = o.message;
+    if (o.action) {
+      const b = el.querySelector('.t-act'); b.textContent = o.action.label;
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); toastLeave(el); try { o.action.fn(); } catch (e) { /* ignorado */ } });
+    }
+    el.addEventListener('click', () => toastLeave(el));
+    box.appendChild(el);
+    const live = box.querySelectorAll('.toast:not([data-out])');
+    for (let i = 0; i < live.length - TOAST_MAX; i++) toastLeave(live[i]);
+    const d = o.duration === undefined ? 3200 : o.duration;
+    if (d > 0) el._t = setTimeout(() => toastLeave(el), d);
+    return el;
+  }
+  /* Aplica a mudança, avisa e permite desfazer (restaura o estado anterior). */
+  function undoable(title, message, fn) {
+    const snap = JSON.stringify(STORE);
+    fn();
+    closeDlg(); saveStore();
+    toast({ title, message, duration: 5200, action: { label: 'Desfazer', fn: () => {
+      STORE = Object.assign(defaultStore(), JSON.parse(snap)); saveStore(); toast({ title: 'Desfeito', tone: 'success', duration: 1800 });
+    } } });
+  }
+
   function saveStore() {
     buildTx();
     if (storeMode === 'server') {
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => {
-        fetch('/api/store', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store: STORE }) }).catch(() => {});
+        fetch('/api/store', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store: STORE }) }).then((r) => { if (!r.ok) throw new Error('x'); }).catch(() => { if (Date.now() - lastErrToast > 8000) { lastErrToast = Date.now(); toast({ title: 'Não consegui salvar na nuvem', message: 'Suas mudanças podem não aparecer nos outros aparelhos.', tone: 'error', duration: 5000 }); } });
       }, 400);
     } else {
       try { localStorage.setItem('mg-store', JSON.stringify(STORE)); } catch (e) { /* ignorado */ }
@@ -450,7 +502,7 @@
 
     const mascot = '<div class="mood">' + bit(mood, 120, true) + '<div class="bubble">' + say + '</div></div>';
     const hero =
-      '<section class="card hero"><div><h2 class="eyebrow">' + (left >= 0 ? 'Pode gastar' : 'Passou do orçamento') + '</h2><div class="big" style="margin-top:6px">' + money(Math.abs(left)) + '</div>' +
+      '<section class="card hero"><div><h2 class="eyebrow">' + (left >= 0 ? 'Pode gastar' : 'Passou do orçamento') + '</h2><div class="big" data-tick="' + Math.abs(left).toFixed(2) + '" style="margin-top:6px">' + money(Math.abs(left)) + '</div>' +
       '<div class="small muted" style="margin-top:6px">Gasto em ' + esc(mName(ym)) + ': ' + BRL(total) + ' de ' + BRL(B) + ' · ' + pct + '%</div></div>' +
       '<div class="bar lg"><i style="width:' + Math.min(100, pct) + '%;background:' + (pct > 100 ? 'var(--amber)' : 'var(--accent)') + '"></i></div>' +
       bar + legend + '</section>';
@@ -929,6 +981,24 @@
     $('#banner').innerHTML = parts.join('');
   }
   let lastTab = null, lastLook = '', lookOpen = false;
+  /* Número que "conta" até o valor (NumberTicker) */
+  let tickLast = null;
+  function tickNumbers(root) {
+    const el = root.querySelector('[data-tick]');
+    if (!el) { return; }
+    const to = parseFloat(el.dataset.tick), key = state.tab + state.month, dur = 700, now = performance.now();
+    if (tickLast && tickLast.key === key && tickLast.to === to && now - tickLast.t0 < dur) { /* continua a animação em andamento */ }
+    else tickLast = { key, to, from: tickLast && tickLast.key === key ? tickLast.to : 0, t0: now };
+    const T = tickLast;
+    if (T.from === T.to || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const step = (t) => {
+      if (!el.isConnected || T !== tickLast) return;
+      const p = Math.min(1, (t - T.t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      el.innerHTML = money(T.from + (T.to - T.from) * e);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   function render() {
     { const lk = JSON.stringify(lookNow()); if (lk !== lastLook) { lastLook = lk; applyLook(); } }
     if (!DATA) return;
@@ -941,6 +1011,7 @@
     $('#subtitle').textContent = DATA.meta.demo ? 'Dados de exemplo' : 'Itaú';
     const views = { inicio: viewInicio, gastos: viewGastos, simular: viewSimular, fixos: viewFixos, invest: viewInvest, config: viewConfig };
     const vw = $('#view'); vw.innerHTML = views[state.tab]();
+    tickNumbers(vw);
     if (state.tab !== lastTab) { vw.classList.remove('go'); void vw.offsetWidth; vw.classList.add('go'); lastTab = state.tab; }
     renderBanner();
   }
@@ -980,7 +1051,7 @@
       '<div class="actions">' + cancelBtn + '<button class="btn primary" type="submit">Salvar</button></div></form>' +
       '<div class="hr danger-zone" style="margin-top:16px"><div class="upper" style="margin-bottom:8px">Não é meu?</div><div class="actions" style="margin-top:0">' +
       '<button type="button" class="btn danger" data-act="tx-remove" data-id="' + esc(id) + '">' + (t.manual ? 'Apagar lançamento' : 'Remover esta transação') + '</button>' +
-      (canAll ? '<button type="button" class="btn danger" data-act="tx-remove-all" data-id="' + esc(id) + '">Remover todas de “' + esc(t.key) + '”</button>' : '') + '</div>' +
+      (canAll ? slideHtml('tx-remove-all', id, 'Deslize para remover todas') : '') + '</div>' +
       '<p class="note" style="margin-top:8px">Removida, ela deixa de entrar nas contas. Dá para restaurar em Configurações.</p></div>');
   }
   function openFilter(keepScroll) {
@@ -1037,6 +1108,16 @@
   }
 
   /* ---------- Ações ---------- */
+  function removeTx(t) {
+    const row = document.querySelector('.tx[data-id="' + String(t.id).replace(/"/g, '') + '"]');
+    closeDlg();
+    if (row) row.classList.add('dust');
+    setTimeout(() => undoable(t.manual ? 'Lançamento apagado' : 'Transação removida', t.desc.slice(0, 40), () => {
+      if (t.manual) STORE.manual = STORE.manual.filter((x) => x.id !== t.id);
+      else { STORE.hidden = STORE.hidden || {}; STORE.hidden[t.id] = { d: t.desc.slice(0, 60), a: t.amount, dt: t.date, dir: t.dir }; }
+    }), row ? 420 : 0);
+  }
+  const slideHtml = (act, id, label) => '<div class="slide" data-slide="' + act + '" data-id="' + esc(id) + '"><span class="slide-t">' + label + '</span><button type="button" class="slide-k" aria-label="' + esc(label) + '">' + CHV + '</button></div>';
   const actions = {
     close: closeDlg,
     reload: () => location.reload(),
@@ -1072,23 +1153,16 @@
       if ($('#t-note')) saveNote(t, $('#t-note').value);
       if (t.manual) { const m = STORE.manual.find((x) => x.id === t.id); if (m) m.category = el.dataset.cat; }
       else { STORE.rules = STORE.rules || {}; STORE.rules[t.key] = el.dataset.cat; }
-      closeDlg(); saveStore();
+      closeDlg(); saveStore(); toast({ title: 'Categoria alterada', tone: 'success', duration: 2200 });
     },
-    'tx-remove': (el) => {
-      const t = TX.find((x) => x.id === el.dataset.id);
-      if (!t) return;
-      if (!confirm(t.manual ? 'Apagar este lançamento?' : 'Remover esta transação das suas contas? Você pode restaurar em Configurações.')) return;
-      if (t.manual) STORE.manual = STORE.manual.filter((x) => x.id !== t.id);
-      else { STORE.hidden = STORE.hidden || {}; STORE.hidden[t.id] = { d: t.desc.slice(0, 60), a: t.amount, dt: t.date, dir: t.dir }; }
-      closeDlg(); saveStore();
-    },
+    'tx-remove': (el) => { const t = TX.find((x) => x.id === el.dataset.id); if (t) removeTx(t); },
     'tx-remove-all': (el) => {
       const t = TX.find((x) => x.id === el.dataset.id);
       if (!t) return;
-      if (!confirm('Ignorar sempre as entradas de “' + t.key + '”? Você pode restaurar em Configurações.')) return;
-      STORE.hideKeys = STORE.hideKeys || {};
-      STORE.hideKeys['in:' + t.key] = { n: t.key };
-      closeDlg(); saveStore();
+      undoable('Entradas ignoradas', t.key.slice(0, 40), () => {
+        STORE.hideKeys = STORE.hideKeys || {};
+        STORE.hideKeys['in:' + t.key] = { n: t.key };
+      });
     },
     'restore-tx': (el) => { if (STORE.hidden) delete STORE.hidden[el.dataset.id]; saveStore(); },
     'restore-key': (el) => { if (STORE.hideKeys) delete STORE.hideKeys[el.dataset.key]; saveStore(); },
@@ -1112,25 +1186,23 @@
       el.setAttribute('aria-pressed', String(show));
       el.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
     },
-    'hide-fixed': (el) => { STORE.fixedHidden = STORE.fixedHidden || {}; STORE.fixedHidden[el.dataset.key] = true; saveStore(); },
+    'hide-fixed': (el) => undoable('Fixo ocultado', '', () => { STORE.fixedHidden = STORE.fixedHidden || {}; STORE.fixedHidden[el.dataset.key] = true; }),
     'restore-fixed': () => { STORE.fixedHidden = {}; saveStore(); },
     'manage-cats': () => { closeDlg(); state.tab = 'config'; state.open.cats = true; render(); $('#scroll').scrollTop = 0; },
     'cat-edit': (el) => openCatEdit(el.dataset.id || ''),
     pickcolor: (el) => setPickedColor(el.dataset.color),
     'del-cat': (el) => {
-      const l = catsList().filter((c) => c.id !== el.dataset.id);
-      STORE.cats = l;
-      closeDlg(); saveStore();
+      undoable('Categoria apagada', '', () => { STORE.cats = catsList().filter((c) => c.id !== el.dataset.id); });
     },
-    'cat-reset': () => { if (confirm('Voltar às categorias originais?')) { STORE.cats = null; saveStore(); } },
+    'cat-reset': () => undoable('Categorias originais restauradas', '', () => { STORE.cats = null; }),
     goal: (el) => openGoal(el.dataset.id),
-    'del-goal': (el) => { STORE.goals = STORE.goals.filter((g) => g.id !== el.dataset.id); closeDlg(); saveStore(); },
+    'del-goal': (el) => undoable('Meta apagada', '', () => { STORE.goals = STORE.goals.filter((g) => g.id !== el.dataset.id); }),
     budget: () => openValue('fBudget', 'Orçamento mensal', 'Quanto você quer gastar por mês, no máximo.', STORE.budget > 0 ? STORE.budget : budgetValue(), '<button type="button" class="btn" data-act="budget-auto">Automático</button>'),
     'budget-auto': () => { STORE.budget = null; closeDlg(); saveStore(); },
     cofrinho: () => openValue('fCof', 'Saldo do Cofrinho', 'Informe o saldo atual do seu Cofrinho no app do Itaú.', STORE.cofrinho),
     refresh: async (el) => {
       el.disabled = true; el.textContent = 'Atualizando...';
-      try { if (await fetchData(true)) { buildTx(); render(); } } catch (e) { el.textContent = 'Sem conexão'; el.disabled = false; }
+      try { if (await fetchData(true)) { buildTx(); render(); toast({ title: 'Dados atualizados', tone: 'success', duration: 2200 }); } } catch (e) { el.textContent = 'Atualizar'; el.disabled = false; toast({ title: 'Sem conexão', message: 'Tente de novo em instantes.', tone: 'error' }); }
     },
     logout: async () => { try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* ignorado */ } location.reload(); }
   };
@@ -1157,6 +1229,7 @@
       const amount = parseNum($('#a-val').value);
       if (!(amount > 0)) { $('#a-val').setCustomValidity('Informe um valor maior que zero'); $('#a-val').reportValidity(); return; }
       const inc = f.dataset.type === 'in';
+      const addSnap = JSON.stringify(STORE);
       STORE.manual = STORE.manual || [];
       const entry = { id: 'm' + Date.now().toString(36), date: $('#a-date').value || TODAY, desc: $('#a-desc').value.trim(), amount, method: $('#a-met').value, kind: inc ? 'income' : 'expense' };
       if (inc) entry.note = $('#a-note').value.trim().slice(0, 80); else entry.category = $('#a-cat').value;
@@ -1164,6 +1237,7 @@
       state.month = entry.date.slice(0, 7);
       if (state.tab === 'gastos') { state.dir = inc ? 'in' : 'out'; state.filter = 'all'; state.fl = { methods: [], cats: [], days: [] }; }
       closeDlg(); saveStore();
+      toast({ title: inc ? 'Entrada lançada' : 'Saída lançada', message: BRL(amount) + (entry.desc ? ' · ' + entry.desc.slice(0, 28) : ''), tone: 'success', duration: 4200, action: { label: 'Desfazer', fn: () => { STORE = Object.assign(defaultStore(), JSON.parse(addSnap)); saveStore(); } } });
     } else if (f.id === 'fTx') {
       const t = TX.find((x) => x.id === f.dataset.id);
       if (t) saveNote(t, $('#t-note').value);
@@ -1205,6 +1279,7 @@
       STORE.cofrinho = v > 0 ? v : null;
       closeDlg(); saveStore();
     }
+    if (f.id !== 'fAdd') toast({ title: 'Salvo', tone: 'success', duration: 1800 });
   });
   document.addEventListener('input', (e) => { if (e.target.id === 'a-val' || e.target.id === 'c-name') e.target.setCustomValidity('');
     if (e.target.id === 'c-color') setPickedColor(e.target.value); });
@@ -1281,6 +1356,96 @@
     } catch (err) { msg.textContent = 'Sem conexão. Tente de novo.'; msg.hidden = false; }
     btn.disabled = false;
   });
+
+
+  /* ---------- Gestos: deslizar p/ apagar, puxar p/ atualizar, deslizar p/ confirmar ---------- */
+  let sw = null;
+  document.addEventListener('pointerdown', (e) => {
+    const r = e.target.closest && e.target.closest('.tx');
+    if (!r || e.pointerType === 'mouse') return;
+    sw = { r, x: e.clientX, y: e.clientY, dx: 0, on: false };
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!sw) return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (!sw.on) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) { sw.on = true; sw.r.classList.add('swiping'); try { sw.r.setPointerCapture(e.pointerId); } catch (er) { /* ignorado */ } } else return;
+    }
+    sw.dx = Math.min(0, dx);
+    sw.r.style.transform = 'translateX(' + sw.dx + 'px)';
+    sw.r.style.setProperty('--sw', String(Math.min(1, -sw.dx / 90)));
+  });
+  const swEnd = () => {
+    if (!sw) return;
+    const s = sw; sw = null;
+    if (!s.on) return;
+    s.r.classList.remove('swiping');
+    s.r.dataset.swiped = '1'; setTimeout(() => { delete s.r.dataset.swiped; }, 80);
+    s.r.style.transform = ''; s.r.style.setProperty('--sw', '0');
+    if (s.dx < -90) { const t = TX.find((x) => x.id === s.r.dataset.id); if (t) removeTx(t); }
+  };
+  document.addEventListener('pointerup', swEnd);
+  document.addEventListener('pointercancel', swEnd);
+  document.addEventListener('click', (e) => { const r = e.target.closest && e.target.closest('.tx'); if (r && r.dataset.swiped) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  /* Deslizar para confirmar */
+  let sl = null;
+  document.addEventListener('pointerdown', (e) => {
+    const k = e.target.closest && e.target.closest('.slide-k');
+    if (!k) return;
+    const box = k.parentElement;
+    sl = { k, box, x: e.clientX, max: box.clientWidth - k.offsetWidth - 8, d: 0 };
+    box.classList.add('drag');
+    try { k.setPointerCapture(e.pointerId); } catch (er) { /* ignorado */ }
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!sl) return;
+    sl.d = Math.max(0, Math.min(sl.max, e.clientX - sl.x));
+    sl.k.style.transform = 'translateX(' + sl.d + 'px)';
+    sl.box.style.setProperty('--p', String(sl.d / sl.max));
+  });
+  const slEnd = () => {
+    if (!sl) return;
+    const s = sl; sl = null;
+    s.box.classList.remove('drag');
+    if (s.d >= s.max * 0.9) {
+      s.box.classList.add('done'); s.k.style.transform = 'translateX(' + s.max + 'px)';
+      const fn = actions[s.box.dataset.slide]; if (fn) setTimeout(() => fn({ dataset: { id: s.box.dataset.id } }), 160);
+    } else { s.k.style.transform = ''; s.box.style.setProperty('--p', '0'); }
+  };
+  document.addEventListener('pointerup', slEnd);
+  document.addEventListener('pointercancel', slEnd);
+  document.addEventListener('keydown', (e) => {
+    const k = e.target.closest && e.target.closest('.slide-k');
+    if (k && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const fn = actions[k.parentElement.dataset.slide]; if (fn) fn({ dataset: { id: k.parentElement.dataset.id } }); }
+  });
+
+  /* Puxar para atualizar */
+  let ptrEl = null, pt = null, ptrBusy = false;
+  function ptrNode() {
+    if (ptrEl) return ptrEl;
+    ptrEl = document.createElement('div'); ptrEl.id = 'ptr'; ptrEl.setAttribute('aria-hidden', 'true');
+    ptrEl.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v11M7 12l5 5 5-5"/></svg>';
+    document.body.appendChild(ptrEl); return ptrEl;
+  }
+  function ptrSet(p) { const n = ptrNode(); n.style.setProperty('--p', String(p)); n.classList.toggle('ready', p >= 1); }
+  async function pullRefresh() {
+    if (ptrBusy) return; ptrBusy = true;
+    const n = ptrNode(); n.classList.add('spin');
+    try {
+      if (await fetchData(true)) { buildTx(); render(); toast({ title: 'Dados atualizados', tone: 'success', duration: 2000 }); }
+    } catch (e) { toast({ title: 'Sem conexão', message: 'Tente de novo em instantes.', tone: 'error' }); }
+    n.classList.remove('spin'); ptrSet(0); ptrBusy = false;
+  }
+  const scEl = $('#scroll');
+  scEl.addEventListener('touchstart', (e) => { pt = scEl.scrollTop <= 0 && e.touches.length === 1 && !dlg().open ? { y: e.touches[0].clientY, d: 0 } : null; }, { passive: true });
+  scEl.addEventListener('touchmove', (e) => {
+    if (!pt || ptrBusy) return;
+    const d = e.touches[0].clientY - pt.y;
+    if (scEl.scrollTop > 0 || sw && sw.on) { pt = null; ptrSet(0); return; }
+    pt.d = Math.max(0, d); ptrSet(Math.min(1, pt.d / 90));
+  }, { passive: true });
+  scEl.addEventListener('touchend', () => { if (!pt) return; const d = pt.d; pt = null; if (d >= 90) pullRefresh(); else ptrSet(0); });
 
   /* ---------- Início do app ---------- */
   async function boot() {

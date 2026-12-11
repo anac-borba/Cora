@@ -633,3 +633,13 @@ body{font-size:13.5px}
 .top .bubble{background:none;box-shadow:none;padding:0;border-radius:0;font-size:13.5px;color:var(--muted,#6b7280);max-width:none}
 .top{flex-direction:row;justify-content:space-between;align-items:flex-end;flex-wrap:wrap}
 .top .greet{order:0}.top .mood{order:1}
+/* cartão mais fiel: cor chapada, proporção real */
+.ccard{aspect-ratio:1.586;min-height:0;max-width:340px;width:100%;margin:0 auto;border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.2),0 8px 18px rgba(0,0,0,.14)}
+.ccard::after{display:none}
+.ccard.itau{background:#EC7000}
+.ccard.dark{background:#1A1A1A}
+.cc-top b{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.cc-top svg{opacity:.9}
+.cc-mid{flex:1;align-items:center;justify-content:flex-start}
+.cchip{width:40px;height:30px}
+.top .mood .bit{display:none}

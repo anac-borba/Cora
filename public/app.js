@@ -553,7 +553,7 @@
     else if (pct >= 90) { mood = 'surprised'; say = 'Quase no limite: faltam só ' + BRL(left) + '. Vale ir devagar.'; }
     else if (pct <= 60) { mood = 'happy'; say = 'Está sobrando! Que tal mandar um pouco para o Cofrinho?'; }
     else { mood = 'idle'; say = 'Tudo no lugar. Ainda dá para gastar ' + BRL(left) + '.'; }
-    const top = '<div class="top"><div class="mood">' + bit(mood, 96, true) + '<div class="bubble">' + say + '</div></div><h2 class="greet">' + greeting() + '</h2></div>';
+    const top = '<div class="top"><div class="mood"><div class="bubble">' + say + '</div></div><h2 class="greet">' + greeting() + '</h2></div>';
 
     const stack = cats.length
       ? '<div class="stack-bar" role="img" aria-label="' + esc('Gastos por categoria: ' + cats.map(([c, v]) => catLabel(c) + ' ' + Math.round((v / total) * 100) + '%').join(', ')) + '">' + cats.map(([c, v]) => '<div style="flex:' + v + ' 1 0;background:' + catColor(c) + '"></div>').join('') + '</div>'
@@ -588,7 +588,8 @@
       const cr = card && card.credit;
       const lim = cr && cr.limit > 0 && cr.available != null ? cr : null;
       const nm = (card && card.name) || 'Cartão';
-      const vis = '<div class="ccard ' + cardTone(nm) + '"><div class="cc-top"><b>' + esc(nm) + '</b><span class="cc-tag">' + (cr && cr.dueDate ? 'Aberta' : 'Cartão') + '</span></div>' +
+      const CTL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 8.500a5 5 0 0 1 0 7M11 6a8.500 8.500 0 0 1 0 12M15 3.500a12 12 0 0 1 0 17"/></svg>';
+      const vis = '<div class="ccard ' + cardTone(nm) + '"><div class="cc-top"><b>' + esc(nm) + '</b>' + CTL + '</div>' +
         '<div class="cc-mid">' + CHIP + '</div>' +
         '<div class="cc-bot"><div><small>VENCE</small><b>' + (cr && cr.dueDate ? cr.dueDate.slice(8, 10) + '/' + cr.dueDate.slice(5, 7) : '—') + '</b></div><div class="r"><small>LIMITE LIVRE</small><b>' + (lim ? BRL(lim.available) : '—') + '</b></div></div></div>';
       const usedPct = lim ? Math.round(((lim.limit - lim.available) / lim.limit) * 100) : 0;

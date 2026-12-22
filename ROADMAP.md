@@ -8,6 +8,7 @@
 
 ## Próximos passos
 - [ ] Separar o `app.js` em módulos (estado, cálculos, telas, ações) e migrar para TypeScript
+- [ ] Comparar o contador de assinatura do WebAuthn entre logins
 - [ ] Testes unitários para os cálculos que hoje vivem no front (detecção de fixos, projeção)
 - [ ] Avisar quando uma assinatura ou conta fixa mudar de valor
 - [ ] Sugerir a categoria de compras novas a partir do histórico de correções

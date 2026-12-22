@@ -43,6 +43,6 @@ flowchart LR
 ## Regras de negócio que merecem atenção
 
 - **Chave do estabelecimento** (`merchantKey`): ignora palavras genéricas ("Pix enviado", "Boleto") e números, para lembrar categorias e reconhecer a mesma cobrança todo mês.
-- **Gastos fixos**: um lançamento é considerado fixo quando aparece em meses seguidos com a mesma chave e valor parecido, ou quando a usuária marca manualmente. Parcelas entram sozinhas.
+- **Gastos fixos**: uma despesa é considerada fixa quando a mesma chave aparece em pelo menos 3 dos últimos 6 meses, até uma vez por mês, com o valor variando pouco (até 15%, ou 35% em assinaturas e contas), e continua ativa no mês atual. Também vale o que a usuária marca à mão. Parcelas entram sozinhas.
 - **Transferências internas** (pagamento de fatura, Cofrinho) não contam como gasto, para não duplicar.
 - **Projeção do mês**: gasto acumulado dividido pelos dias passados, estendido até o fim do mês.

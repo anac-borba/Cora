@@ -2,6 +2,10 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+### Alterado
+- Exportação em CSV e cópia offline saíram do `app.js` para `public/exportar.js`, com testes (primeira etapa da divisão em módulos)
+
 ## [1.3.0] - 2026-12-22
 ### Adicionado
 - Teste ponta a ponta com navegador (`npm run e2e`), rodando no CI

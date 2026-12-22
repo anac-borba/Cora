@@ -111,15 +111,16 @@
   /* ---------- Dados e armazenamento ---------- */
   // Opcional (desligado por padrão): guarda a última leitura neste aparelho para ver sem internet.
   // Apagado ao sair da conta ou ao desligar a opção.
-  const offlineOn = () => { try { return localStorage.getItem('mg-offline') === '1'; } catch (e) { return false; } };
-  const snapSave = () => { try { if (offlineOn()) localStorage.setItem('mg-snap', JSON.stringify({ at: Date.now(), data: DATA })); } catch (e) { /* ignorado */ } };
-  const snapClear = () => { try { localStorage.removeItem('mg-snap'); } catch (e) { /* ignorado */ } };
+  const off = TsumiExport.offline(localStorage);
+  const offlineOn = () => off.isOn();
+  const snapSave = () => off.save(DATA);
+  const snapClear = () => off.clear();
   async function fetchData(refresh) {
     let r;
     try { r = await fetch('/api/data' + (refresh ? '?refresh=1' : ''), { credentials: 'same-origin' }); } catch (e) {
       try {
-        const sn = offlineOn() && JSON.parse(localStorage.getItem('mg-snap') || 'null');
-        if (sn && sn.data) { DATA = sn.data; offlineAt = sn.at; return true; }
+        const sn = off.load();
+        if (sn) { DATA = sn.data; offlineAt = sn.at; return true; }
       } catch (x) { /* sem cópia */ }
       throw e;
     }
@@ -1219,18 +1220,14 @@
       try { if (await fetchData(true)) { buildTx(); render(); toast({ title: 'Dados atualizados', tone: 'success', duration: 2200 }); } } catch (e) { el.textContent = 'Atualizar'; el.disabled = false; toast({ title: 'Sem conexão', message: 'Tente de novo em instantes.', tone: 'error' }); }
     },
     'export-csv': () => {
-      const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-      const rows = [['Data', 'Descrição', 'Valor', 'Tipo', 'Categoria', 'Forma', 'Parcela', 'Fixo']].concat(
-        TX.slice().sort((a, b) => b.date.localeCompare(a.date)).map((t) => [t.date, t.desc, (t.dir === 'out' ? -t.amount : t.amount).toFixed(2).replace('.', ','),
-          t.kind === 'expense' ? 'Gasto' : t.kind === 'income' ? 'Entrada' : 'Interno', t.category || '', t.method || '', t.inst ? t.inst.n + '/' + t.inst.total : '', isFixedTx(t) ? 'sim' : '']));
-      const blob = new Blob(['\ufeff' + rows.map((r) => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const blob = new Blob([TsumiExport.csvFrom(TX, isFixedTx)], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = 'tsumi-transacoes.csv';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       toast({ title: 'Exportei ' + TX.length + ' transações', message: 'tsumi-transacoes.csv', tone: 'success', duration: 2400 });
     },
-    'toggle-offline': () => { try { if (offlineOn()) { localStorage.removeItem('mg-offline'); snapClear(); } else { localStorage.setItem('mg-offline', '1'); snapSave(); } } catch (e) { /* ignorado */ } render(); },
+    'toggle-offline': () => { if (offlineOn()) off.turnOff(); else off.turnOn(DATA); render(); },
     logout: async () => { snapClear(); try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* ignorado */ } location.reload(); }
   };
 

@@ -18,5 +18,5 @@
 - [x] README em inglês
 
 ## Próximos passos
-- [ ] Continuar separando o `app.js` em módulos (estado, telas, ações) e migrar o front para TypeScript
+- [ ] Continuar separando o `app.js` em módulos (feito: `calc.js`, `exportar.js`; faltam estado, telas e ações) e migrar o front para TypeScript
 - [ ] Nota do Lighthouse no README

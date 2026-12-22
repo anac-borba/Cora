@@ -1307,6 +1307,9 @@
   function setFaceUi() {
     $('#faceBtn').hidden = !faceOn;
     $('#faceOr').hidden = !faceOn;
+    $('#loginBtn').classList.toggle('primary', !faceOn);
+    $('#loginBtn').textContent = faceOn ? 'Entrar com senha' : 'Entrar';
+    $('#loginLead').textContent = faceOn ? 'Use o Face ID ou a sua senha.' : 'Informe sua senha para acessar o painel.';
   }
   async function faceLogin() {
     const msg = $('#loginMsg'), btn = $('#faceBtn');

@@ -1,0 +1,28 @@
+# Changelog
+
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
+
+## [1.1.0] - 2026-12-22
+
+### Adicionado
+- Início redesenhado: orçamento do mês com projeção, fixos do mês com datas, cartão com limite e faturas futuras, "onde mais gastei"
+- Marcar uma compra como **gasto fixo** (e desmarcar os que o app detecta sozinho)
+- **Exportar** todas as transações em CSV
+- Demonstração pública sem login, publicada no GitHub Pages
+- Testes automatizados e medição da taxa de acerto da categorização
+- Documentação de arquitetura, decisões de projeto, segurança e roadmap
+- Dependabot e análise de segurança com CodeQL
+
+### Alterado
+- Projeto renomeado de Opus para **Tsumi**, com novo ícone e visual
+- Back-end migrado para TypeScript
+- Contas do app separadas em `calc.js` e ícones em `ilustracoes.js`
+- Fonte do app trocada para a do sistema, em tamanho menor
+
+## [1.0.0] - 2026-11
+
+### Adicionado
+- Painel de gastos com dados do Itaú via Open Finance (Meu Pluggy), somente leitura
+- Categorização automática com correções manuais, parcelas e gastos fixos
+- Investimentos, metas e simulador de compras
+- Login com senha ou Face ID (WebAuthn), tema claro e escuro, PWA

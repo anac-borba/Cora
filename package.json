@@ -15,7 +15,7 @@
     "demo": "tsx scripts/build-demo.ts"
   },
   "devDependencies": {
-    "@types/node": "^22.20.8",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "5.9"

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { csvFrom, offline } = require('../public/exportar.js');
+const { csvFrom, offline, backupFrom, parseBackup } = require('../public/exportar.js');
 
 const tx = (o: Record<string, unknown>) => ({ date: '2026-12-01', desc: 'Mercado', amount: 10.5, dir: 'out', kind: 'expense', category: 'Alimentação', method: 'Cartão', ...o });
 
@@ -51,4 +51,19 @@ test('offline: armazenamento que falha não derruba o app', () => {
   const off = offline(quebrado);
   assert.doesNotThrow(() => { off.turnOn({}); off.save({}); off.clear(); off.turnOff(); });
   assert.equal(off.load(), null);
+});
+
+test('backup: exporta e lê de volta os mesmos dados', () => {
+  const store = { budget: 2800, goals: [{ id: 'g1', name: 'Viagem', target: 3000, saved: 600, monthly: 300, until: '2027-06' }], cats: [] };
+  const txt = backupFrom(store, Date.UTC(2026, 11, 22));
+  assert.match(txt, /"exportedAt": "2026-12-22T00:00:00.000Z"/);
+  assert.deepEqual(parseBackup(txt), store);
+});
+
+test('backup: recusa arquivo que não é do Tsumi, versão errada e dados vazios', () => {
+  assert.throws(() => parseBackup('isso não é json'), /ilegível/);
+  assert.throws(() => parseBackup('{"app":"outro","version":1,"store":{}}'), /não é um backup do Tsumi/);
+  assert.throws(() => parseBackup('{"app":"tsumi","version":2,"store":{}}'), /Versão/);
+  assert.throws(() => parseBackup('{"app":"tsumi","version":1}'), /sem dados/);
+  assert.throws(() => parseBackup('{"app":"tsumi","version":1,"store":[]}'), /sem dados/);
 });

@@ -42,7 +42,8 @@ Eu controlava meus gastos numa planilha do Excel, mas era tudo manual e eu esque
 - **Simula uma compra** nos próximos 13 meses (Pix, à vista ou parcelado)
 - Acompanha **investimentos** e **metas**
 - Entra com **Face ID / Touch ID** ou senha
-- **Exporta** todas as transações em CSV, que abre direto no Excel
+- **Exporta** todas as transações em CSV, que abre direto no Excel, e faz **backup** dos seus dados em JSON
+- Avisa quando uma categoria passa da **sua média** e calcula **quanto guardar por mês** para cada meta com prazo
 
 ## Arquitetura
 
@@ -80,7 +81,7 @@ A avaliação revelou erros que passavam despercebidos: "im**posto**" virava Tra
 | Sessão em cookie assinado, sem banco | Nada de sessão para guardar ou vazar | Não dá para encerrar um único aparelho; é preciso trocar o segredo |
 | WebAuthn feito do zero | Eu queria entender como a passkey funciona por dentro | Em um produto com usuários, eu usaria uma biblioteca auditada |
 
-Ameaças consideradas, proteções e limites conhecidos: **[docs/SEGURANCA.md](docs/SEGURANCA.md)**. Mais detalhes em [como foi feito](docs/COMO-FOI-FEITO.md), [arquitetura](docs/ARQUITETURA.md), [decisões de projeto](docs/DECISOES.md) e [roadmap](ROADMAP.md). Quer contribuir? Veja o [CONTRIBUTING.md](CONTRIBUTING.md).
+Ameaças consideradas, proteções e limites conhecidos: **[docs/SEGURANCA.md](docs/SEGURANCA.md)**. Mais detalhes em [como foi feito](docs/COMO-FOI-FEITO.md), [arquitetura](docs/ARQUITETURA.md), [decisões de projeto](docs/DECISOES.md) e [roadmap](ROADMAP.md). Quer contribuir? Veja o [CONTRIBUTING.md](CONTRIBUTING.md). Caminho do código até a produção: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Testes
 

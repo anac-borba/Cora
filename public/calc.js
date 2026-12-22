@@ -135,5 +135,28 @@
     return null;
   }
 
-  return { sum, addM, diffM, parseNum, budgetValue, installment, detectFixed, priceChanges, projectPurchase, mRate, fv, monthsTo };
+  // Categorias que já passaram da média dos últimos meses. Ignora diferenças pequenas (piso em R$) e médias zeradas.
+  // cats: [[categoria, valor]], avg: { categoria: média }. Devolve as piores primeiro.
+  function overAverage(cats, avg, minExtra) {
+    const min = minExtra == null ? 30 : minExtra;
+    return cats
+      .map(([c, v]) => ({ c, v, a: avg[c] || 0 }))
+      .filter((x) => x.a > 0 && x.v - x.a >= min && x.v > x.a * 1.1)
+      .map((x) => ({ c: x.c, v: x.v, a: x.a, extra: x.v - x.a, pct: Math.round((x.v / x.a) * 100) }))
+      .sort((x, y) => y.extra - x.extra);
+  }
+
+  // Meta com prazo ("AAAA-MM"): quanto guardar por mês para chegar lá e se o ritmo atual dá conta.
+  // Não conta rendimento, então é uma conta conservadora.
+  function goalPace(g, cur) {
+    if (!g || !g.until || !/^\d{4}-\d{2}$/.test(g.until)) return null;
+    const missing = Math.max(0, g.target - g.saved);
+    if (missing <= 0) return { done: true, missing: 0, months: 0, needed: 0, onTrack: true };
+    const months = diffM(cur, g.until);
+    if (months < 1) return { done: false, late: true, missing, months: 0, needed: missing, onTrack: false };
+    const needed = Math.ceil((missing / months) * 100) / 100;
+    return { done: false, late: false, missing, months, needed, onTrack: (g.monthly || 0) >= needed };
+  }
+
+  return { sum, addM, diffM, parseNum, budgetValue, installment, detectFixed, priceChanges, projectPurchase, mRate, fv, monthsTo, overAverage, goalPace };
 });

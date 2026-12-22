@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
+### Adicionado
+- Aviso no Início quando uma categoria passa da sua média (mais de 10% e R$ 30 a mais)
+- Meta com prazo: o app diz quanto guardar por mês e se o seu ritmo atual dá conta
+- Backup e restauração dos seus dados em JSON (Configurações → Conta e dados), com validação do arquivo e opção de desfazer
+- `docs/DEPLOY.md`: diagrama do caminho do código até a produção
 ### Alterado
 - Exportação em CSV e cópia offline saíram do `app.js` para `public/exportar.js`, com testes (primeira etapa da divisão em módulos)
 - Leitura e gravação dos dados do usuário (valores padrão, nuvem, aparelho, migração) saíram do `app.js` para `public/armazenamento.js`, com 10 testes (segunda etapa)

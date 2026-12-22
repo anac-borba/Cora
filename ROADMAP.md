@@ -16,6 +16,9 @@
 - [x] Ver a última leitura sem internet (opcional, desligado por padrão)
 - [x] Cartões de Gastos, Fixos e Investimentos no estilo do Início
 - [x] README em inglês
+- [x] Aviso de categoria acima da média no Início
+- [x] Meta com prazo e quanto guardar por mês
+- [x] Backup e restauração dos dados em JSON
 
 ## Próximos passos
 - [ ] Continuar separando o `app.js` em módulos (feito: `calc.js`, `exportar.js`, `armazenamento.js`; faltam telas e ações) e migrar o front para TypeScript

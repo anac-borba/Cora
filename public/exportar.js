@@ -32,5 +32,20 @@
     };
   }
 
-  return { csvFrom, offline };
+  // Backup dos dados do usuário (lançamentos, categorias, metas, ajustes) em JSON. Não leva dados do banco.
+  const BACKUP_APP = 'tsumi';
+  function backupFrom(store, now) {
+    return JSON.stringify({ app: BACKUP_APP, version: 1, exportedAt: new Date(now == null ? Date.now() : now).toISOString(), store }, null, 2);
+  }
+  // Lê um backup e devolve o objeto de dados, ou lança um erro com mensagem em português.
+  function parseBackup(text) {
+    let o;
+    try { o = JSON.parse(String(text)); } catch (e) { throw new Error('O arquivo não é um backup válido (JSON ilegível).'); }
+    if (!o || o.app !== BACKUP_APP) throw new Error('Este arquivo não é um backup do Tsumi.');
+    if (o.version !== 1) throw new Error('Versão de backup não suportada.');
+    if (!o.store || typeof o.store !== 'object' || Array.isArray(o.store)) throw new Error('O backup está sem dados.');
+    return o.store;
+  }
+
+  return { csvFrom, offline, backupFrom, parseBackup };
 });

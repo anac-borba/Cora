@@ -1,8 +1,8 @@
 'use strict';
 // Service worker do Tsumi: guarda só os arquivos do app (HTML, CSS, JS, ícones) para abrir rápido
 // e abrir mesmo sem internet. Nunca guarda respostas de /api/, que têm dados financeiros.
-const CACHE = 'tsumi-shell-v3';
-const SHELL = ['./', 'index.html', 'styles.css', 'calc.js', 'exportar.js', 'ilustracoes.js', 'app.js', 'manifest.webmanifest', 'mascote-192.png'];
+const CACHE = 'tsumi-shell-v4';
+const SHELL = ['./', 'index.html', 'styles.css', 'calc.js', 'exportar.js', 'armazenamento.js', 'ilustracoes.js', 'app.js', 'manifest.webmanifest', 'mascote-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

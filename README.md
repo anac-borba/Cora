@@ -107,7 +107,7 @@ Abre em http://localhost:3000 no modo demonstração. A senha é `demo-1234`.
 ## Estrutura
 
 ```
-public/    app (telas em app.js, contas puras em calc.js, CSV e offline em exportar.js)
+public/    app (telas em app.js, contas puras em calc.js, CSV e offline em exportar.js, dados em armazenamento.js)
 api/       funções serverless: login, logout, dados, Face ID, armazenamento
 lib/       cliente Pluggy, normalização, sessão, WebAuthn, dados fictícios
 demo/      API simulada da demonstração pública

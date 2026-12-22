@@ -1,0 +1,25 @@
+name: Algo não funcionou
+description: Conte o que aconteceu para eu corrigir.
+labels: [bug]
+body:
+  - type: textarea
+    id: passos
+    attributes:
+      label: O que você fez
+      placeholder: "1. Abri a aba Gastos\n2. Toquei em uma compra\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que esperava e o que aconteceu
+    validations:
+      required: true
+  - type: input
+    id: navegador
+    attributes:
+      label: Navegador e aparelho
+      placeholder: Safari no iPhone / Chrome no Mac
+  - type: markdown
+    attributes:
+      value: "Não cole dados reais do banco nem chaves. Use a demonstração para reproduzir."

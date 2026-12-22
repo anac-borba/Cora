@@ -1,5 +1,7 @@
 # Tsumi
 
+[![CI](https://github.com/anac-borba/Opus/actions/workflows/ci.yml/badge.svg)](https://github.com/anac-borba/Opus/actions/workflows/ci.yml)
+
 Painel pessoal de finanças que lê minha conta do Itaú pelo **Open Finance** (via [Meu Pluggy](https://meu.pluggy.ai)) e mostra para onde o dinheiro está indo, sem planilha manual. Funciona como app instalável (PWA) no iPhone e no Mac.
 
 O app é **somente leitura**: ele não consegue mexer no dinheiro.
@@ -49,7 +51,8 @@ public/    site (HTML, CSS, JS, ícones e manifest do PWA)
 api/       funções serverless: login, logout, dados, Face ID, armazenamento
 lib/       código compartilhado: cliente Pluggy, normalização, sessão, WebAuthn, dados de demonstração
 scripts/   servidor local para testar
-docs/      prints do README
+docs/      prints, arquitetura e decisões de projeto
+test/      testes unitários e de ponta a ponta
 ```
 
 ## Rodar no computador
@@ -61,6 +64,23 @@ npm run dev
 ```
 
 Abre em http://localhost:3000 no **modo demonstração**, com dados fictícios. A senha é `demo-1234`.
+
+## Testes
+
+```bash
+npm install        # só para o teste de ponta a ponta (Playwright)
+npm test           # unitários: normalização dos dados, sessão e origem
+npm run test:e2e   # sobe o app em modo demonstração e usa um navegador de verdade
+```
+
+O GitHub Actions roda tudo a cada envio.
+
+## Documentação
+
+- [Arquitetura](docs/ARQUITETURA.md): fluxo de dados e responsabilidade de cada pasta
+- [Segurança](SECURITY.md): modelo de ameaças, defesas e limites conhecidos
+- [Decisões de projeto](docs/DECISOES.md): o que foi escolhido e por quê
+- [Roadmap](ROADMAP.md): o que já foi feito e o que vem a seguir
 
 ## Publicar na Vercel
 

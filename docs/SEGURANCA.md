@@ -54,3 +54,6 @@ A mesma revisão limitou a leitura de CBOR truncado, que podia prender o servido
 1. Gerar um novo Client Secret no dashboard da Pluggy.
 2. Trocar `APP_PASSWORD` e `SESSION_SECRET` na Vercel e publicar de novo.
 3. No Meu Pluggy, revogar o acesso e autorizar o banco outra vez.
+
+## Ícones dos serviços no calendário de fixos
+Para mostrar o logo de cada serviço (Netflix, Spotify etc.), o navegador pede o ícone ao serviço de favicons do Google (`t3.gstatic.com/faviconV2`), só pelo domínio do serviço. Nunca vão valores, datas, nomes de lojas desconhecidas nem dados da conta. O CSP libera apenas esse endereço de imagens. O Google vê quais serviços aparecem na tela, então há um botão em Configurações → Conta e dados (“Logos dos serviços”) que desliga isso. Desligado, ou se o ícone não carregar, o calendário usa a inicial colorida.

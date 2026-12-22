@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 ## [Não lançado]
 ### Adicionado
 - Calendário de fixos na tela Fixos: total do mês, calendário com espiral e ícones nos dias de vencimento, navegação por mês com animação de virar a página e a lista Próximos (por data ou por valor)
+- Logos dos serviços no calendário (por domínio, com botão para desligar e a inicial colorida como reserva)
 
 ## [1.4.0] - 2026-12-22
 ### Adicionado

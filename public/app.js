@@ -740,7 +740,13 @@
   /* ---------- Calendário de fixos (tela Fixos) ---------- */
   const CAL_COLORS = ['#EC4899', '#F59E0B', '#A855F7', '#14B8A6', '#0EA5E9', '#EF4444', '#22C55E', '#6366F1'];
   const calColor = (t) => { let h = 0; String(t).split('').forEach((c) => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return CAL_COLORS[h % CAL_COLORS.length]; };
-  const calIcon = (x, size) => '<span class="ci" style="width:' + size + 'px;height:' + size + 'px;background:' + calColor(x.desc) + ';font-size:' + Math.round(size * 0.46) + 'px" aria-hidden="true">' + esc((x.desc.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').charAt(0) || '?').toUpperCase()) + '</span>';
+  const logosOn = () => { try { return localStorage.getItem('mg-logos') !== '0'; } catch (e) { return true; } };
+  const calIcon = (x, size) => {
+    const url = logosOn() ? TsumiServices.iconUrl(TsumiServices.domainFor(x.desc)) : null;
+    return '<span class="ci" style="width:' + size + 'px;height:' + size + 'px;background:' + calColor(x.desc) + ';font-size:' + Math.round(size * 0.46) + 'px" aria-hidden="true">' +
+      esc((x.desc.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').charAt(0) || '?').toUpperCase()) +
+      (url ? '<img class="lg" src="' + url + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') + '</span>';
+  };
   function calItems(fx, off) {
     const ym = addM(CUR, off);
     const [y, m] = ym.split('-').map(Number);
@@ -1005,7 +1011,7 @@
       '<section class="card"><div><h2>Conta e dados</h2></div><div class="small muted" style="line-height:1.6">' + (meta.demo ? 'Dados de demonstração.' : 'Dados lidos em ' + esc(when) + '. O Meu Pluggy atualiza o banco a cada 24 horas.') +
       (meta.consentExpiresAt ? '<br>Autorização do Open Finance até ' + esc(meta.consentExpiresAt.split('-').reverse().join('/')) + '.' : '') +
       '<br>' + (storeMode === 'server' ? 'Lançamentos, categorias e metas sincronizam entre seus aparelhos.' : 'Lançamentos, categorias e metas ficam só neste aparelho.') + '</div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn soft" data-act="refresh" id="refreshBtn">Atualizar dados</button><button type="button" class="btn soft" data-act="export-csv">Exportar CSV</button><button type="button" class="btn soft" data-act="backup">Fazer backup</button><button type="button" class="btn soft" data-act="restore-backup">Restaurar backup</button><input type="file" id="backupFile" accept="application/json,.json" hidden><button type="button" class="btn soft" data-act="toggle-offline" aria-pressed="' + offlineOn() + '">Ver sem internet: ' + (offlineOn() ? 'ligado' : 'desligado') + '</button><button type="button" class="btn" data-act="logout">Sair</button></div></section>';
+      '<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn soft" data-act="refresh" id="refreshBtn">Atualizar dados</button><button type="button" class="btn soft" data-act="export-csv">Exportar CSV</button><button type="button" class="btn soft" data-act="toggle-logos" aria-pressed="' + (logosOn() ? 'true' : 'false') + '">Logos dos serviços: ' + (logosOn() ? 'ligados' : 'desligados') + '</button><button type="button" class="btn soft" data-act="backup">Fazer backup</button><button type="button" class="btn soft" data-act="restore-backup">Restaurar backup</button><input type="file" id="backupFile" accept="application/json,.json" hidden><button type="button" class="btn soft" data-act="toggle-offline" aria-pressed="' + offlineOn() + '">Ver sem internet: ' + (offlineOn() ? 'ligado' : 'desligado') + '</button><button type="button" class="btn" data-act="logout">Sair</button></div></section>';
 
     const tools = '<div class="inset"><button type="button" class="ir" data-act="goto-sim"><span><span class="l">Simulador de compra</span><span class="s">Veja como uma compra mexe no orçamento, mês a mês</span></span>' + CHV + '</button></div>';
     return '<div class="page-h"><h2>Configurações</h2><p>Tudo o que você pode ajustar no app</p></div>' +
@@ -1200,6 +1206,7 @@
     gomethod: (el) => { goList(() => { state.dir = 'out'; state.filter = el.dataset.id; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
     goin: () => { goList(() => { state.dir = 'in'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
     'goto-uncat': () => { goList(() => { state.dir = 'out'; state.filter = 'uncat'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
+    'toggle-logos': () => { try { localStorage.setItem('mg-logos', logosOn() ? '0' : '1'); } catch (e) { /* ignorado */ } render(); },
     'cal-prev': () => calGo(-1),
     'cal-next': () => calGo(1),
     'cal-day': (el) => { const d = Number(el.dataset.day); state.cal.sel = state.cal.sel === d ? null : d; render(); },
@@ -1302,6 +1309,7 @@
     const fn = actions[el.dataset.act];
     if (fn) fn(el, e);
   });
+  document.addEventListener('error', (e) => { if (e.target && e.target.classList && e.target.classList.contains('lg')) e.target.remove(); }, true);
   document.addEventListener('change', (e) => {
     if (e.target.id === 'backupFile') {
       const f = e.target.files && e.target.files[0];

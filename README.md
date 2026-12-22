@@ -1,4 +1,4 @@
-# Opus
+# Tsumi
 
 Painel pessoal de finanças que lê minha conta do Itaú pelo **Open Finance** (via [Meu Pluggy](https://meu.pluggy.ai)) e mostra para onde o dinheiro está indo, sem planilha manual. Funciona como app instalável (PWA) no iPhone e no Mac.
 

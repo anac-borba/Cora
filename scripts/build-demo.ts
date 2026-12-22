@@ -10,7 +10,7 @@ fs.cpSync(path.join(root, 'public'), out, { recursive: true });
 buildSync({ entryPoints: [path.join(root, 'demo/mock-api.ts')], outfile: path.join(out, 'mock-api.js'), bundle: true, minify: true, target: 'es2022', charset: 'utf8' });
 
 // Minifica os arquivos do app só na demo (menos bytes = carrega mais rápido no GitHub Pages).
-for (const [f, loader] of [['app.js', 'js'], ['calc.js', 'js'], ['exportar.js', 'js'], ['ilustracoes.js', 'js'], ['sw.js', 'js'], ['styles.css', 'css']] as const) {
+for (const [f, loader] of [['app.js', 'js'], ['calc.js', 'js'], ['exportar.js', 'js'], ['armazenamento.js', 'js'], ['ilustracoes.js', 'js'], ['sw.js', 'js'], ['styles.css', 'css']] as const) {
   const p = path.join(out, f);
   fs.writeFileSync(p, transformSync(fs.readFileSync(p, 'utf8'), { loader, minify: true, target: 'es2022', charset: 'utf8' }).code);
 }

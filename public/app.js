@@ -61,7 +61,7 @@
   const SUN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>';
 
   /* ---------- Estado ---------- */
-  const defaultStore = () => ({ manual: [], rules: {}, goals: [], budget: null, cofrinho: null, fixedHidden: {}, catCount: 2, cats: null, hidden: {}, hideKeys: {}, notes: {}, invest: { rate: 13, monthly: null }, look: { accent: 'blue', face: 'big', body: 'classic' } });
+  const defaultStore = TsumiStorage.defaultStore;
   const state = { tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, open: {}, q: '', showAll: false, sim: { valor: '2000', juros: '0', desc: '0', pay: 'card12' } };
   let DATA = null, STORE = defaultStore(), TX = [], FIX = null, storeMode = 'local', saveTimer = null, offlineAt = null;
 
@@ -133,31 +133,11 @@
     snapSave();
     return true;
   }
+  const saveFailed = () => { if (Date.now() - lastErrToast > 8000) { lastErrToast = Date.now(); toast({ title: 'Não consegui salvar na nuvem', message: 'Suas mudanças podem não aparecer nos outros aparelhos.', tone: 'error', duration: 5000 }); } };
   async function loadStore() {
-    try {
-      const r = await fetch('/api/store', { credentials: 'same-origin' });
-      if (r.ok) {
-        const j = await r.json();
-        if (j.mode !== 'local') {
-          storeMode = 'server';
-          if (j.store) { STORE = Object.assign(defaultStore(), j.store); return; }
-          // Nuvem vazia: leva para lá o que já estava salvo neste aparelho (só na primeira vez).
-          try {
-            const raw0 = localStorage.getItem('mg-store');
-            if (raw0) {
-              STORE = Object.assign(defaultStore(), JSON.parse(raw0));
-              fetch('/api/store', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store: STORE }) }).then((r) => { if (!r.ok) throw new Error('x'); }).catch(() => { if (Date.now() - lastErrToast > 8000) { lastErrToast = Date.now(); toast({ title: 'Não consegui salvar na nuvem', message: 'Suas mudanças podem não aparecer nos outros aparelhos.', tone: 'error', duration: 5000 }); } });
-            }
-          } catch (e) { /* ignorado */ }
-          return;
-        }
-      }
-    } catch (e) { /* cai para o modo local */ }
-    storeMode = 'local';
-    try {
-      const raw = localStorage.getItem('mg-store');
-      if (raw) STORE = Object.assign(defaultStore(), JSON.parse(raw));
-    } catch (e) { /* ignorado */ }
+    const r = await TsumiStorage.load(fetch, localStorage);
+    STORE = r.store; storeMode = r.mode;
+    if (r.migrate) TsumiStorage.put(fetch, STORE).catch(saveFailed);
   }
   /* ---------- Avisos (toast): entra "juntando", sai "dissolvendo" ---------- */
   const TOAST_MAX = 3;
@@ -214,11 +194,9 @@
     buildTx();
     if (storeMode === 'server') {
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(() => {
-        fetch('/api/store', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store: STORE }) }).then((r) => { if (!r.ok) throw new Error('x'); }).catch(() => { if (Date.now() - lastErrToast > 8000) { lastErrToast = Date.now(); toast({ title: 'Não consegui salvar na nuvem', message: 'Suas mudanças podem não aparecer nos outros aparelhos.', tone: 'error', duration: 5000 }); } });
-      }, 400);
+      saveTimer = setTimeout(() => { TsumiStorage.put(fetch, STORE).catch(saveFailed); }, 400);
     } else {
-      try { localStorage.setItem('mg-store', JSON.stringify(STORE)); } catch (e) { /* ignorado */ }
+      TsumiStorage.writeLocal(localStorage, STORE);
     }
     render();
   }

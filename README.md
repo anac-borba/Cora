@@ -26,6 +26,7 @@ Eu controlava meus gastos numa planilha do Excel, mas era tudo manual e eu esque
 - **Simula uma compra** nos próximos 13 meses (Pix, à vista ou parcelado)
 - Acompanha **investimentos** e **metas**
 - Entra com **Face ID / Touch ID** ou senha
+- **Exporta** todas as transações em CSV, que abre direto no Excel
 
 ## Arquitetura
 
@@ -63,7 +64,7 @@ A avaliação revelou erros que passavam despercebidos: "im**posto**" virava Tra
 | Sessão em cookie assinado, sem banco | Nada de sessão para guardar ou vazar | Não dá para encerrar um único aparelho; é preciso trocar o segredo |
 | WebAuthn feito do zero | Eu queria entender como a passkey funciona por dentro | Em um produto com usuários, eu usaria uma biblioteca auditada |
 
-Ameaças consideradas, proteções e limites conhecidos: **[docs/SEGURANCA.md](docs/SEGURANCA.md)**.
+Ameaças consideradas, proteções e limites conhecidos: **[docs/SEGURANCA.md](docs/SEGURANCA.md)**. Mais detalhes em [arquitetura](docs/ARQUITETURA.md), [decisões de projeto](docs/DECISOES.md) e [roadmap](ROADMAP.md).
 
 ## Testes
 

@@ -2,6 +2,8 @@
 
 [![Testes](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml/badge.svg)](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml)
 
+*Read in English: [README.en.md](README.en.md)*
+
 Painel pessoal de finanças que lê minha conta do Itaú pelo **Open Finance** e mostra para onde o dinheiro está indo, sem planilha manual. Funciona como app instalável (PWA) no iPhone e no Mac, e é **somente leitura**: não consegue mexer no dinheiro.
 
 **[Abrir a demonstração](https://anac-borba.github.io/Tsumi/)** · dados fictícios, sem login
@@ -75,6 +77,7 @@ Ameaças consideradas, proteções e limites conhecidos: **[docs/SEGURANCA.md](d
 npm test            # login, Face ID, sessão, dados do banco, orçamento e parcelas
 npm run typecheck   # TypeScript em modo estrito
 npm run eval        # qualidade da categorização
+npm run e2e         # navegador de verdade: login, marcar fixo, exportar CSV
 ```
 
 Rodam a cada push na `main` e em todo pull request. O Face ID é testado com um autenticador simulado, que gera chaves e assinaturas de verdade, incluindo tentativas de phishing, repetição e falsificação.

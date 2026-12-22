@@ -11,11 +11,12 @@
 - [x] Aviso de reajuste em assinaturas e contas fixas
 - [x] Limite de tentativas de login guardado no Redis
 - [x] Abrir o app sem internet (arquivos do app)
+- [x] Testes de ponta a ponta com navegador no CI
+- [x] Desafios do Face ID guardados no Redis
+- [x] Ver a última leitura sem internet (opcional, desligado por padrão)
+- [x] Cartões de Gastos, Fixos e Investimentos no estilo do Início
+- [x] README em inglês
 
 ## Próximos passos
 - [ ] Continuar separando o `app.js` em módulos (estado, telas, ações) e migrar o front para TypeScript
-- [ ] Testes de ponta a ponta com navegador (login, marcar fixo, exportar)
-- [ ] Guardar a lista de desafios usados do Face ID no Redis
-- [ ] Mostrar a última leitura dos dados quando estiver sem internet (exige decidir o que guardar no aparelho)
-- [ ] Refazer por dentro os cartões das abas Gastos, Fixos e Investimentos no estilo do Início
 - [ ] Nota do Lighthouse no README

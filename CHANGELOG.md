@@ -2,6 +2,16 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.3.0] - 2026-12-22
+### Adicionado
+- Teste ponta a ponta com navegador (`npm run e2e`), rodando no CI
+- Opção "Ver sem internet" nas Configurações: guarda a última leitura no aparelho (desligada por padrão; apagada ao sair)
+- `README.en.md`
+
+### Alterado
+- Desafios do Face ID passam a ser marcados como usados no Redis (`SET NX`), valendo entre instâncias
+- Cartões das abas Gastos, Fixos e Investimentos com o mesmo estilo do Início
+
 ## [1.2.0] - 2026-12-22
 
 ### Adicionado

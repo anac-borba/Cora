@@ -6,7 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 ### Alterado
 - Exportação em CSV e cópia offline saíram do `app.js` para `public/exportar.js`, com testes (primeira etapa da divisão em módulos)
 - Leitura e gravação dos dados do usuário (valores padrão, nuvem, aparelho, migração) saíram do `app.js` para `public/armazenamento.js`, com 10 testes (segunda etapa)
-- Tela de entrada refeita: painel da marca mais limpo, Face ID como botão principal e cores que seguem o tema e o destaque do app (antes eram fixas em azul-marinho)
+- Tela de entrada refeita: painel grafite chapado (sem degradê) com o Bit grande, Face ID como botão principal e, no celular, o botão do Face ID na altura do polegar
 
 ## [1.3.0] - 2026-12-22
 ### Adicionado

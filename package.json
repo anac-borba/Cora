@@ -1,6 +1,6 @@
 {
   "name": "tsumi",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "license": "MIT",
   "description": "Painel pessoal de gastos (Itaú via Open Finance / Meu Pluggy), somente leitura.",

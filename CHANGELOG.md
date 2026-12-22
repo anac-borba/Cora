@@ -3,6 +3,8 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
+
+## [1.4.0] - 2026-12-22
 ### Adicionado
 - Aviso no Início quando uma categoria passa da sua média (mais de 10% e R$ 30 a mais)
 - Meta com prazo: o app diz quanto guardar por mês e se o seu ritmo atual dá conta

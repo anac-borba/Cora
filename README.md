@@ -1,10 +1,10 @@
-# Opus
+# Tsumi
 
-[![Testes](https://github.com/anac-borba/Opus/actions/workflows/ci.yml/badge.svg)](https://github.com/anac-borba/Opus/actions/workflows/ci.yml)
+[![Testes](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml/badge.svg)](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml)
 
 Painel pessoal de finanças que lê minha conta do Itaú pelo **Open Finance** e mostra para onde o dinheiro está indo, sem planilha manual. Funciona como app instalável (PWA) no iPhone e no Mac, e é **somente leitura**: não consegue mexer no dinheiro.
 
-**[Abrir a demonstração](https://anac-borba.github.io/Opus/)** · dados fictícios, sem login
+**[Abrir a demonstração](https://anac-borba.github.io/Tsumi/)** · dados fictícios, sem login
 
 <p>
   <img src="docs/inicio-claro.png" width="200" alt="Tela inicial no tema claro">

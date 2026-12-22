@@ -1,6 +1,11 @@
 # Tsumi
 
 [![Testes](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml/badge.svg)](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/anac-borba/Tsumi/actions/workflows/codeql.yml/badge.svg)](https://github.com/anac-borba/Tsumi/actions/workflows/codeql.yml)
+![Node 22](https://img.shields.io/badge/node-22-339933)
+![TypeScript](https://img.shields.io/badge/TypeScript-estrito-3178C6)
+![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-555)
+[![Release](https://img.shields.io/github/v/release/anac-borba/Tsumi)](https://github.com/anac-borba/Tsumi/releases)
 
 Painel pessoal de finanças que lê minha conta do Itaú pelo **Open Finance** e mostra para onde o dinheiro está indo, sem planilha manual. Funciona como app instalável (PWA) no iPhone e no Mac, e é **somente leitura**: não consegue mexer no dinheiro.
 
@@ -14,7 +19,13 @@ Painel pessoal de finanças que lê minha conta do Itaú pelo **Open Finance** e
   <img src="docs/gastos.png" width="49%" alt="Lista de transações com busca e filtros">
 </p>
 
-<sub>Layout do computador, no modo demonstração, com valores fictícios. No celular o menu vira uma barra de ícones. Veja ao vivo na demonstração.</sub>
+<p align="center">
+  <img src="docs/celular-inicio.png" width="32%" alt="Início no celular">
+  <img src="docs/celular-gastos.png" width="32%" alt="Gastos no celular">
+  <img src="docs/celular-fixos.png" width="32%" alt="Fixos no celular">
+</p>
+
+<sub>Layout do computador, no modo demonstração, com valores fictícios. Nas imagens do celular, o menu vira uma barra de ícones. Veja ao vivo na demonstração.</sub>
 
 ## O problema
 
@@ -67,7 +78,7 @@ A avaliação revelou erros que passavam despercebidos: "im**posto**" virava Tra
 | Sessão em cookie assinado, sem banco | Nada de sessão para guardar ou vazar | Não dá para encerrar um único aparelho; é preciso trocar o segredo |
 | WebAuthn feito do zero | Eu queria entender como a passkey funciona por dentro | Em um produto com usuários, eu usaria uma biblioteca auditada |
 
-Ameaças consideradas, proteções e limites conhecidos: **[docs/SEGURANCA.md](docs/SEGURANCA.md)**. Mais detalhes em [como foi feito](docs/COMO-FOI-FEITO.md), [arquitetura](docs/ARQUITETURA.md), [decisões de projeto](docs/DECISOES.md) e [roadmap](ROADMAP.md).
+Ameaças consideradas, proteções e limites conhecidos: **[docs/SEGURANCA.md](docs/SEGURANCA.md)**. Mais detalhes em [como foi feito](docs/COMO-FOI-FEITO.md), [arquitetura](docs/ARQUITETURA.md), [decisões de projeto](docs/DECISOES.md) e [roadmap](ROADMAP.md). Quer contribuir? Veja o [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Testes
 

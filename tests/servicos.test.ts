@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { domainFor, iconUrl } = require('../public/servicos.js');
+const { domainFor, nameFor, iconUrl } = require('../public/servicos.js');
 
 test('reconhece serviços pela descrição do banco', () => {
   assert.equal(domainFor('NETFLIX.COM'), 'netflix.com');
@@ -27,4 +27,18 @@ test('endereço do ícone só leva o domínio e recusa lixo', () => {
   assert.equal(iconUrl('javascript:alert(1)'), null);
   assert.equal(iconUrl('a b.com'), null);
   assert.equal(iconUrl(null), null);
+});
+
+test('reconhece as descrições bagunçadas que o banco manda', () => {
+  assert.equal(domainFor('PETLOVE SAUD*Petlove SSAO PAULOBRA'), 'petlove.com.br');
+  assert.equal(domainFor('EBN*SPOTIFYCURITIBABRA'), 'spotify.com');
+  assert.equal(nameFor('PETLOVE SAUD*Petlove SSAO PAULOBRA'), 'Petlove');
+  assert.equal(nameFor('EBN*SPOTIFYCURITIBABRA'), 'Spotify');
+});
+
+test('nome limpo: tira prefixo de maquininha e não grita em maiúsculas', () => {
+  assert.equal(nameFor('DM *LIVRARIA DO ZE'), 'Livraria Do Ze');
+  assert.equal(nameFor('Clínica veterinária'), 'Clínica veterinária');
+  assert.equal(nameFor(''), '');
+  assert.equal(nameFor(null), '');
 });

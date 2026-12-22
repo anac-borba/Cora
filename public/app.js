@@ -777,9 +777,9 @@
       const isToday = off === 0 && k.d === todayD, sel = c.sel === k.d;
       const cls = 'cd' + (isToday ? ' today' : '') + (sel ? ' sel' : '') + (its.length ? ' has' : '');
       const inner = its.length
-        ? '<span class="cw">' + calIcon(its[0], 30) + '<small>' + (its.length > 1 ? '+' + its.length : k.d) + '</small></span>'
+        ? '<span class="cw">' + calIcon(its.find((x) => TsumiServices.domainFor(x.desc)) || its[0], 30) + '<small>' + (its.length > 1 ? '+' + its.length : k.d) + '</small></span>'
         : '<span>' + k.d + '</span>';
-      return '<button type="button" class="' + cls + '" data-act="cal-day" data-day="' + k.d + '" aria-label="' + k.d + ' de ' + mName(ym) + (its.length ? ', ' + its.map((x) => x.desc + ' ' + BRL(x.amount)).join(', ') : ', sem vencimentos') + '"' + (sel ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + inner + '</button>';
+      return '<button type="button" class="' + cls + '" data-act="cal-day" data-day="' + k.d + '" aria-label="' + k.d + ' de ' + mName(ym) + (its.length ? ', ' + its.map((x) => TsumiServices.nameFor(x.desc) + ' ' + BRL(x.amount)).join(', ') : ', sem vencimentos') + '"' + (sel ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + inner + '</button>';
     };
     const wk = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
     const rings = Array.from({ length: 12 }, () => '<i></i>').join('');
@@ -787,7 +787,7 @@
     if (c.sort === 'amount') list.sort((a, b) => b.amount - a.amount);
     const wd = (x) => new Date(y, m - 1, x.d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '');
     const rows = list.length
-      ? list.map((x) => '<div class="cu">' + calIcon(x, 38) + '<div class="cn"><b>' + esc(x.desc) + '</b><span>' + esc(wd(x)) + (x.type === 'inst' ? ' · parcela ' + (x.n + off) + ' de ' + x.total : '') + '</span></div><b class="num">' + BRL(x.amount) + '</b></div>').join('')
+      ? list.map((x) => '<div class="cu">' + calIcon(x, 38) + '<div class="cn"><b>' + esc(TsumiServices.nameFor(x.desc)) + '</b><span>' + esc(wd(x)) + (x.type === 'inst' ? ' · parcela ' + (x.n + off) + ' de ' + x.total : '') + '</span></div><b class="num">' + BRL(x.amount) + '</b></div>').join('')
       : '<p class="muted small" style="padding:12px 0">' + (c.sel ? 'Nada vence neste dia.' : 'Nada mais vence neste mês.') + '</p>';
     const label = off === 0 ? 'Restante neste mês' : 'A pagar em ' + mName(ym);
     return '<section class="fcal" aria-label="Calendário de fixos"><div class="ftot"><div class="num big">' + BRL(total) + '</div><p>' + label + '</p></div>' +

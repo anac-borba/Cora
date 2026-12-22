@@ -1,5 +1,5 @@
 // Gera a demo estática em dist-demo/: os mesmos arquivos de public/ + uma API simulada.
-import { buildSync } from 'esbuild';
+import { buildSync, transformSync } from 'esbuild';
 import fs from 'fs';
 import path from 'path';
 
@@ -7,7 +7,13 @@ const root = path.join(__dirname, '..');
 const out = path.join(root, 'dist-demo');
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'public'), out, { recursive: true });
-buildSync({ entryPoints: [path.join(root, 'demo/mock-api.ts')], outfile: path.join(out, 'mock-api.js'), bundle: true, minify: true, target: 'es2020', charset: 'utf8' });
+buildSync({ entryPoints: [path.join(root, 'demo/mock-api.ts')], outfile: path.join(out, 'mock-api.js'), bundle: true, minify: true, target: 'es2022', charset: 'utf8' });
+
+// Minifica os arquivos do app só na demo (menos bytes = carrega mais rápido no GitHub Pages).
+for (const [f, loader] of [['app.js', 'js'], ['calc.js', 'js'], ['ilustracoes.js', 'js'], ['sw.js', 'js'], ['styles.css', 'css']] as const) {
+  const p = path.join(out, f);
+  fs.writeFileSync(p, transformSync(fs.readFileSync(p, 'utf8'), { loader, minify: true, target: 'es2022', charset: 'utf8' }).code);
+}
 
 const edit = (name: string, f: (s: string) => string) => {
   const p = path.join(out, name);

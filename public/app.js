@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Contas puras (testadas) ficam em calc.js.
-  const { sum, addM, diffM, parseNum, installment, detectFixed, projectPurchase, mRate, fv, monthsTo } = OpusCalc;
+  const { sum, addM, diffM, parseNum, installment, detectFixed, priceChanges, projectPurchase, mRate, fv, monthsTo } = TsumiCalc;
 
   /* ---------- Constantes e utilidades ---------- */
   // Categorias: cada uma tem um id fixo (não muda ao renomear), um nome e uma cor.
@@ -272,7 +272,7 @@
     return m;
   }
   function budgetValue() {
-    return OpusCalc.budgetValue(STORE.budget, avgTotal());
+    return TsumiCalc.budgetValue(STORE.budget, avgTotal());
   }
   function investTotals() {
     const inv = DATA.investments || [];
@@ -541,7 +541,12 @@
       ? '<button type="button" class="card tile gatos" data-act="gocat" data-cat="Gatos">' + ill('cat', 58, 'corner') + '<span class="ml">Gatos</span><b class="mv num">' + BRL(sum(gc)) + '</b><span class="ms">' + (gc.length ? gc.length + (gc.length > 1 ? ' compras' : ' compra') + ' · ' + Math.round(total ? (sum(gc) / total) * 100 : 0) + '% do mês' : 'nada neste mês') + '</span></button>'
       : '';
 
-    return top + warn + '<div class="dash">' + hero + fixosCard(ym) + minis + cardHtml + '<div class="stk">' + payHtml + gatos + '</div></div>';
+    const pcs = priceChanges(TX, CUR);
+    const price = pcs.length
+      ? '<div class="callout" style="display:flex;flex-direction:column;gap:4px"><b>' + (pcs.length > 1 ? 'Reajustes neste mês' : 'Reajuste neste mês') + '</b>' +
+        pcs.slice(0, 3).map((p) => '<span>' + esc(p.desc) + ' ' + (p.to > p.from ? 'subiu' : 'baixou') + ' de ' + BRL(p.from) + ' para ' + BRL(p.to) + ' (' + (p.pct > 0 ? '+' : '') + p.pct + '%)</span>').join('') + '</div>'
+      : '';
+    return top + warn + price + '<div class="dash">' + hero + fixosCard(ym) + minis + cardHtml + '<div class="stk">' + payHtml + gatos + '</div></div>';
   }
 
 

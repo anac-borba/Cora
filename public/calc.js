@@ -4,7 +4,7 @@
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.OpusCalc = api;
+  else root.TsumiCalc = api;
 })(typeof self !== 'undefined' ? self : this, () => {
   const pad = (n) => String(n).padStart(2, '0');
   const sum = (a) => a.reduce((s, t) => s + t.amount, 0);
@@ -26,6 +26,32 @@
   function budgetValue(manual, avg) {
     if (manual > 0) return manual;
     return avg > 0 ? Math.max(500, Math.ceil((avg * 1.1) / 100) * 100) : 3000;
+  }
+
+  // Reajustes: assinatura ou conta que vinha com o mesmo valor e mudou no último mês.
+  // Só olha quem tem pelo menos 3 meses de histórico estável (variação de até 2% antes da mudança).
+  function priceChanges(txs, cur) {
+    const from = addM(cur, -6);
+    const groups = {};
+    txs.filter((t) => t.kind === 'expense' && !t.manual && !(t.inst && t.inst.total > 1) && t.date.slice(0, 7) >= from && t.date.slice(0, 7) <= cur)
+      .forEach((t) => { (groups[t.key] = groups[t.key] || []).push(t); });
+    const out = [];
+    Object.keys(groups).forEach((k) => {
+      const byMonth = {};
+      groups[k].slice().sort((a, b) => a.date.localeCompare(b.date)).forEach((t) => { byMonth[t.date.slice(0, 7)] = t; });
+      const months = Object.keys(byMonth).sort();
+      if (months.length < 4) return;
+      const last = months[months.length - 1];
+      if (diffM(last, cur) > 0) return;
+      const before = months.slice(0, -1).map((m) => byMonth[m].amount);
+      const prev = before[before.length - 1];
+      if (!(prev > 0) || before.slice(-3).some((v) => Math.abs(v - prev) / prev > 0.02)) return;
+      const now = byMonth[last].amount;
+      const diff = now - prev;
+      if (Math.abs(diff) < 0.5 || Math.abs(diff) / prev < 0.02) return;
+      out.push({ key: k, desc: byMonth[last].desc, from: prev, to: now, pct: Math.round((diff / prev) * 100) });
+    });
+    return out.sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from));
   }
 
   // Parcela pela tabela Price (juros ao mês, em fração). Sem juros, divide igual.
@@ -109,5 +135,5 @@
     return null;
   }
 
-  return { sum, addM, diffM, parseNum, budgetValue, installment, detectFixed, projectPurchase, mRate, fv, monthsTo };
+  return { sum, addM, diffM, parseNum, budgetValue, installment, detectFixed, priceChanges, projectPurchase, mRate, fv, monthsTo };
 });

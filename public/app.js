@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Contas puras (testadas) ficam em calc.js.
-  const { sum, addM, diffM, parseNum, installment, detectFixed, priceChanges, projectPurchase, mRate, fv, monthsTo } = TsumiCalc;
+  const { sum, addM, diffM, parseNum, installment, detectFixed, priceChanges, projectPurchase, mRate, fv, monthsTo, overAverage, goalPace } = TsumiCalc;
 
   /* ---------- Constantes e utilidades ---------- */
   // Categorias: cada uma tem um id fixo (não muda ao renomear), um nome e uma cor.
@@ -539,7 +539,12 @@
       ? '<div class="callout" style="display:flex;flex-direction:column;gap:4px"><b>' + (pcs.length > 1 ? 'Reajustes neste mês' : 'Reajuste neste mês') + '</b>' +
         pcs.slice(0, 3).map((p) => '<span>' + esc(p.desc) + ' ' + (p.to > p.from ? 'subiu' : 'baixou') + ' de ' + BRL(p.from) + ' para ' + BRL(p.to) + ' (' + (p.pct > 0 ? '+' : '') + p.pct + '%)</span>').join('') + '</div>'
       : '';
-    return top + warn + price + '<div class="dash">' + hero + fixosCard(ym) + minis + cardHtml + '<div class="stk">' + payHtml + gatos + '</div></div>';
+    const over = overAverage(cats, avgByCat()).slice(0, 2);
+    const overHtml = over.length
+      ? '<div class="callout warn" style="display:flex;flex-direction:column;gap:4px"><b>' + (over.length > 1 ? 'Acima da sua média' : 'Acima da sua média') + '</b>' +
+        over.map((o) => '<span>' + esc(catLabel(o.c)) + ': ' + BRL(o.v) + ' neste mês, ' + BRL(o.extra) + ' a mais que o normal (' + o.pct + '% da média).</span>').join('') + '</div>'
+      : '';
+    return top + warn + overHtml + price + '<div class="dash">' + hero + fixosCard(ym) + minis + cardHtml + '<div class="stk">' + payHtml + gatos + '</div></div>';
   }
 
 
@@ -860,7 +865,7 @@
           return '<div><div class="between"><span style="font-size:14px;font-weight:600">' + esc(g.name) + '</span><span class="num" style="font-size:14px">' + BRL(g.saved) + ' de ' + BRL(g.target) + '</span></div>' +
             '<div class="bar lg" style="margin-top:6px"><i style="width:' + Math.min(100, p) + '%;background:#0D9488"></i></div>' +
             '<div class="between" style="margin-top:4px;align-items:center"><span class="note">' + Math.round(p) + '% · ' + (missing > 0 ? 'faltam ' + BRL(missing) + (g.monthly > 0 ? ', cerca de ' + monthsLabel(months) + ' guardando ' + BRL(g.monthly) + ' (com rendimento)' : '') : 'meta atingida') + '</span>' +
-            '<button type="button" class="btn small" data-act="goal" data-id="' + esc(g.id) + '">Editar</button></div></div>';
+            '<button type="button" class="btn small" data-act="goal" data-id="' + esc(g.id) + '">Editar</button></div>' + paceNote(g) + '</div>';
         }).join('')
       : '<p class="muted">Você ainda não criou metas.</p>';
     const goalCard =
@@ -937,7 +942,7 @@
       '<section class="card"><div><h2>Conta e dados</h2></div><div class="small muted" style="line-height:1.6">' + (meta.demo ? 'Dados de demonstração.' : 'Dados lidos em ' + esc(when) + '. O Meu Pluggy atualiza o banco a cada 24 horas.') +
       (meta.consentExpiresAt ? '<br>Autorização do Open Finance até ' + esc(meta.consentExpiresAt.split('-').reverse().join('/')) + '.' : '') +
       '<br>' + (storeMode === 'server' ? 'Lançamentos, categorias e metas sincronizam entre seus aparelhos.' : 'Lançamentos, categorias e metas ficam só neste aparelho.') + '</div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn soft" data-act="refresh" id="refreshBtn">Atualizar dados</button><button type="button" class="btn soft" data-act="export-csv">Exportar CSV</button><button type="button" class="btn soft" data-act="toggle-offline" aria-pressed="' + offlineOn() + '">Ver sem internet: ' + (offlineOn() ? 'ligado' : 'desligado') + '</button><button type="button" class="btn" data-act="logout">Sair</button></div></section>';
+      '<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn soft" data-act="refresh" id="refreshBtn">Atualizar dados</button><button type="button" class="btn soft" data-act="export-csv">Exportar CSV</button><button type="button" class="btn soft" data-act="backup">Fazer backup</button><button type="button" class="btn soft" data-act="restore-backup">Restaurar backup</button><input type="file" id="backupFile" accept="application/json,.json" hidden><button type="button" class="btn soft" data-act="toggle-offline" aria-pressed="' + offlineOn() + '">Ver sem internet: ' + (offlineOn() ? 'ligado' : 'desligado') + '</button><button type="button" class="btn" data-act="logout">Sair</button></div></section>';
 
     const tools = '<div class="inset"><button type="button" class="ir" data-act="goto-sim"><span><span class="l">Simulador de compra</span><span class="s">Veja como uma compra mexe no orçamento, mês a mês</span></span>' + CHV + '</button></div>';
     return '<div class="page-h"><h2>Configurações</h2><p>Tudo o que você pode ajustar no app</p></div>' +
@@ -1073,6 +1078,13 @@
     $('#c-color').value = hex;
     document.querySelectorAll('#swatches .swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color.toLowerCase() === hex.toLowerCase())));
   }
+  function paceNote(g) {
+    const p = goalPace(g, CUR);
+    if (!p || p.done) return '';
+    const until = new Date(g.until + '-01T12:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    if (p.late) return '<p class="note" style="margin-top:4px;color:var(--amber)">O prazo (' + esc(until) + ') já passou e ainda faltam ' + BRL(p.missing) + '.</p>';
+    return '<p class="note" style="margin-top:4px;color:' + (p.onTrack ? 'var(--good)' : 'var(--amber)') + '">Para ' + esc(until) + ' (' + p.months + (p.months > 1 ? ' meses' : ' mês') + '), guarde ' + BRL(p.needed) + ' por mês, sem contar rendimento. ' + (p.onTrack ? 'Você está no ritmo.' : 'Hoje você guarda ' + BRL(g.monthly || 0) + ', abaixo do necessário.') + '</p>';
+  }
   function openGoal(id) {
     const g = (STORE.goals || []).find((x) => x.id === id) || { name: '', target: '', saved: '', monthly: 300 };
     openDlg('<h2>' + (id ? 'Editar meta' : 'Nova meta') + '</h2><form id="fGoal" data-id="' + esc(id || '') + '">' +
@@ -1080,6 +1092,7 @@
       '<label class="lbl" for="g-target">Quanto quer juntar (R$)</label><input id="g-target" class="input" inputmode="decimal" required value="' + esc(g.target) + '">' +
       '<label class="lbl" for="g-saved">Quanto já tem (R$)</label><input id="g-saved" class="input" inputmode="decimal" value="' + esc(g.saved) + '">' +
       '<label class="lbl" for="g-monthly">Quanto guarda por mês (R$)</label><input id="g-monthly" class="input" inputmode="decimal" value="' + esc(g.monthly) + '">' +
+      '<label class="lbl" for="g-until">Prazo (opcional)</label><input id="g-until" class="input" type="month" value="' + esc(g.until || '') + '">' +
       '<div class="actions">' + cancelBtn + (id ? '<button type="button" class="btn danger" data-act="del-goal" data-id="' + esc(id) + '">Apagar</button>' : '') + '<button class="btn primary" type="submit">Salvar</button></div></form>');
   }
   function openValue(formId, title, text, value, extra, label) {
@@ -1197,6 +1210,11 @@
       el.disabled = true; el.textContent = 'Atualizando...';
       try { if (await fetchData(true)) { buildTx(); render(); toast({ title: 'Dados atualizados', tone: 'success', duration: 2200 }); } } catch (e) { el.textContent = 'Atualizar'; el.disabled = false; toast({ title: 'Sem conexão', message: 'Tente de novo em instantes.', tone: 'error' }); }
     },
+    backup: () => {
+      const blob = new Blob([TsumiExport.backupFrom(STORE)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tsumi-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    },
+    'restore-backup': () => { $('#backupFile').click(); },
     'export-csv': () => {
       const blob = new Blob([TsumiExport.csvFrom(TX, isFixedTx)], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
@@ -1217,6 +1235,19 @@
     if (fn) fn(el, e);
   });
   document.addEventListener('change', (e) => {
+    if (e.target.id === 'backupFile') {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      f.text().then((txt) => {
+        const st = TsumiExport.parseBackup(txt);
+        if (!confirm('Restaurar este backup? Os lançamentos, categorias e metas de agora serão substituídos pelos do arquivo.')) return;
+        const before = JSON.stringify(STORE);
+        STORE = Object.assign(defaultStore(), st); saveStore();
+        toast({ title: 'Backup restaurado', tone: 'success', duration: 5200, action: { label: 'Desfazer', fn: () => { STORE = Object.assign(defaultStore(), JSON.parse(before)); saveStore(); } } });
+      }).catch((err) => toast({ title: 'Não consegui restaurar', message: err && err.message ? err.message : 'Arquivo inválido.', tone: 'danger', duration: 6000 }));
+      return;
+    }
     const k = e.target.dataset && e.target.dataset.sim;
     if (k) { state.sim[k] = e.target.value; render(); }
   });
@@ -1267,7 +1298,7 @@
       closeDlg(); saveStore();
     } else if (f.id === 'fGoal') {
       const id = f.dataset.id;
-      const g = { id: id || 'g' + Date.now().toString(36), name: $('#g-name').value.trim(), target: parseNum($('#g-target').value), saved: parseNum($('#g-saved').value), monthly: parseNum($('#g-monthly').value) };
+      const g = { id: id || 'g' + Date.now().toString(36), name: $('#g-name').value.trim(), target: parseNum($('#g-target').value), saved: parseNum($('#g-saved').value), monthly: parseNum($('#g-monthly').value), until: $('#g-until').value || '' };
       STORE.goals = STORE.goals || [];
       const i = STORE.goals.findIndex((x) => x.id === g.id);
       if (i >= 0) STORE.goals[i] = g; else STORE.goals.push(g);

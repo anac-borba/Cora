@@ -54,6 +54,24 @@ async function main(): Promise<void> {
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=export-csv]')]);
     check(/\.csv$/.test(dl.suggestedFilename()), 'exporta CSV');
 
+    const [bk] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=backup]')]);
+    check(/^tsumi-backup-.*\.json$/.test(bk.suggestedFilename()), 'faz backup em JSON');
+    const bkPath = await bk.path();
+    const bkTxt = require('fs').readFileSync(bkPath, 'utf8');
+    check(JSON.parse(bkTxt).app === 'tsumi', 'o backup é do Tsumi');
+
+    await page.click('[data-tab=invest]');
+    await page.click('[data-act=goal]');
+    await page.fill('#g-name', 'Viagem');
+    await page.fill('#g-target', '3000');
+    await page.fill('#g-saved', '600');
+    await page.fill('#g-monthly', '100');
+    await page.fill('#g-until', '2099-12');
+    await page.click('#fGoal button[type=submit]');
+    await page.waitForFunction(() => /guarde R\$/.test(document.body.innerText));
+    check(/guarde R\$/.test(await page.locator('body').innerText()), 'meta com prazo mostra quanto guardar por mês');
+    await page.click('[data-tab=config]');
+
     await page.click('[data-act=toggle-offline]');
     check(await page.evaluate(() => !!localStorage.getItem('mg-snap')), 'ver sem internet guarda a cópia ao ligar');
     await page.click('[data-act=toggle-offline]');

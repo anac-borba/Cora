@@ -87,3 +87,25 @@ test('reajuste: mudança antiga ou pouco histórico não gera aviso', () => {
   assert.deepEqual(calc.priceChanges([nf('2026-03', 39.9), nf('2026-04', 39.9), nf('2026-05', 44.9)], CUR), []);
   assert.deepEqual(calc.priceChanges([nf('2026-01', 39.9), nf('2026-02', 39.9), nf('2026-03', 39.9), nf('2026-04', 44.9)], CUR), []);
 });
+
+test('acima da média: só passa de 10% e de R$ 30, piores primeiro', () => {
+  const avg = { Lazer: 100, Gatos: 500, Saúde: 0, Compras: 200 };
+  const r = calc.overAverage([['Lazer', 105], ['Gatos', 700], ['Saúde', 300], ['Compras', 230], ['Outros', 90]], avg);
+  assert.deepEqual(r.map((x: { c: string }) => x.c), ['Gatos', 'Compras']);
+  assert.equal(r[0].extra, 200);
+  assert.equal(r[0].pct, 140);
+  assert.deepEqual(calc.overAverage([['Lazer', 105]], avg, 0).map((x: { c: string }) => x.c), []);
+});
+
+test('meta com prazo: quanto guardar por mês e se o ritmo dá conta', () => {
+  const g = { target: 3000, saved: 600, monthly: 300, until: '2027-06' };
+  const p = calc.goalPace(g, '2026-12');
+  assert.equal(p.months, 6);
+  assert.equal(p.needed, 400);
+  assert.equal(p.onTrack, false);
+  assert.equal(calc.goalPace({ ...g, monthly: 400 }, '2026-12').onTrack, true);
+  assert.equal(calc.goalPace({ ...g, saved: 3000 }, '2026-12').done, true);
+  assert.equal(calc.goalPace({ ...g, until: '2026-12' }, '2026-12').late, true);
+  assert.equal(calc.goalPace({ ...g, until: '' }, '2026-12'), null);
+  assert.equal(calc.goalPace({ ...g, until: 'junho' }, '2026-12'), null);
+});

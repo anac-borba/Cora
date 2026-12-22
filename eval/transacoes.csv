@@ -1,0 +1,301 @@
+id,estabelecimento,descricao,categoria_pluggy,correta,grupo,ocorrencia
+1,PETZ,PETZ GOIANIA 0231,,Gatos,ajuste,1
+2,COBASI,COBASI LOJA 114,,Gatos,ajuste,1
+3,PETLOVE,PETLOVE*ASSINATURA,,Gatos,teste,1
+4,VET AMIGO,CLINICA VET AMIGO,,Gatos,ajuste,1
+5,VETERINARIA 24,HOSPITAL VETERINARIO 24H,,Gatos,ajuste,1
+6,RACAO JOAO,CASA DE RACAO DO JOAO,,Gatos,teste,1
+7,MUNDO PET,MUNDO PET GYN,Pet supplies,Gatos,ajuste,1
+8,AGROPET,AGROPET SETOR OESTE,,Gatos,ajuste,1
+9,GATO MIA,GATO MIA BOUTIQUE,Pet supplies,Gatos,teste,1
+10,AREIA,AREIA SANITARIA EXPRESS,,Gatos,ajuste,1
+11,NETFLIX,NETFLIX.COM,,Assinaturas,ajuste,1
+12,SPOTIFY,SPOTIFY P0A1B2,,Assinaturas,teste,1
+13,ICLOUD,APPLE.COM/BILL,,Assinaturas,ajuste,1
+14,HBO,HBO MAX,,Assinaturas,ajuste,1
+15,PRIME,AMAZON PRIME BR,,Assinaturas,teste,1
+16,CHATGPT,OPENAI *CHATGPT SUBSCR,,Assinaturas,ajuste,1
+17,CLAUDE,CLAUDE.AI SUBSCRIPTION,,Assinaturas,ajuste,1
+18,DUOLINGO,DUOLINGO PLUS,,Assinaturas,teste,1
+19,CANVA,CANVA* I04412,,Assinaturas,ajuste,1
+20,YOUTUBE,GOOGLE YOUTUBEPREMIUM,,Assinaturas,ajuste,1
+21,GOOGLE ONE,GOOGLE ONE,,Assinaturas,teste,1
+22,GLOBOPLAY,GLOBOPLAY,,Assinaturas,ajuste,1
+23,DISNEY,DISNEY PLUS,,Assinaturas,ajuste,1
+24,GYMPASS,WELLHUB GYMPASS,Subscription,Assinaturas,teste,1
+25,TELEGRAM,TELEGRAM PREMIUM,Digital subscription,Assinaturas,ajuste,1
+26,CLARO,CLARO FATURA CEL,,Contas e planos,ajuste,1
+27,VIVO,VIVO MOVEL,,Contas e planos,teste,1
+28,TIM,TIM S A,,Contas e planos,ajuste,1
+29,EQUATORIAL,EQUATORIAL ENERGIA GO,Utilities,Contas e planos,ajuste,1
+30,SANEAGO,SANEAGO,,Contas e planos,teste,1
+31,UNIMED,UNIMED GOIANIA,,Contas e planos,ajuste,1
+32,CONDOMINIO,CONDOMINIO RES IPE,,Contas e planos,ajuste,1
+33,NET FIBRA,INTERNET FIBRA GYN,,Contas e planos,teste,1
+34,IPTU,IMPOSTO IPTU PREFEITURA,,Contas e planos,ajuste,1
+35,IPVA,IMPOSTO IPVA GO,Utilities,Contas e planos,ajuste,1
+36,IFOOD,IFOOD *RESTAURANTE,,Alimentação,teste,1
+37,IFOOD MERCADO,IFD*MERCADINHO SOL,,Alimentação,ajuste,1
+38,BRETAS,SUPERMERCADO BRETAS,Supermarket,Alimentação,ajuste,1
+39,PADARIA,PADARIA PAO QUENTE,,Alimentação,teste,1
+40,ASSAI,ASSAI ATACADISTA LJ88,,Alimentação,ajuste,1
+41,CARREFOUR,CARREFOUR 0442,,Alimentação,ajuste,1
+42,MC,MCDONALDS ARCOS,,Alimentação,teste,1
+43,BK,BURGER KING FLAMBOYANT,Food and drinks,Alimentação,ajuste,1
+44,SUBWAY,SUBWAY BUENO,Eating out,Alimentação,ajuste,1
+45,ACAI,ACAI DO PARQUE,,Alimentação,teste,1
+46,CAFETERIA,CAFETERIA UFG,,Alimentação,ajuste,1
+47,RAPPI,RAPPI*RAPPI BRASIL,,Alimentação,ajuste,1
+48,UBER EATS,UBER *EATS,,Alimentação,teste,1
+49,CHURRASCARIA,CHURRASCARIA GAUCHA,,Alimentação,ajuste,1
+50,SORVETE,SORVETERIA FRUTOS,,Alimentação,ajuste,1
+51,ESPETINHO,ESPETINHO DO ZE,,Alimentação,teste,1
+52,PAMONHARIA,PAMONHARIA FRUTA DE LEITE,,Alimentação,ajuste,1
+53,OUTBACK,OUTBACK FLAMBOYANT,Restaurants,Alimentação,ajuste,1
+54,HORTI,HORTIFRUTI VERDE,Groceries,Alimentação,teste,1
+55,ACOUGUE,ACOUGUE BOI BOM,,Alimentação,ajuste,1
+56,UBER,UBER *TRIP HELP.U,,Transporte,ajuste,1
+57,99APP,99APP *99APP,,Transporte,teste,1
+58,POSTO,POSTO IPIRANGA T9,,Transporte,ajuste,1
+59,SHELL,SHELL BOX,,Transporte,ajuste,1
+60,ESTAC,ESTACIONAMENTO SHOPPING,Parking,Transporte,teste,1
+61,SEM PARAR,SEM PARAR,,Transporte,ajuste,1
+62,BILHETE,SITPASS BILHETE,,Transporte,ajuste,1
+63,ONIBUS,ONIBUS VIACAO GOIAS,,Transporte,teste,1
+64,METRO,METRO SP BILHETE,,Transporte,ajuste,1
+65,INDRIVE,INDRIVE BR,Taxi and ride-hailing,Transporte,ajuste,1
+66,OFICINA,OFICINA DO BETO,Transportation,Transporte,teste,1
+67,CINEMARK,CINEMARK FLAMBOYANT,,Lazer,ajuste,1
+68,INGRESSO,INGRESSO.COM,,Lazer,ajuste,1
+69,STEAM,STEAMGAMES.COM,,Lazer,teste,1
+70,PSN,PLAYSTATION NETWORK,,Lazer,ajuste,1
+71,NINTENDO,NINTENDO BR,,Lazer,ajuste,1
+72,SYMPLA,SYMPLA*SHOW JOAO,,Lazer,teste,1
+73,EVENTIM,EVENTIM BRASIL,,Lazer,ajuste,1
+74,TICKETMASTER,TICKETMASTER BR,Events,Lazer,ajuste,1
+75,BOLICHE,BOLICHE CENTER,Entertainment,Lazer,teste,1
+76,BAR,BAR DO MUNHOZ,,Alimentação,ajuste,1
+77,PARQUE,PARQUE MUTIRAMA,Leisure,Lazer,ajuste,1
+78,UDEMY,UDEMY ONLINE,,Faculdade,teste,1
+79,ALURA,ALURA CURSOS,,Faculdade,ajuste,1
+80,LIVRARIA,LIVRARIA LEITURA,,Faculdade,ajuste,1
+81,XEROX,XEROX DO BLOCO B,,Faculdade,teste,1
+82,PAPELARIA,PAPELARIA TRIBUTARIA,,Faculdade,ajuste,1
+83,COPIADORA,COPIADORA CENTRAL,,Faculdade,ajuste,1
+84,INSCRICAO,INSCRICAO CONGRESSO UFG,Education,Faculdade,teste,1
+85,COURSERA,COURSERA INC,,Faculdade,ajuste,1
+86,RAIA,DROGA RAIA 1120,,Saúde,ajuste,1
+87,DROGASIL,DROGASIL 2201,,Saúde,teste,1
+88,PACHECO,DROGARIAS PACHECO,,Saúde,ajuste,1
+89,FARMACIA,FARMACIA SANTA MARTA,,Saúde,ajuste,1
+90,DENTISTA,DENTISTA DRA LUCIA,,Saúde,teste,1
+91,LAB,LABORATORIO NUCLEO,,Saúde,ajuste,1
+92,DERMATO,DERMATOLOGIA GYN,Health,Saúde,ajuste,1
+93,OTICA,OTICAS DINIZ,Healthcare,Saúde,teste,1
+94,PSICO,PSICOLOGA MARINA,,Saúde,ajuste,1
+95,AMAZON,AMAZON BR,,Compras,ajuste,1
+96,MELI,MERCADOLIVRE*3PRODUTOS,,Compras,teste,1
+97,MELI PAGO,MERCADO LIVRE*VENDEDOR,,Compras,ajuste,1
+98,SHOPEE,SHOPEE *LOJAX,,Compras,ajuste,1
+99,SHEIN,SHEIN BR,,Compras,teste,1
+100,MAGALU,MAGALU*SITE,,Compras,ajuste,1
+101,KABUM,KABUM COMERCIO,,Compras,ajuste,1
+102,RENNER,LOJAS RENNER FL12,,Compras,teste,1
+103,CEA,C&A MODAS,,Compras,ajuste,1
+104,LEROY,LEROY MERLIN GYN,Shopping,Compras,ajuste,1
+105,DECATHLON,DECATHLON GOIANIA,Online shopping,Compras,teste,1
+106,SHOWROOM,SHOWROOM MODAS,Clothing,Compras,ajuste,1
+107,ALIEXPRESS,ALIEXPRESS,,Compras,ajuste,1
+108,NIKE,NIKE STORE,Shopping,Compras,teste,1
+109,PRAIA MODAS,PRAIA MODAS,Clothing,Compras,ajuste,1
+110,CENTAURO,CENTAURO CE33,,Compras,ajuste,1
+111,PESSOA 1,PIX ENVIADO MARIA SOUZA,Transfers,,teste,1
+112,PESSOA 2,PIX ENVIADO CARLOS LIMA,Transfers,,ajuste,1
+113,PESSOA 3,TED ENVIADA PEDRO ALVES,Transfers,,ajuste,1
+114,LOJA 4471,LOJA 4471 SP,,,teste,1
+115,PAGSEGURO,PAG*JOSESILVA,,,ajuste,1
+116,MP,MP *FGSERVICOS,,,ajuste,1
+117,SAQUE,SAQUE 24H,,,teste,1
+118,SUMUP,SUMUP *RCOMERCIO,,,ajuste,1
+119,TARIFA,TARIFA PACOTE,,,ajuste,1
+120,CONTABIL,CONTABILIDADE SILVA,,,teste,1
+121,TIMBRADO,GRAFICA TIMBRADOS,,,ajuste,1
+122,PASTELARIA,PASTELARIA DA FEIRA,,Alimentação,ajuste,1
+123,GIRAFFAS,GIRAFFAS 0331,Restaurants,Alimentação,teste,1
+124,COCO BAMBU,COCO BAMBU GYN,Restaurants,Alimentação,ajuste,1
+125,CACAU SHOW,CACAU SHOW 1182,,Alimentação,ajuste,1
+126,OXXO,OXXO 4412,Groceries,Alimentação,teste,1
+127,CONCURSO,CONCURSO PUBLICO INSC,Education,Faculdade,ajuste,1
+128,MEDICAO,MEDICAO PECAS LTDA,,,ajuste,1
+129,SAO LUIZ,LUIZ ELETRONICOS,Shopping,Compras,teste,1
+130,METROPOLE,METROPOLE MOVEIS,Shopping,Compras,ajuste,1
+131,AGUA COCO,AGUA DE COCO DO LAGO,,Alimentação,ajuste,1
+132,DIGITAL OCEAN,DIGITALOCEAN.COM,Digital subscription,Assinaturas,teste,1
+133,GITHUB,"GITHUB, INC.",Subscription,Assinaturas,ajuste,1
+134,NOTION,NOTION LABS,,Assinaturas,ajuste,1
+135,CRUNCHYROLL,CRUNCHYROLL *MEGA,,Assinaturas,teste,1
+136,FLORICULTURA,FLORICULTURA ROSA,Shopping,Compras,ajuste,1
+137,SALAO,SALAO DA NEIDE,,,ajuste,1
+138,ULTRAGAZ,ULTRAGAZ,Utilities,Contas e planos,teste,1
+139,ENEL,ENEL DISTRIBUICAO,,Contas e planos,ajuste,1
+140,BLABLACAR,BLABLACAR,Transportation,Transporte,ajuste,1
+141,LIME,PATINETE LIME,Transportation,Transporte,teste,1
+142,CAMPO,QUADRA SOCIETY GYN,,Lazer,ajuste,1
+143,TEATRO,TEATRO GOIANIA,,Lazer,ajuste,1
+144,DAISO,DAISO JAPAN,Retail,Compras,teste,1
+145,KALUNGA,KALUNGA 0212,Office supplies,Faculdade,ajuste,1
+146,VACINA,VACINA CENTER,Health,Saúde,ajuste,1
+147,ZARA,ZARA BRASIL,,Compras,teste,1
+148,HAMBURGUERIA,HAMBURGUERIA DO VALE,,Alimentação,ajuste,1
+149,FUTEBOL,ARENA FUT GYN,Leisure,Lazer,ajuste,1
+150,ACADEMIA,SMARTFIT GYN,Gyms and fitness,,teste,1
+151,PETZ,PETZ*APP 8812,,Gatos,ajuste,2
+152,COBASI,COBASI COM BR,,Gatos,ajuste,2
+153,PETLOVE,PETLOVE SAO PAULO,,Gatos,teste,2
+154,VET AMIGO,PIX ENVIADO CLINICA VET AMIGO,,Gatos,ajuste,2
+155,VETERINARIA 24,HOSP VETERINARIO 24H GYN,,Gatos,ajuste,2
+156,RACAO JOAO,PIX ENVIADO CASA DE RACAO,,Gatos,teste,2
+157,MUNDO PET,MUNDOPET LTDA,Pet supplies,Gatos,ajuste,2
+158,AGROPET,AGROPET 0021,,Gatos,ajuste,2
+159,GATO MIA,GATO MIA 02,Pet supplies,Gatos,teste,2
+160,AREIA,AREIA SANITARIA 4KG,,Gatos,ajuste,2
+161,NETFLIX,NETFLIX ENTRETENIMENTO,,Assinaturas,ajuste,2
+162,SPOTIFY,DM *SPOTIFY BR,,Assinaturas,teste,2
+163,ICLOUD,APPLE COM BILL SAO PAULO,,Assinaturas,ajuste,2
+164,HBO,HELP.HBOMAX.COM,,Assinaturas,ajuste,2
+165,PRIME,AMAZONPRIME VIDEO,,Assinaturas,teste,2
+166,CHATGPT,OPENAI CHATGPT,,Assinaturas,ajuste,2
+167,CLAUDE,ANTHROPIC,,Assinaturas,ajuste,2
+168,DUOLINGO,DL*DUOLINGO,,Assinaturas,teste,2
+169,CANVA,CANVA PRO,,Assinaturas,ajuste,2
+170,YOUTUBE,GOOGLE *YOUTUBE,,Assinaturas,ajuste,2
+171,GOOGLE ONE,GOOGLE *GOOGLE ONE,,Assinaturas,teste,2
+172,GLOBOPLAY,PG *GLOBOPLAY,,Assinaturas,ajuste,2
+173,DISNEY,DISNEYPLUS BR,,Assinaturas,ajuste,2
+174,GYMPASS,WELLHUB BR,Subscription,Assinaturas,teste,2
+175,TELEGRAM,TELEGRAM*PREMIUM,Digital subscription,Assinaturas,ajuste,2
+176,CLARO,DEB AUT CLARO,,Contas e planos,ajuste,2
+177,VIVO,BOLETO VIVO FIBRA,,Contas e planos,teste,2
+178,TIM,DEBITO AUT TIM,,Contas e planos,ajuste,2
+179,EQUATORIAL,BOLETO EQUATORIAL,Utilities,Contas e planos,ajuste,2
+180,SANEAGO,BOLETO SANEAGO,,Contas e planos,teste,2
+181,UNIMED,BOLETO UNIMED PLANO,,Contas e planos,ajuste,2
+182,CONDOMINIO,BOLETO CONDOMINIO IPE,,Contas e planos,ajuste,2
+183,NET FIBRA,BOLETO INTERNET FIBRA,,Contas e planos,teste,2
+184,IPTU,PAG IMPOSTO IPTU,,Contas e planos,ajuste,2
+185,IPVA,PAG IPVA SEFAZ,Utilities,Contas e planos,ajuste,2
+186,IFOOD,IFD*PIZZARIA BELLA,,Alimentação,teste,2
+187,IFOOD MERCADO,IFOOD CLUBE,,Alimentação,ajuste,2
+188,BRETAS,BRETAS 114 GYN,Supermarket,Alimentação,ajuste,2
+189,PADARIA,PIX ENVIADO PADARIA PAO,,Alimentação,teste,2
+190,ASSAI,ASSAI GOIANIA,,Alimentação,ajuste,2
+191,CARREFOUR,CARREFOUR HIPER,,Alimentação,ajuste,2
+192,MC,MC DONALDS 0912,,Alimentação,teste,2
+193,BK,BK BRASIL 0231,Food and drinks,Alimentação,ajuste,2
+194,SUBWAY,SUBWAY 5512,Eating out,Alimentação,ajuste,2
+195,ACAI,PIX ENVIADO ACAI DO PARQUE,,Alimentação,teste,2
+196,CAFETERIA,CAFE DO CAMPUS,,Alimentação,ajuste,2
+197,RAPPI,RAPPI TURBO,,Alimentação,ajuste,2
+198,UBER EATS,UBEREATS BR,,Alimentação,teste,2
+199,CHURRASCARIA,CHURRASCARIA GAUCHA 02,,Alimentação,ajuste,2
+200,SORVETE,SORVETERIA FRUTOS DO CERRADO,,Alimentação,ajuste,2
+201,ESPETINHO,PIX ENVIADO ESPETINHO DO ZE,,Alimentação,teste,2
+202,PAMONHARIA,PAMONHARIA GYN,,Alimentação,ajuste,2
+203,OUTBACK,OUTBACK STEAKHOUSE,Restaurants,Alimentação,ajuste,2
+204,HORTI,HORTI VERDE 02,Groceries,Alimentação,teste,2
+205,ACOUGUE,CASA DE CARNES BOI BOM,,Alimentação,ajuste,2
+206,UBER,UBER DO BRASIL,,Transporte,ajuste,2
+207,99APP,99 TECNOLOGIA,,Transporte,teste,2
+208,POSTO,AUTO POSTO BUENO,,Transporte,ajuste,2
+209,SHELL,POSTO SHELL 85,,Transporte,ajuste,2
+210,ESTAC,ESTAC ZONA AZUL,Parking,Transporte,teste,2
+211,SEM PARAR,SEMPARAR RECARGA,,Transporte,ajuste,2
+212,BILHETE,SITPASS RECARGA,,Transporte,ajuste,2
+213,ONIBUS,PASSAGEM ONIBUS CLICKBUS,,Transporte,teste,2
+214,METRO,METRO SAO PAULO,,Transporte,ajuste,2
+215,INDRIVE,IN DRIVE,Taxi and ride-hailing,Transporte,ajuste,2
+216,OFICINA,OFICINA MECANICA BETO,Transportation,Transporte,teste,2
+217,CINEMARK,CINEMA LUMIERE,,Lazer,ajuste,2
+218,INGRESSO,INGRESSO COM SP,,Lazer,ajuste,2
+219,STEAM,STEAM PURCHASE,,Lazer,teste,2
+220,PSN,SONY PLAYSTATION,,Lazer,ajuste,2
+221,NINTENDO,NINTENDO ESHOP,,Lazer,ajuste,2
+222,SYMPLA,SYMPLA EVENTOS,,Lazer,teste,2
+223,EVENTIM,EVENTIM SP,,Lazer,ajuste,2
+224,TICKETMASTER,TICKETMASTER*FEST,Events,Lazer,ajuste,2
+225,BOLICHE,GYN BOLICHE,Entertainment,Lazer,teste,2
+226,BAR,BAR DO MUNHOZ 2,,Alimentação,ajuste,2
+227,PARQUE,MUTIRAMA INGRESSO,Leisure,Lazer,ajuste,2
+228,UDEMY,UDEMY BR,,Faculdade,teste,2
+229,ALURA,PAG*ALURA,,Faculdade,ajuste,2
+230,LIVRARIA,LIVRARIA LEITURA GYN,,Faculdade,ajuste,2
+231,XEROX,PIX ENVIADO XEROX BLOCO B,,Faculdade,teste,2
+232,PAPELARIA,PAPELARIA TRIBUTARIA 3,,Faculdade,ajuste,2
+233,COPIADORA,COPIADORA CENTRAL UFG,,Faculdade,ajuste,2
+234,INSCRICAO,CONGRESSO ENG COMPUTACAO,Education,Faculdade,teste,2
+235,COURSERA,COURSERA*ML,,Faculdade,ajuste,2
+236,RAIA,RAIA DROGASIL,,Saúde,ajuste,2
+237,DROGASIL,DROGASIL SETOR BUENO,,Saúde,teste,2
+238,PACHECO,PACHECO 0021,,Saúde,ajuste,2
+239,FARMACIA,PIX ENVIADO FARMACIA STA,,Saúde,ajuste,2
+240,DENTISTA,PIX ENVIADO DENTISTA LUCIA,,Saúde,teste,2
+241,LAB,LAB NUCLEO EXAMES,,Saúde,ajuste,2
+242,DERMATO,DERMATO CLINICA,Health,Saúde,ajuste,2
+243,OTICA,OTICAS DINIZ 022,Healthcare,Saúde,teste,2
+244,PSICO,PIX ENVIADO PSICOLOGA,,Saúde,ajuste,2
+245,AMAZON,AMAZON MARKETPLACE,,Compras,ajuste,2
+246,MELI,MERCADO LIVRE,,Compras,teste,2
+247,MELI PAGO,MERCADOLIVRE,,Compras,ajuste,2
+248,SHOPEE,SHPP BRASIL SHOPEE,,Compras,ajuste,2
+249,SHEIN,SHEIN *PEDIDO,,Compras,teste,2
+250,MAGALU,MAGAZINE LUIZA 331,,Compras,ajuste,2
+251,KABUM,KABUM*PEDIDO,,Compras,ajuste,2
+252,RENNER,RENNER SA,,Compras,teste,2
+253,CEA,C&A 0231,,Compras,ajuste,2
+254,LEROY,LEROY MERLIN,Shopping,Compras,ajuste,2
+255,DECATHLON,DECATHLON BR,Online shopping,Compras,teste,2
+256,SHOWROOM,SHOWROOM MODAS GYN,Clothing,Compras,ajuste,2
+257,ALIEXPRESS,ALIPAY ALIEXPRESS,,Compras,ajuste,2
+258,NIKE,NIKE FLAMBOYANT,Shopping,Compras,teste,2
+259,PRAIA MODAS,LOJA PRAIA MODAS,Clothing,Compras,ajuste,2
+260,CENTAURO,CENTAURO.COM,,Compras,ajuste,2
+261,PESSOA 1,PIX ENVIADO MARIA SOUZA 2,Transfers,,teste,2
+262,PESSOA 2,PIX QR CODE CARLOS LIMA,Transfers,,ajuste,2
+263,PESSOA 3,PIX ENVIADO PEDRO ALVES,Transfers,,ajuste,2
+264,LOJA 4471,LOJA 4471 GYN,,,teste,2
+265,PAGSEGURO,PAG*JOSESILVA GYN,,,ajuste,2
+266,MP,MP *FGSERVICOS 2,,,ajuste,2
+267,SAQUE,SAQUE BANCO24HORAS,,,teste,2
+268,SUMUP,SUMUP *RCOMERCIO GO,,,ajuste,2
+269,TARIFA,TARIFA PACOTE MENSAL,,,ajuste,2
+270,CONTABIL,SILVA CONTABILIDADE,,,teste,2
+271,TIMBRADO,GRAFICA TIMBRADOS GO,,,ajuste,2
+272,PASTELARIA,PIX ENVIADO PASTELARIA FEIRA,,Alimentação,ajuste,2
+273,GIRAFFAS,GIRAFFAS ARAGUAIA,Restaurants,Alimentação,teste,2
+274,COCO BAMBU,COCO BAMBU GOIANIA,Restaurants,Alimentação,ajuste,2
+275,CACAU SHOW,CACAU SHOW BUENO,,Alimentação,ajuste,2
+276,OXXO,OXXO GOIANIA,Groceries,Alimentação,teste,2
+277,CONCURSO,INSCRICAO CONCURSO,Education,Faculdade,ajuste,2
+278,MEDICAO,MEDICAO PECAS,,,ajuste,2
+279,SAO LUIZ,LUIZ ELETRONICOS GO,Shopping,Compras,teste,2
+280,METROPOLE,METROPOLE MOVEIS GO,Shopping,Compras,ajuste,2
+281,AGUA COCO,PIX ENVIADO AGUA DE COCO,,Alimentação,ajuste,2
+282,DIGITAL OCEAN,DIGITALOCEAN,Digital subscription,Assinaturas,teste,2
+283,GITHUB,GITHUB COPILOT,Subscription,Assinaturas,ajuste,2
+284,NOTION,NOTION LABS INC,,Assinaturas,ajuste,2
+285,CRUNCHYROLL,CRUNCHYROLL,,Assinaturas,teste,2
+286,FLORICULTURA,PIX ENVIADO FLORICULTURA ROSA,Shopping,Compras,ajuste,2
+287,SALAO,PIX ENVIADO SALAO NEIDE,,,ajuste,2
+288,ULTRAGAZ,ULTRAGAZ ENTREGA,Utilities,Contas e planos,teste,2
+289,ENEL,BOLETO ENEL,,Contas e planos,ajuste,2
+290,BLABLACAR,BLABLACAR BR,Transportation,Transporte,ajuste,2
+291,LIME,LIME*RIDE,Transportation,Transporte,teste,2
+292,CAMPO,PIX ENVIADO QUADRA SOCIETY,,Lazer,ajuste,2
+293,TEATRO,TEATRO GOIANIA BILHETERIA,,Lazer,ajuste,2
+294,DAISO,DAISO FLAMBOYANT,Retail,Compras,teste,2
+295,KALUNGA,KALUNGA GYN,Office supplies,Faculdade,ajuste,2
+296,VACINA,CLINICA VACINA CENTER,Health,Saúde,ajuste,2
+297,ZARA,ZARA FLAMBOYANT,,Compras,teste,2
+298,HAMBURGUERIA,PIX ENVIADO HAMBURGUERIA VALE,,Alimentação,ajuste,2
+299,FUTEBOL,ARENA FUT GYN 2,Leisure,Lazer,ajuste,2
+300,ACADEMIA,SMART FIT BUENO,Gyms and fitness,,teste,2

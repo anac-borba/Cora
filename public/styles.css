@@ -660,3 +660,48 @@ body{font-size:13.5px}
 .item .vl{font-size:14.5px;letter-spacing:-.01em}
 .bar{height:6px}
 .note{padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13px;line-height:1.5}
+
+/* Tela de entrada: segue o tema e o destaque do app (nada de cor fixa) */
+.auth-brand{background:radial-gradient(700px 420px at 100% 0,color-mix(in srgb,var(--accent-fill) 30%,transparent),transparent 65%),color-mix(in srgb,var(--accent-fill) 14%,#131316);color:#F2F2F5}
+:root[data-theme="dark"] .auth-brand{background:radial-gradient(700px 420px at 100% 0,color-mix(in srgb,var(--accent-fill) 22%,transparent),transparent 65%),color-mix(in srgb,var(--accent-fill) 10%,#0C0C0E)}
+.auth-brand::after{display:none}
+.ab-logo{width:44px;height:44px;border-radius:14px;background:var(--accent-fill);border:0}
+.ab-logo svg{--bit:#fff;--bg:var(--accent-fill)}
+.ab-mid h2{font-size:clamp(30px,3.4vw,44px)}
+.ab-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.ab-chips span{border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:5px 12px;font-size:13px;color:#D8DAE0}
+.ab-foot{color:#9A9CA4}
+.auth-form{max-width:400px}
+.auth-form .input:focus,.auth-form .input:focus-visible{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.auth-form .btn:not(.primary){margin-top:18px;height:48px;font-size:16px}
+@media (max-width:860px){
+  .auth{grid-template-rows:auto 1fr}
+  .auth-brand{padding:max(18px,env(safe-area-inset-top)) 20px 18px}
+  .ab-mid{display:none}
+  .auth-panel{align-items:stretch}
+  .auth-form{max-width:none;min-height:100%}
+  .auth-note{margin-top:auto;padding-top:24px}
+}
+
+/* Entrada v2: grafite chapado, Bit grande, sem degradê */
+.auth-brand,:root[data-theme="dark"] .auth-brand{background:#1C1C1E}
+:root[data-theme="dark"] .auth-brand{background:#26262A}
+.ab-bit{position:absolute;right:-40px;bottom:-44px;width:min(42vw,360px);height:auto;fill:#fff;pointer-events:none}
+.ab-bit .e{fill:#1C1C1E}
+:root[data-theme="dark"] .ab-bit .e{fill:#26262A}
+.ab-chips span{border-color:rgba(255,255,255,.5);color:#fff}
+.auth-form .btn.primary{background:var(--text);border-color:var(--text);color:var(--bg)}
+.auth-form .input:focus,.auth-form .input:focus-visible{border-color:var(--text);box-shadow:0 0 0 3px var(--line)}
+@media (max-width:860px){
+  .auth-brand{min-height:290px;justify-content:flex-start;gap:0;padding:max(18px,env(safe-area-inset-top)) 20px 0;align-items:center;text-align:center}
+  .ab-top{align-self:flex-start}
+  .ab-mid{display:block}
+  .ab-mid h2{font-size:26px;margin:22px 0 0}
+  .ab-chips{display:none}
+  .ab-bit{right:auto;left:50%;margin-left:-70px;width:140px;bottom:-44px}
+  .auth-form #faceBtn{order:10;margin-top:auto}
+  .auth-form #faceOr{display:none}
+  .auth-form .auth-note{order:11;margin-top:18px}
+  .auth-form #faceBtn[hidden] ~ .auth-note{margin-top:auto}
+  .auth-panel{padding-top:20px;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+}

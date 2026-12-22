@@ -6,12 +6,15 @@ Painel pessoal de finanças que lê minha conta do Itaú pelo **Open Finance** e
 
 **[Abrir a demonstração](https://anac-borba.github.io/Tsumi/)** · dados fictícios, sem login
 
-<p>
-  <img src="docs/inicio-claro.png" width="200" alt="Tela inicial no tema claro">
-  <img src="docs/inicio-escuro.png" width="200" alt="Tela inicial no tema escuro">
-  <img src="docs/gastos.png" width="200" alt="Lista de transações com filtros">
-  <img src="docs/simulador.png" width="200" alt="Simulador de compra">
+<p align="center">
+  <img src="docs/inicio-claro.png" width="100%" alt="Tela inicial no computador, tema claro: orçamento do mês, fixos, cartão e gastos por categoria">
 </p>
+<p align="center">
+  <img src="docs/inicio-escuro.png" width="49%" alt="Tela inicial no tema escuro">
+  <img src="docs/gastos.png" width="49%" alt="Lista de transações com busca e filtros">
+</p>
+
+<sub>Layout do computador, no modo demonstração, com valores fictícios. No celular o menu vira uma barra de ícones. Veja ao vivo na demonstração.</sub>
 
 ## O problema
 

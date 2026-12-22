@@ -63,6 +63,21 @@ test('marcar uma compra como fixa mostra o aviso e a etiqueta "fixo"', async () 
   assert.ok((await page.locator('.fxb').count()) > antes);
 });
 
+test('exportar CSV baixa um arquivo com as transações', async () => {
+  await page.click('[data-tab=config]');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=export-csv]')]);
+  assert.equal(dl.suggestedFilename(), 'tsumi-transacoes.csv');
+  const txt = require('node:fs').readFileSync(await dl.path(), 'utf8');
+  assert.match(txt, /^\ufeff"Data";"Descrição";"Valor"/);
+  assert.ok(txt.split('\r\n').length > 5);
+});
+
+test('ícones das telas carregam no Início', async () => {
+  await page.click('[data-tab=inicio]');
+  await page.waitForSelector('.dash svg.ill');
+  assert.ok((await page.locator('.dash svg.ill').count()) >= 3);
+});
+
 test('não houve erro de JavaScript na página', () => {
   assert.deepEqual(errors, []);
 });

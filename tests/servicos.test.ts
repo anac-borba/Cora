@@ -42,3 +42,10 @@ test('nome limpo: tira prefixo de maquininha e não grita em maiúsculas', () =>
   assert.equal(nameFor(''), '');
   assert.equal(nameFor(null), '');
 });
+
+test('reconhece Linq e Vivo', () => {
+  assert.equal(domainFor('LINQ TELECOMUNICACOES LTDA'), 'linq.net.br');
+  assert.equal(nameFor('LINQ TELECOMUNICACOES LTDA'), 'Linq');
+  assert.equal(domainFor('VIVO FIBRA'), 'vivo.com.br');
+  assert.equal(domainFor('TELEFONICA BRASIL SA'), 'vivo.com.br');
+});

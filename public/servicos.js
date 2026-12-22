@@ -19,7 +19,7 @@
     [/nintendo/i, 'nintendo.com', 'Nintendo'], [/uber/i, 'uber.com', 'Uber'], [/ifood/i, 'ifood.com.br', 'iFood'],
     [/rappi/i, 'rappi.com.br', 'Rappi'], [/\b99\b|99 ?pop/i, '99app.com', '99'], [/ita[uú]/i, 'itau.com.br', 'Itaú'],
     [/nubank/i, 'nubank.com.br', 'Nubank'], [/\binter\b/i, 'bancointer.com.br', 'Inter'], [/claro/i, 'claro.com.br', 'Claro'],
-    [/\bvivo\b/i, 'vivo.com.br', 'Vivo'], [/\btim\b/i, 'tim.com.br', 'TIM'], [/\boi\b/i, 'oi.com.br', 'Oi'],
+    [/vivo|telef[oô]nica/i, 'vivo.com.br', 'Vivo'], [/linq/i, 'linq.net.br', 'Linq'], [/\btim\b/i, 'tim.com.br', 'TIM'], [/\boi\b/i, 'oi.com.br', 'Oi'],
     [/cinemark/i, 'cinemark.com.br', 'Cinemark'], [/petz/i, 'petz.com.br', 'Petz'], [/petlove/i, 'petlove.com.br', 'Petlove'],
     [/cobasi/i, 'cobasi.com.br', 'Cobasi'], [/smart ?fit/i, 'smartfit.com.br', 'Smart Fit'], [/gympass|wellhub/i, 'wellhub.com', 'Wellhub'],
     [/tidal/i, 'tidal.com', 'Tidal'], [/deezer/i, 'deezer.com', 'Deezer'], [/mercado ?livre|mercadolivre/i, 'mercadolivre.com.br', 'Mercado Livre'],

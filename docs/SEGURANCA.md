@@ -41,9 +41,9 @@ A mesma revisão limitou a leitura de CBOR truncado, que podia prender o servido
 
 ## Limites conhecidos
 
-- **Bloqueio por tentativas em memória.** O contador e a lista de desafios usados reiniciam com a função e não são compartilhados entre instâncias. Guardá-los no Redis resolveria.
+- **Lista de desafios usados em memória.** O contador de tentativas erradas já fica no Redis quando ele está configurado (`lib/ratelimit.ts`, testado em `ratelimit.test.ts`), e é compartilhado entre senha e Face ID. Sem Redis, ou se ele cair, volta para a memória da função, que reinicia e não é compartilhada entre instâncias. A lista de desafios do Face ID ainda é só em memória.
 - **Sem encerrar um único aparelho.** Para derrubar todas as sessões e passkeys, troque `SESSION_SECRET`.
-- **Contador de assinaturas da passkey não conferido.** Ele ajudaria a detectar uma chave clonada.
+- **Contador de assinaturas da passkey não conferido.** Ele ajudaria a detectar uma chave clonada, mas as passkeys sincronizadas pelo iCloud costumam devolver sempre zero, então a checagem quase não acrescentaria proteção neste caso. A chave pública também fica em cookie do aparelho, sem lugar no servidor para guardar o contador.
 - **WebAuthn próprio.** Foi escrito para aprender e cobre só o necessário (ES256, sem atestado). Em um produto com usuários, o certo é usar uma biblioteca auditada.
 - **`style-src 'unsafe-inline'`.** As telas usam estilos embutidos. Scripts embutidos continuam bloqueados.
 - **Confiança em terceiros.** Vercel, Pluggy e Upstash processam os dados.

@@ -1,10 +1,22 @@
 {
-  "name": "meus-gastos",
-  "version": "1.0.0",
+  "name": "opus",
+  "version": "1.1.0",
   "private": true,
   "description": "Painel pessoal de gastos (Itaú via Open Finance / Meu Pluggy), somente leitura.",
-  "engines": { "node": "22.x" },
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
-    "dev": "node scripts/dev-server.js"
+    "dev": "tsx scripts/dev-server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "eval": "tsx eval/run.ts",
+    "demo": "tsx scripts/build-demo.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "5.9"
   }
 }

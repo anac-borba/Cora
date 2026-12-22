@@ -1,8 +1,13 @@
-'use strict';
 // Dados fictícios (DEMO=1) para ver o app funcionando sem o banco.
-const { merchantKey, categorize } = require('./normalize');
+import { merchantKey, categorize } from './normalize';
+import type { AppData, Category, Installment, Tx, TxKind } from './types';
 
-function rng(seed) {
+interface AddOpts {
+  account?: 'card' | 'bank'; dir?: 'in' | 'out'; method?: string; category?: Category | null;
+  internal?: boolean; status?: string; inst?: Installment; purchaseDate?: string;
+}
+
+function rng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a |= 0; a = (a + 0x6d2b79f5) | 0;
@@ -12,19 +17,18 @@ function rng(seed) {
   };
 }
 
-const pad = (n) => String(n).padStart(2, '0');
-const iso = (y, m, d) => y + '-' + pad(m + 1) + '-' + pad(d);
+const pad = (n: number) => String(n).padStart(2, '0');
+const iso = (y: number, m: number, d: number) => y + '-' + pad(m + 1) + '-' + pad(d);
 
-function demoData() {
+export function demoData(): AppData {
   const now = new Date();
   const todayIso = iso(now.getFullYear(), now.getMonth(), now.getDate());
-  const txs = [];
+  const txs: Tx[] = [];
   let seq = 0;
 
-  const add = (date, desc, amount, o) => {
-    const opts = o || {};
+  const add = (date: string, desc: string, amount: number, opts: AddOpts = {}) => {
     const dir = opts.dir || 'out';
-    let kind = dir === 'out' ? 'expense' : 'income';
+    let kind: TxKind = dir === 'out' ? 'expense' : 'income';
     if (opts.internal) kind = 'internal';
     const isCard = opts.account === 'card';
     txs.push({
@@ -51,12 +55,12 @@ function demoData() {
     const lastDay = new Date(y, m + 1, 0).getDate();
     const cur = back === 0;
     const r = rng(y * 100 + m + 7);
-    const day = (d) => Math.min(d, lastDay);
-    const past = (d) => iso(y, m, day(d)) <= todayIso;
+    const day = (d: number) => Math.min(d, lastDay);
+    const past = (d: number) => iso(y, m, day(d)) <= todayIso;
     const st = cur ? 'PENDING' : 'POSTED';
 
-    const card = (d, desc, v, extra) => { if (past(d)) add(iso(y, m, day(d)), desc, v, Object.assign({ account: 'card', status: st }, extra || {})); };
-    const bank = (d, desc, v, extra) => { if (past(d)) add(iso(y, m, day(d)), desc, v, extra || {}); };
+    const card = (d: number, desc: string, v: number, extra: AddOpts = {}) => { if (past(d)) add(iso(y, m, day(d)), desc, v, { account: 'card', status: st, ...extra }); };
+    const bank = (d: number, desc: string, v: number, extra: AddOpts = {}) => { if (past(d)) add(iso(y, m, day(d)), desc, v, extra); };
 
     // Gatos
     card(10, 'Ração premium gatos', 389.9);
@@ -107,7 +111,7 @@ function demoData() {
   }
 
   // Parcelas futuras já lançadas na fatura
-  const futures = [
+  const futures: Array<[string, number, number, number, number]> = [
     ['Notebook parcelado', 348.9, 10, 12, 1], ['Notebook parcelado', 348.9, 11, 12, 2], ['Notebook parcelado', 348.9, 12, 12, 3],
     ['Curso online', 264, 6, 6, 1]
   ];
@@ -139,5 +143,3 @@ function demoData() {
     ]
   };
 }
-
-module.exports = { demoData };

@@ -1,12 +1,12 @@
-'use strict';
-const crypto = require('crypto');
-const { send, readJson, sameOrigin, clientIp } = require('../lib/http');
-const { configOk, createToken, sessionCookie } = require('../lib/session');
+import crypto from 'crypto';
+import { send, readJson, sameOrigin, clientIp } from '../lib/http';
+import { configOk, createToken, sessionCookie } from '../lib/session';
+import type { Req, Res } from '../lib/types';
 
 // Limite de tentativas por IP (melhor esforço; a memória reinicia em cada instância).
-const fails = new Map();
+const fails = new Map<string, { n: number; until: number }>();
 
-module.exports = async (req, res) => {
+export default async function handler(req: Req, res: Res): Promise<void> {
   if (req.method !== 'POST') return send(res, 405, { error: 'method' });
   if (!sameOrigin(req)) return send(res, 403, { error: 'origin' });
 
@@ -24,7 +24,7 @@ module.exports = async (req, res) => {
   const pw = body && typeof body.password === 'string' ? body.password : '';
 
   const a = crypto.createHash('sha256').update(pw).digest();
-  const b = crypto.createHash('sha256').update(process.env.APP_PASSWORD).digest();
+  const b = crypto.createHash('sha256').update(process.env.APP_PASSWORD!).digest();
   if (!crypto.timingSafeEqual(a, b)) {
     rec.n += 1;
     if (rec.n >= 5) { rec.until = Date.now() + 15 * 60 * 1000; rec.n = 0; }
@@ -34,5 +34,5 @@ module.exports = async (req, res) => {
   }
 
   fails.delete(ip);
-  send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(createToken(process.env.SESSION_SECRET), req) });
-};
+  send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(createToken(process.env.SESSION_SECRET!), req) });
+}

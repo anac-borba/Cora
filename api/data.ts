@@ -1,37 +1,37 @@
-'use strict';
-const { send } = require('../lib/http');
-const { isAuthed } = require('../lib/session');
-const pluggy = require('../lib/pluggy');
-const { normalizeAccount, normalizeTx, normalizeInvestment } = require('../lib/normalize');
-const { demoData } = require('../lib/demo');
+import { send } from '../lib/http';
+import { isAuthed } from '../lib/session';
+import * as pluggy from '../lib/pluggy';
+import { normalizeAccount, normalizeTx, normalizeInvestment } from '../lib/normalize';
+import { demoData } from '../lib/demo';
+import type { Account, AppData, Investment, Page, PluggyAccount, PluggyInvestment, Req, Res, Tx } from '../lib/types';
 
-let cache = null; // { at, data }
+let cache: { at: number; data: AppData } | null = null;
 const CACHE_MS = 5 * 60 * 1000;
 
-function isoDate(d) {
+function isoDate(d: Date): string {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-async function loadAll(c) {
+async function loadAll(c: pluggy.Creds): Promise<AppData> {
   const now = new Date();
   const from = isoDate(new Date(now.getFullYear(), now.getMonth() - 7, 1));
   const to = isoDate(new Date(now.getFullYear() + 1, now.getMonth(), now.getDate()));
 
-  const accounts = [];
-  const transactions = [];
-  const investments = [];
-  let consentExpiresAt = null;
+  const accounts: Account[] = [];
+  const transactions: Tx[] = [];
+  const investments: Investment[] = [];
+  let consentExpiresAt: string | null = null;
 
   for (const itemId of c.items) {
     try {
-      const item = await pluggy.get('/items/' + encodeURIComponent(itemId));
+      const item = await pluggy.get<{ consentExpiresAt?: string | null }>('/items/' + encodeURIComponent(itemId));
       if (item && item.consentExpiresAt) {
         const d = String(item.consentExpiresAt).slice(0, 10);
         if (!consentExpiresAt || d < consentExpiresAt) consentExpiresAt = d;
       }
     } catch (e) { /* opcional */ }
 
-    const accRes = await pluggy.get('/accounts', { itemId });
+    const accRes = await pluggy.get<Page<PluggyAccount>>('/accounts', { itemId });
     const accs = ((accRes && accRes.results) || []).map(normalizeAccount);
     accounts.push(...accs);
 
@@ -41,7 +41,7 @@ async function loadAll(c) {
     }
 
     try {
-      const inv = await pluggy.get('/investments', { itemId });
+      const inv = await pluggy.get<Page<PluggyInvestment>>('/investments', { itemId });
       ((inv && inv.results) || []).forEach((i) => investments.push(normalizeInvestment(i)));
     } catch (e) { /* o item pode não ter investimentos */ }
   }
@@ -54,7 +54,7 @@ async function loadAll(c) {
   };
 }
 
-module.exports = async (req, res) => {
+export default async function handler(req: Req, res: Res): Promise<void> {
   if (req.method !== 'GET') return send(res, 405, { error: 'method' });
   if (!isAuthed(req)) return send(res, 401, { error: 'auth' });
 
@@ -72,6 +72,7 @@ module.exports = async (req, res) => {
     send(res, 200, data);
   } catch (e) {
     // Não devolve detalhes (nem do erro nem das chaves), só o código HTTP da Pluggy.
-    send(res, 502, { error: 'pluggy', status: e.status || null, step: e.step || null });
+    const p = e instanceof pluggy.PluggyError ? e : null;
+    send(res, 502, { error: 'pluggy', status: p ? p.status : null, step: p ? p.step : null });
   }
-};
+}

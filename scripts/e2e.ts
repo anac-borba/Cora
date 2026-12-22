@@ -50,6 +50,15 @@ async function main(): Promise<void> {
     check(await sw.getAttribute('aria-checked') === 'true', 'marcar compra como gasto fixo');
     await page.keyboard.press('Escape');
 
+    await page.click('[data-tab=fixos]');
+    await page.waitForSelector('.fcal .cd');
+    await page.click('[data-act=cal-next]');
+    check(/A pagar em/.test(await page.locator('.fcal .ftot').innerText()), 'calendário de fixos avança o mês');
+    await page.click('.fcal .cd.has');
+    check(await page.locator('.fcal .cd.sel').count() === 1, 'calendário seleciona o dia tocado');
+    await page.click('[data-act=cal-prev]');
+    check(/Restante neste mês/.test(await page.locator('.fcal .ftot').innerText()), 'calendário volta ao mês atual');
+
     await page.click('[data-tab=config]');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=export-csv]')]);
     check(/\.csv$/.test(dl.suggestedFilename()), 'exporta CSV');

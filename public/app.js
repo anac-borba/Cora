@@ -62,7 +62,7 @@
 
   /* ---------- Estado ---------- */
   const defaultStore = TsumiStorage.defaultStore;
-  const state = { tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, open: {}, q: '', showAll: false, sim: { valor: '2000', juros: '0', desc: '0', pay: 'card12' } };
+  const state = { tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, open: {}, q: '', showAll: false, cal: { off: 0, sel: null, sort: 'date', anim: null }, sim: { valor: '2000', juros: '0', desc: '0', pay: 'card12' } };
   let DATA = null, STORE = defaultStore(), TX = [], FIX = null, storeMode = 'local', saveTimer = null, offlineAt = null;
 
   /* ---------- Telas (entrar / problema / app) ---------- */
@@ -733,7 +733,70 @@
       '<p class="note">O app marca como fixo o que se repete todo mês com valor parecido, e as parcelas em andamento. Se algo não for fixo, toque em “Não é fixo”.</p>' +
       (hiddenN ? '<button type="button" class="btn small" data-act="restore-fixed">Mostrar os ' + hiddenN + ' ocultos de novo</button>' : '') + '</section>';
 
-    return '<div class="page-h"><h2>Fixos</h2><p>Contas que se repetem todo mês e parcelas em andamento</p></div>' + head + '<div class="row-wrap top"><div class="stack" style="flex:2 1 420px">' + ['inst', 'sub', 'bill', 'other'].map(section).join('') + '</div><div class="stack" style="flex:1 1 300px">' + side + '</div></div>';
+    return '<div class="page-h"><h2>Fixos</h2><p>Contas que se repetem todo mês e parcelas em andamento</p></div>' + fixedCalendar(fx) + head + '<div class="row-wrap top"><div class="stack" style="flex:2 1 420px">' + ['inst', 'sub', 'bill', 'other'].map(section).join('') + '</div><div class="stack" style="flex:1 1 300px">' + side + '</div></div>';
+  }
+
+
+  /* ---------- Calendário de fixos (tela Fixos) ---------- */
+  const CAL_COLORS = ['#EC4899', '#F59E0B', '#A855F7', '#14B8A6', '#0EA5E9', '#EF4444', '#22C55E', '#6366F1'];
+  const calColor = (t) => { let h = 0; String(t).split('').forEach((c) => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return CAL_COLORS[h % CAL_COLORS.length]; };
+  const calIcon = (x, size) => '<span class="ci" style="width:' + size + 'px;height:' + size + 'px;background:' + calColor(x.desc) + ';font-size:' + Math.round(size * 0.46) + 'px" aria-hidden="true">' + esc((x.desc.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').charAt(0) || '?').toUpperCase()) + '</span>';
+  function calItems(fx, off) {
+    const ym = addM(CUR, off);
+    const [y, m] = ym.split('-').map(Number);
+    const dim = new Date(y, m, 0).getDate();
+    const paidKeys = off === 0 ? new Set(expenseIn(CUR).map(keyOfTx)) : new Set();
+    return fx.items
+      .filter((x) => !(x.type === 'inst' && off > x.endOffset))
+      .map((x) => Object.assign({}, x, { d: Math.min(x.day || 1, dim), ym, paid: paidKeys.has(x.key) }))
+      .sort((a, b) => a.d - b.d || b.amount - a.amount);
+  }
+  function fixedCalendar(fx) {
+    const c = state.cal, off = c.off, ym = addM(CUR, off);
+    const [y, m] = ym.split('-').map(Number);
+    const items = calItems(fx, off);
+    const todayD = Number(TODAY.slice(8, 10));
+    const upcoming = off === 0 ? items.filter((x) => !x.paid && x.d >= todayD) : items;
+    const total = upcoming.reduce((a, x) => a + x.amount, 0);
+    const first = new Date(y, m - 1, 1), dim = new Date(y, m, 0).getDate();
+    const lead = (first.getDay() + 6) % 7;
+    const prevDim = new Date(y, m - 1, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push({ d: prevDim - lead + 1 + i, out: true });
+    for (let d = 1; d <= dim; d++) cells.push({ d });
+    while (cells.length % 7) cells.push({ d: cells.length - lead - dim + 1, out: true });
+    const cell = (k) => {
+      if (k.out) return '<div class="cd out"><span>' + k.d + '</span></div>';
+      const its = items.filter((x) => x.d === k.d);
+      const isToday = off === 0 && k.d === todayD, sel = c.sel === k.d;
+      const cls = 'cd' + (isToday ? ' today' : '') + (sel ? ' sel' : '') + (its.length ? ' has' : '');
+      const inner = its.length
+        ? '<span class="cw">' + calIcon(its[0], 30) + '<small>' + (its.length > 1 ? '+' + its.length : k.d) + '</small></span>'
+        : '<span>' + k.d + '</span>';
+      return '<button type="button" class="' + cls + '" data-act="cal-day" data-day="' + k.d + '" aria-label="' + k.d + ' de ' + mName(ym) + (its.length ? ', ' + its.map((x) => x.desc + ' ' + BRL(x.amount)).join(', ') : ', sem vencimentos') + '"' + (sel ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + inner + '</button>';
+    };
+    const wk = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+    const rings = Array.from({ length: 12 }, () => '<i></i>').join('');
+    let list = c.sel ? items.filter((x) => x.d === c.sel) : upcoming.slice();
+    if (c.sort === 'amount') list.sort((a, b) => b.amount - a.amount);
+    const wd = (x) => new Date(y, m - 1, x.d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '');
+    const rows = list.length
+      ? list.map((x) => '<div class="cu">' + calIcon(x, 38) + '<div class="cn"><b>' + esc(x.desc) + '</b><span>' + esc(wd(x)) + (x.type === 'inst' ? ' · parcela ' + (x.n + off) + ' de ' + x.total : '') + '</span></div><b class="num">' + BRL(x.amount) + '</b></div>').join('')
+      : '<p class="muted small" style="padding:12px 0">' + (c.sel ? 'Nada vence neste dia.' : 'Nada mais vence neste mês.') + '</p>';
+    const label = off === 0 ? 'Restante neste mês' : 'A pagar em ' + mName(ym);
+    return '<section class="fcal" aria-label="Calendário de fixos"><div class="ftot"><div class="num big">' + BRL(total) + '</div><p>' + label + '</p></div>' +
+      '<div class="sheet' + (c.anim ? ' ' + c.anim : '') + '"><div class="rings" aria-hidden="true">' + rings + '</div>' +
+      '<div class="ch"><h3>' + esc(mName(ym).replace(/^./, (a) => a.toUpperCase())) + ' <span>' + y + '</span></h3><div><button type="button" class="cnav" data-act="cal-prev" aria-label="Mês anterior"' + (off <= 0 ? ' disabled' : '') + '>&#8249;</button><button type="button" class="cnav" data-act="cal-next" aria-label="Próximo mês"' + (off >= 11 ? ' disabled' : '') + '>&#8250;</button></div></div>' +
+      '<div class="cwk">' + wk.map((w) => '<span>' + w + '</span>').join('') + '</div><div class="cg">' + cells.map(cell).join('') + '</div></div>' +
+      '<div class="cup"><div class="between"><h3>Próximos</h3><button type="button" class="csort" data-act="cal-sort">' + (c.sort === 'amount' ? 'Por valor' : 'Por data') + ' &#8964;</button></div>' +
+      (c.sel ? '<button type="button" class="btn small" data-act="cal-clear" style="align-self:flex-start">Mostrar todos</button>' : '') + rows + '</div></section>';
+  }
+  function calGo(delta) {
+    const c = state.cal, n = Math.min(11, Math.max(0, c.off + delta));
+    if (n === c.off) return;
+    c.off = n; c.sel = null; c.anim = delta > 0 ? 'next' : 'prev';
+    render();
+    setTimeout(() => { c.anim = null; }, 600);
   }
 
   /* ---------- Investimentos ---------- */
@@ -1137,6 +1200,11 @@
     gomethod: (el) => { goList(() => { state.dir = 'out'; state.filter = el.dataset.id; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
     goin: () => { goList(() => { state.dir = 'in'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
     'goto-uncat': () => { goList(() => { state.dir = 'out'; state.filter = 'uncat'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
+    'cal-prev': () => calGo(-1),
+    'cal-next': () => calGo(1),
+    'cal-day': (el) => { const d = Number(el.dataset.day); state.cal.sel = state.cal.sel === d ? null : d; render(); },
+    'cal-clear': () => { state.cal.sel = null; render(); },
+    'cal-sort': () => { state.cal.sort = state.cal.sort === 'date' ? 'amount' : 'date'; render(); },
     'goto-sim': () => { state.tab = 'simular'; render(); $('#scroll').scrollTop = 0; },
     'goto-config': () => { state.tab = 'config'; render(); $('#scroll').scrollTop = 0; },
     pay: (el) => { state.sim.pay = el.dataset.id; render(); },

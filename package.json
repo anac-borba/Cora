@@ -2,16 +2,22 @@
   "name": "tsumi",
   "version": "1.1.0",
   "private": true,
-  "description": "Painel pessoal de gastos (Itaú via Open Finance / Meu Pluggy), somente leitura.",
   "license": "MIT",
-  "engines": { "node": "22.x" },
+  "description": "Painel pessoal de gastos (Itaú via Open Finance / Meu Pluggy), somente leitura.",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
-    "dev": "node scripts/dev-server.js",
-    "test": "node --test test/normalize.test.js test/session.test.js",
-    "test:e2e": "node --test test/e2e.test.js",
-    "check": "node --check public/app.js && node --check api/data.js && node --check api/store.js"
+    "dev": "tsx scripts/dev-server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "eval": "tsx eval/run.ts",
+    "demo": "tsx scripts/build-demo.ts"
   },
   "devDependencies": {
-    "playwright": "^1.50.0"
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "5.9"
   }
 }

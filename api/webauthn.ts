@@ -1,54 +1,58 @@
-'use strict';
-const crypto = require('crypto');
-const { send, readJson, sameOrigin, clientIp } = require('../lib/http');
-const { configOk, createToken, isAuthed, sessionCookie, sign, parseCookies } = require('../lib/session');
-const { parseRegistration, verifyAssertion } = require('../lib/webauthn');
+import crypto from 'crypto';
+import { send, readJson, sameOrigin, clientIp } from '../lib/http';
+import { configOk, createToken, isAuthed, sessionCookie, sign, parseCookies } from '../lib/session';
+import { parseRegistration, verifyAssertion, type StoredKey } from '../lib/webauthn';
+import type { Req, Res } from '../lib/types';
 
 const PK_COOKIE = 'mg_pk';
 const PK_MAX_AGE = 60 * 60 * 24 * 365; // 1 ano
 const CH_TTL_MS = 5 * 60 * 1000;
-const used = new Map();   // desafios já usados (melhor esforço)
-const fails = new Map();  // tentativas erradas por IP
+const used = new Map<string, number>();   // desafios já usados (melhor esforço)
+const fails = new Map<string, { n: number; until: number }>();  // tentativas erradas por IP
 
-const secret = () => process.env.SESSION_SECRET;
-const isLocal = (req) => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '');
-const hostOf = (req) => String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
-const rpIdOf = (req) => hostOf(req).replace(/:\d+$/, '');
-const originOf = (req) => (isLocal(req) ? 'http://' : 'https://') + hostOf(req);
+const secret = () => process.env.SESSION_SECRET!;
+const isLocal = (req: Req) => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '');
+const hostOf = (req: Req) => String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0]!.trim();
+const rpIdOf = (req: Req) => hostOf(req).replace(/:\d+$/, '');
+const originOf = (req: Req) => (isLocal(req) ? 'http://' : 'https://') + hostOf(req);
 
-function packSigned(obj) {
+// Cada tipo de token assina com um prefixo próprio. Sem isso, o token do desafio
+// (entregue antes da biometria) tinha o mesmo formato da sessão e servia como login.
+type Purpose = '' | 'challenge:';
+
+function packSigned(obj: unknown, purpose: Purpose): string {
   const p = Buffer.from(JSON.stringify(obj)).toString('base64url');
-  return p + '.' + sign(p, secret());
+  return p + '.' + sign(purpose + p, secret());
 }
-function unpackSigned(tok) {
-  const parts = String(tok || '').split('.');
-  if (parts.length !== 2) return null;
-  const e = Buffer.from(sign(parts[0], secret())), g = Buffer.from(parts[1]);
+function unpackSigned(tok: unknown, purpose: Purpose): any {
+  const [p, sig, extra] = String(tok || '').split('.');
+  if (!p || !sig || extra !== undefined) return null;
+  const e = Buffer.from(sign(purpose + p, secret())), g = Buffer.from(sig);
   if (e.length !== g.length || !crypto.timingSafeEqual(e, g)) return null;
-  try { return JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); } catch (x) { return null; }
+  try { return JSON.parse(Buffer.from(p, 'base64url').toString('utf8')); } catch (x) { return null; }
 }
-function newChallenge(kind) {
+function newChallenge(kind: 'reg' | 'auth') {
   const c = crypto.randomBytes(32).toString('base64url');
-  return { challenge: c, token: packSigned({ k: kind, c, exp: Date.now() + CH_TTL_MS }) };
+  return { challenge: c, token: packSigned({ k: kind, c, exp: Date.now() + CH_TTL_MS }, 'challenge:') };
 }
-function takeChallenge(token, kind) {
-  const o = unpackSigned(token);
+function takeChallenge(token: unknown, kind: 'reg' | 'auth'): string | null {
+  const o = unpackSigned(token, 'challenge:');
   if (!o || o.k !== kind || !(o.exp > Date.now()) || used.has(o.c)) return null;
   used.set(o.c, o.exp);
   for (const [k, v] of used) if (v < Date.now()) used.delete(k);
   return o.c;
 }
-function pkCookie(value, req, clear) {
+function pkCookie(value: string, req: Req, clear?: boolean): string {
   const parts = [PK_COOKIE + '=' + (clear ? '' : value), 'Path=/', 'HttpOnly', 'SameSite=Strict', 'Max-Age=' + (clear ? 0 : PK_MAX_AGE)];
   if (!isLocal(req)) parts.push('Secure');
   return parts.join('; ');
 }
-function storedKey(req) {
-  const o = unpackSigned(parseCookies(req.headers.cookie)[PK_COOKIE]);
+function storedKey(req: Req): StoredKey | null {
+  const o = unpackSigned(parseCookies(req.headers.cookie)[PK_COOKIE], '');
   return o && o.id && o.jwk ? o : null;
 }
 
-module.exports = async (req, res) => {
+export default async function handler(req: Req, res: Res): Promise<void> {
   const cfg = configOk();
   if (!cfg.ok) return send(res, 500, { error: 'config' });
 
@@ -80,7 +84,7 @@ module.exports = async (req, res) => {
       const c = takeChallenge(body.token, 'reg');
       if (!c) return send(res, 400, { error: 'challenge' });
       const k = parseRegistration(String(body.attestationObject), String(body.clientDataJSON), c, origin, rpId);
-      return send(res, 200, { ok: true }, { 'Set-Cookie': pkCookie(packSigned({ id: k.id, jwk: k.jwk }), req) });
+      return send(res, 200, { ok: true }, { 'Set-Cookie': pkCookie(packSigned({ id: k.id, jwk: k.jwk }, ''), req) });
     }
 
     if (body.step === 'auth-options') {
@@ -118,4 +122,4 @@ module.exports = async (req, res) => {
     return send(res, 400, { error: 'invalid' });
   }
   return send(res, 400, { error: 'bad_request' });
-};
+}

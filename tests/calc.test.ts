@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+const calc = require('../public/calc.js');
+
+const tx = (date: string, amount: number, o: object = {}) => ({ date, amount, desc: 'X', key: 'x', kind: 'expense', category: null, inst: null, method: 'Pix', ...o });
+const CUR = '2026-05';
+
+test('lê valores digitados no formato brasileiro', () => {
+  for (const [s, v] of [['R$ 1.234,56', 1234.56], ['2.000', 2000], ['12.50', 12.5], ['12,5', 12.5], ['', 0], ['abc', 0], ['-5', 0]]) assert.equal(calc.parseNum(s), v, String(s));
+});
+
+test('soma meses virando o ano', () => {
+  assert.equal(calc.addM('2026-11', 3), '2027-02');
+  assert.equal(calc.addM('2026-01', -1), '2025-12');
+  assert.equal(calc.diffM('2025-12', '2026-02'), 2);
+});
+
+test('orçamento: o definido vence; senão, média + 10% com piso', () => {
+  assert.equal(calc.budgetValue(1800, 5000), 1800);
+  assert.equal(calc.budgetValue(null, 2000), 2200);
+  assert.equal(calc.budgetValue(null, 2010), 2300);
+  assert.equal(calc.budgetValue(null, 100), 500);
+  assert.equal(calc.budgetValue(null, 0), 3000);
+});
+
+test('parcela: sem juros divide igual; com juros segue a tabela Price', () => {
+  assert.equal(calc.installment(1200, 0, 12), 100);
+  assert.ok(Math.abs(calc.installment(1000, 0.02, 12) - 94.56) < 0.005);
+});
+
+test('parcelas em andamento contam só até acabar', () => {
+  const f = calc.detectFixed([tx('2026-05-10', 100, { inst: { n: 10, total: 12 } }), tx('2026-06-10', 100, { inst: { n: 11, total: 12 } })], CUR);
+  assert.equal(f.items.length, 1);
+  assert.deepEqual([0, 1, 2, 3].map(f.at), [100, 100, 100, 0]);
+});
+
+test('parcela do mês passado que ainda não caiu neste mês continua contando', () => {
+  const f = calc.detectFixed([tx('2026-04-10', 50, { inst: { n: 2, total: 4 } })], CUR);
+  assert.deepEqual([0, 1, 2].map(f.at), [50, 50, 0]);
+  assert.equal(calc.detectFixed([tx('2026-04-10', 50, { inst: { n: 4, total: 4 } })], CUR).items.length, 0);
+});
+
+test('gasto fixo: precisa repetir 3 meses com valor parecido', () => {
+  const rep = (vals: number[], o = {}) => calc.detectFixed(vals.map((v, i) => tx(calc.addM(CUR, i - vals.length + 1) + '-08', v, o)), CUR).items;
+  assert.equal(rep([40, 40, 40], { category: 'Assinaturas' })[0].type, 'sub');
+  assert.equal(rep([40, 40]).length, 0);
+  assert.equal(rep([40, 90, 20]).length, 0);
+  assert.equal(rep([50, 60, 55]).length, 0, 'variação de 18% passa do limite comum');
+  assert.equal(rep([50, 60, 55], { category: 'Contas e planos' }).length, 1, 'contas podem variar mais');
+});
+
+test('gasto fixo: respeita o que ela escondeu ou marcou', () => {
+  const list = [0, 1, 2].map((i) => tx(calc.addM(CUR, -i) + '-08', 40));
+  assert.equal(calc.detectFixed(list, CUR, { hidden: { x: true } }).items.length, 0);
+  assert.equal(calc.detectFixed([tx('2026-05-01', 40)], CUR, { marked: { x: true } }).items[0].marked, true);
+});
+
+test('simulação: acha o mês mais apertado', () => {
+  const r = calc.projectPurchase({ start: 1, n: 2, parcela: 300 }, 500, { at: (i: number) => (i < 2 ? 200 : 0) }, 1200);
+  assert.deepEqual(r.totals.slice(0, 4), [700, 1000, 800, 500]);
+  assert.equal(r.worst, 1);
+  assert.equal(r.gap, 200);
+});
+
+test('investimento: juros compostos e prazo até a meta', () => {
+  assert.ok(Math.abs(calc.fv(1000, 0, 12, 12) - 1120) < 1e-6);
+  assert.equal(calc.fv(100, 10, 0, 5), 150);
+  assert.equal(calc.monthsTo(150, 100, 10, 0), 5);
+  assert.equal(calc.monthsTo(100, 100, 0, 0), 0);
+  assert.equal(calc.monthsTo(1e9, 1, 0, 0), null);
+});

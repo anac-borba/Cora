@@ -620,7 +620,8 @@ body{font-size:13.5px}
 .topr small{display:block;font-size:11px;color:var(--muted)}
 .upper{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
 @media (max-width:999px){.dash>.h{order:1}.dash>.minis{order:2}.dash>.fx{order:3}.dash>.cardt{order:4}.dash>.stk{order:5}}
-@media (max-width:640px){.lg2{grid-template-columns:1fr 1fr;gap:0 14px}.lgi{font-size:12px}.lgi b{font-size:12px}.lgt small{display:none}}
+/* minmax(0,…): sem isso a coluna cresce com o texto e o valor sai cortado na borda do cartão */
+@media (max-width:640px){.lg2{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.lg2 .lgi b{flex:none}.lgi{font-size:12px}.lgi b{font-size:12px}.lgt small{display:none}}
 
 /* v4 · tipografia sans, sem serifa */
 .big,.mid,.big2,.greet,.title,.page-h h2,.ab-mid h2,.auth-form h1{font-weight:650;letter-spacing:-.035em;font-variant-numeric:tabular-nums}

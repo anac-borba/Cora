@@ -1,87 +1,106 @@
 # Tsumi
 
-[![CI](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml/badge.svg)](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml)
+[![Testes](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml/badge.svg)](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml)
 
-Painel pessoal de finanças que lê minha conta do Itaú pelo **Open Finance** (via [Meu Pluggy](https://meu.pluggy.ai)) e mostra para onde o dinheiro está indo, sem planilha manual. Funciona como app instalável (PWA) no iPhone e no Mac.
+Painel pessoal de finanças que lê minha conta do Itaú pelo **Open Finance** e mostra para onde o dinheiro está indo, sem planilha manual. Funciona como app instalável (PWA) no iPhone e no Mac, e é **somente leitura**: não consegue mexer no dinheiro.
 
-O app é **somente leitura**: ele não consegue mexer no dinheiro.
+**[Abrir a demonstração](https://anac-borba.github.io/Tsumi/)** · dados fictícios, sem login
 
-<p>
-  <img src="docs/inicio-claro.png" width="260" alt="Tela inicial no tema claro">
-  <img src="docs/inicio-escuro.png" width="260" alt="Tela inicial no tema escuro">
-  <img src="docs/gastos.png" width="260" alt="Lista de transações com filtros">
+<p align="center">
+  <img src="docs/inicio-claro.png" width="100%" alt="Tela inicial no computador, tema claro: orçamento do mês, fixos, cartão e gastos por categoria">
+</p>
+<p align="center">
+  <img src="docs/inicio-escuro.png" width="49%" alt="Tela inicial no tema escuro">
+  <img src="docs/gastos.png" width="49%" alt="Lista de transações com busca e filtros">
 </p>
 
-<sub>Prints no modo demonstração, com valores fictícios.</sub>
+<sub>Layout do computador, no modo demonstração, com valores fictícios. No celular o menu vira uma barra de ícones. Veja ao vivo na demonstração.</sub>
 
-## Por que eu fiz
+## O problema
 
 Eu controlava meus gastos numa planilha do Excel, mas era tudo manual e eu esquecia de lançar as compras. O controle do app do banco não é personalizável e não mostra as compras do cartão. Então construí o meu.
 
 ## O que ele faz
 
-- **Quanto ainda posso gastar no mês**, com o orçamento dividido por categoria
-- **Transações** do Itaú (conta e cartão) puxadas automaticamente, com busca e filtros por forma de pagamento (cartão, Pix, boleto, parcelas, dinheiro)
-- **Categorização automática**, que eu posso corrigir. A correção vale para as próximas compras do mesmo lugar
-- **Gastos fixos** e **compras parceladas**
-- **Investimentos**, incluindo o Cofrinho do Itaú
-- **Metas** e **simulação de compras** (à vista no Pix ou no cartão, ou parcelado)
-- **Lançamentos em dinheiro** feitos à mão
-- **Login com Face ID / Touch ID** (passkey/WebAuthn) ou senha
-- **Tema claro e escuro**
-- **Exportar** todas as transações em CSV (abre direto no Excel)
-- Sincronização opcional entre celular e computador
+- Mostra **quanto ainda posso gastar no mês**, por categoria
+- Puxa as **transações** da conta e do cartão, com busca e filtros
+- **Categoriza sozinho** e aprende com as minhas correções
+- Detecta **gastos fixos** e **parcelas** em andamento
+- **Simula uma compra** nos próximos 13 meses (Pix, à vista ou parcelado)
+- Acompanha **investimentos** e **metas**
+- Entra com **Face ID / Touch ID** ou senha
+- **Exporta** todas as transações em CSV, que abre direto no Excel
 
-## Como foi feito
+## Arquitetura
 
-- **Sem dependências.** O front é HTML, CSS e JavaScript puro. O back são funções serverless em Node.js 22 na **Vercel**, usando só a biblioteca padrão
-- **Integração com a API da Pluggy** (Open Finance): paginação, tratamento de erro e normalização dos dados do banco num formato único (`lib/normalize.js`)
-- **Face ID implementado do zero com WebAuthn**, incluindo um leitor mínimo de CBOR para validar a chave do aparelho (`lib/webauthn.js`)
-- **Segurança:**
-  - as chaves ficam só nas variáveis de ambiente
-  - sessão em cookie assinado com HMAC
-  - verificação de origem nas requisições
-  - limite de tentativas de login
-  - headers restritivos (CSP, `X-Frame-Options`, `noindex`) em `vercel.json`
-- Armazenamento opcional no **Upstash Redis** para sincronizar os dados entre aparelhos
-
-## Estrutura
-
+```mermaid
+flowchart LR
+  app["App (PWA)<br/>HTML, CSS e JS"] -->|cookie assinado| api["Funções na Vercel<br/>TypeScript"]
+  api -->|só leitura| pluggy["Pluggy<br/>Open Finance"]
+  pluggy --> banco["Itaú"]
+  api -->|opcional| redis["Upstash Redis<br/>metas e categorias"]
+  demo["Demo no GitHub Pages"] -.->|mesmo app| mock["API simulada<br/>no navegador"]
 ```
-public/    site (HTML, CSS, JS, ícones e manifest do PWA)
-api/       funções serverless: login, logout, dados, Face ID, armazenamento
-lib/       código compartilhado: cliente Pluggy, normalização, sessão, WebAuthn, dados de demonstração
-scripts/   servidor local para testar
-docs/      prints, arquitetura e decisões de projeto
-test/      testes unitários e de ponta a ponta
+
+As chaves do banco ficam só no servidor. A demo é um site estático, sem servidor nem chave por trás: ela usa as mesmas telas, e uma API simulada responde com dados fictícios.
+
+## Resultado da categorização
+
+Medido em 300 lançamentos fictícios, escritos no estilo de uma fatura e rotulados à mão ([`eval/transacoes.csv`](eval/transacoes.csv)). As regras foram ajustadas olhando 200 deles; os outros 100, de estabelecimentos diferentes, ficaram separados para o teste.
+
+| Grupo de teste | Antes | Depois |
+|---|---|---|
+| Acerto automático (100 lançamentos) | 92% | **95%** |
+| Segunda compra no mesmo lugar, após corrigir a primeira (50) | 94% | **96%** |
+
+A avaliação revelou erros que passavam despercebidos: "im**posto**" virava Transporte, "**mercado** livre" virava Alimentação e "p**raia**" virava Saúde.
+
+**Limites:** os dados são fictícios e a amostra é pequena, então o número serve para comparar versões, não para prever o acerto numa fatura real. No grupo de ajuste o acerto é de 100%, justamente porque as regras foram escritas olhando para ele. Para repetir: `npm run eval`.
+
+## Decisões
+
+| Decisão | Motivo | Custo |
+|---|---|---|
+| Sem dependências em produção | Menos código de terceiros perto de dados bancários | Mais código para manter e testar |
+| Front-end sem framework | Um app de uma pessoa, com poucas telas, abre rápido e não precisa de build | `app.js` ficou grande; com mais gente mexendo, eu dividiria em componentes |
+| Regras em vez de IA para categorizar | Grátis, instantâneo e nenhuma compra sai para outro serviço | Estabelecimento desconhecido precisa de correção manual |
+| Sessão em cookie assinado, sem banco | Nada de sessão para guardar ou vazar | Não dá para encerrar um único aparelho; é preciso trocar o segredo |
+| WebAuthn feito do zero | Eu queria entender como a passkey funciona por dentro | Em um produto com usuários, eu usaria uma biblioteca auditada |
+
+Ameaças consideradas, proteções e limites conhecidos: **[docs/SEGURANCA.md](docs/SEGURANCA.md)**. Mais detalhes em [arquitetura](docs/ARQUITETURA.md), [decisões de projeto](docs/DECISOES.md) e [roadmap](ROADMAP.md).
+
+## Testes
+
+```bash
+npm test            # login, Face ID, sessão, dados do banco, orçamento e parcelas
+npm run typecheck   # TypeScript em modo estrito
+npm run eval        # qualidade da categorização
 ```
+
+Rodam a cada push na `main` e em todo pull request. O Face ID é testado com um autenticador simulado, que gera chaves e assinaturas de verdade, incluindo tentativas de phishing, repetição e falsificação.
 
 ## Rodar no computador
 
 Precisa do Node.js 22.
 
 ```bash
+npm install
 npm run dev
 ```
 
-Abre em http://localhost:3000 no **modo demonstração**, com dados fictícios. A senha é `demo-1234`.
+Abre em http://localhost:3000 no modo demonstração. A senha é `demo-1234`.
 
-## Testes
+## Estrutura
 
-```bash
-npm install        # só para o teste de ponta a ponta (Playwright)
-npm test           # unitários: normalização dos dados, sessão e origem
-npm run test:e2e   # sobe o app em modo demonstração e usa um navegador de verdade
 ```
-
-O GitHub Actions roda tudo a cada envio.
-
-## Documentação
-
-- [Arquitetura](docs/ARQUITETURA.md): fluxo de dados e responsabilidade de cada pasta
-- [Segurança](SECURITY.md): modelo de ameaças, defesas e limites conhecidos
-- [Decisões de projeto](docs/DECISOES.md): o que foi escolhido e por quê
-- [Roadmap](ROADMAP.md): o que já foi feito e o que vem a seguir
+public/    app (telas em app.js, contas puras em calc.js)
+api/       funções serverless: login, logout, dados, Face ID, armazenamento
+lib/       cliente Pluggy, normalização, sessão, WebAuthn, dados fictícios
+demo/      API simulada da demonstração pública
+tests/     testes automáticos
+eval/      lançamentos rotulados e medição da categorização
+scripts/   servidor local e geração da demo
+```
 
 ## Publicar na Vercel
 
@@ -90,12 +109,12 @@ Configure em **Settings → Environment Variables**:
 | Nome | O que é |
 |---|---|
 | `APP_PASSWORD` | Senha de acesso (mínimo 8 caracteres) |
-| `SESSION_SECRET` | Texto aleatório longo (mínimo 32 caracteres) usado para assinar o login. Para gerar: `openssl rand -hex 32` |
+| `SESSION_SECRET` | Texto aleatório (mínimo 32 caracteres) que assina o login. Para gerar: `openssl rand -hex 32` |
 | `PLUGGY_CLIENT_ID` | Client ID da aplicação no dashboard da Pluggy |
 | `PLUGGY_CLIENT_SECRET` | Client Secret da aplicação |
 | `PLUGGY_ITEM_IDS` | itemId do banco no Meu Pluggy (se for mais de um, separe por vírgula) |
 | `DEMO` | Opcional. `1` mostra dados fictícios em vez de ler o banco |
 
-**Sincronizar entre aparelhos (opcional):** na Vercel, abra **Storage** e adicione o **Upstash Redis** no plano gratuito. Ele cria sozinho as variáveis `KV_REST_API_URL` e `KV_REST_API_TOKEN`. Depois, faça um novo deploy.
+**Sincronizar entre aparelhos (opcional):** em **Storage**, adicione o **Upstash Redis** no plano gratuito. Ele cria sozinho `KV_REST_API_URL` e `KV_REST_API_TOKEN`. Depois, faça um novo deploy.
 
-**Renovar a autorização:** o consentimento do Open Finance expira em 12 meses, e o app avisa 30 dias antes. Para renovar, entre no Meu Pluggy e autorize o banco de novo.
+**Renovar a autorização:** o consentimento do Open Finance expira em 12 meses, e o app avisa 30 dias antes. Para renovar, entre no [Meu Pluggy](https://meu.pluggy.ai) e autorize o banco de novo.

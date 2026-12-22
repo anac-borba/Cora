@@ -26,7 +26,7 @@ flowchart LR
 ## Fluxo de dados
 
 1. O usuário entra com a senha ou com Face ID. O servidor responde com um cookie de sessão assinado.
-2. `GET /api/data` busca contas, transações e investimentos na Pluggy, normaliza (`lib/normalize.js`) e devolve um formato único. Em modo demonstração (`DEMO=1`), devolve dados fictícios de `lib/demo.js`.
+2. `GET /api/data` busca contas, transações e investimentos na Pluggy, normaliza (`lib/normalize.ts`) e devolve um formato único. Em modo demonstração (`DEMO=1`), devolve dados fictícios de `lib/demo.ts`.
 3. O front calcula tudo o que aparece na tela (orçamento, fixos, projeção do mês, faturas futuras). O servidor só entrega dados.
 4. As preferências e correções do usuário (categorias, orçamento, metas, gastos marcados como fixos) ficam em um objeto `STORE`, salvo no `localStorage` e, se houver Redis configurado, também em `/api/store`, para sincronizar entre aparelhos.
 
@@ -34,11 +34,12 @@ flowchart LR
 
 | Pasta | Responsabilidade |
 |---|---|
-| `public/` | Interface. `app.js` guarda o estado e as telas; `ilustracoes.js` os ícones; `styles.css` o tema (variáveis CSS para claro/escuro e cor de destaque) |
-| `api/` | Uma função por rota. Cada uma valida método, origem e sessão antes de agir |
+| `public/` | Interface. `app.js` guarda o estado e as telas; `calc.js` as contas puras (testadas); `ilustracoes.js` os ícones; `styles.css` o tema (variáveis CSS para claro/escuro e cor de destaque) |
+| `api/` | Uma função por rota, em TypeScript. Cada uma valida método, origem e sessão antes de agir |
 | `lib/` | Código compartilhado e testável: cliente da Pluggy, normalização, sessão, WebAuthn, dados de demonstração |
-| `scripts/` | Servidor local que imita a Vercel |
-| `test/` | Testes unitários (`node:test`) e de ponta a ponta (Playwright) |
+| `scripts/` | Servidor local que imita a Vercel e gerador da demonstração pública |
+| `tests/` | Testes automatizados; `eval/` mede a taxa de acerto da categorização |
+| `demo/` | Versão estática do app, com a API simulada, publicada no GitHub Pages |
 
 ## Regras de negócio que merecem atenção
 

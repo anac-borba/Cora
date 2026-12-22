@@ -67,7 +67,7 @@ A avaliação revelou erros que passavam despercebidos: "im**posto**" virava Tra
 | Sessão em cookie assinado, sem banco | Nada de sessão para guardar ou vazar | Não dá para encerrar um único aparelho; é preciso trocar o segredo |
 | WebAuthn feito do zero | Eu queria entender como a passkey funciona por dentro | Em um produto com usuários, eu usaria uma biblioteca auditada |
 
-Ameaças consideradas, proteções e limites conhecidos: **[docs/SEGURANCA.md](docs/SEGURANCA.md)**. Mais detalhes em [arquitetura](docs/ARQUITETURA.md), [decisões de projeto](docs/DECISOES.md) e [roadmap](ROADMAP.md).
+Ameaças consideradas, proteções e limites conhecidos: **[docs/SEGURANCA.md](docs/SEGURANCA.md)**. Mais detalhes em [como foi feito](docs/COMO-FOI-FEITO.md), [arquitetura](docs/ARQUITETURA.md), [decisões de projeto](docs/DECISOES.md) e [roadmap](ROADMAP.md).
 
 ## Testes
 

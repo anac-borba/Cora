@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { send, readJson, sameOrigin, clientIp } from '../lib/http';
 import { configOk, createToken, isAuthed, sessionCookie, sign, parseCookies } from '../lib/session';
+import { lockedFor, registerFail, clearFails } from '../lib/ratelimit';
 import { parseRegistration, verifyAssertion, type StoredKey } from '../lib/webauthn';
 import type { Req, Res } from '../lib/types';
 
@@ -8,7 +9,6 @@ const PK_COOKIE = 'mg_pk';
 const PK_MAX_AGE = 60 * 60 * 24 * 365; // 1 ano
 const CH_TTL_MS = 5 * 60 * 1000;
 const used = new Map<string, number>();   // desafios já usados (melhor esforço)
-const fails = new Map<string, { n: number; until: number }>();  // tentativas erradas por IP
 
 const secret = () => process.env.SESSION_SECRET!;
 const isLocal = (req: Req) => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '');
@@ -96,8 +96,8 @@ export default async function handler(req: Req, res: Res): Promise<void> {
 
     if (body.step === 'auth-verify') {
       const ip = clientIp(req);
-      const rec = fails.get(ip) || { n: 0, until: 0 };
-      if (rec.until > Date.now()) return send(res, 429, { error: 'locked' });
+      const wait = await lockedFor(ip);
+      if (wait > 0) return send(res, 429, { error: 'locked', retryInSec: wait });
       const k = storedKey(req);
       const c = k && takeChallenge(body.token, 'auth');
       let ok = false;
@@ -105,12 +105,10 @@ export default async function handler(req: Req, res: Res): Promise<void> {
         try { ok = verifyAssertion({ id: String(body.id), clientDataJSON: String(body.clientDataJSON), authenticatorData: String(body.authenticatorData), signature: String(body.signature) }, k, c, origin, rpId); } catch (e) { ok = false; }
       }
       if (!ok) {
-        rec.n += 1;
-        if (rec.n >= 5) { rec.until = Date.now() + 15 * 60 * 1000; rec.n = 0; }
-        fails.set(ip, rec);
+        await registerFail(ip);
         return send(res, 401, { error: 'invalid' });
       }
-      fails.delete(ip);
+      await clearFails(ip);
       return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(createToken(secret()), req) });
     }
 

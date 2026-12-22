@@ -644,3 +644,7 @@ body{font-size:13.5px}
 .cc-mid{flex:1;align-items:center;justify-content:flex-start}
 .cchip{width:40px;height:30px}
 .top .mood .bit{display:none}
+
+.hero.tile{position:relative}
+.hero.tile .ill.corner{right:20px;top:18px}
+.page-h{margin-bottom:4px}

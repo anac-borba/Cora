@@ -69,3 +69,21 @@ test('investimento: juros compostos e prazo até a meta', () => {
   assert.equal(calc.monthsTo(100, 100, 0, 0), 0);
   assert.equal(calc.monthsTo(1e9, 1, 0, 0), null);
 });
+
+test('reajuste: avisa quando uma assinatura estável muda de valor no mês atual', () => {
+  const nf = (m: string, v: number) => tx(m + '-08', v, { key: 'netflix', desc: 'Netflix' });
+  const r = calc.priceChanges([nf('2026-01', 39.9), nf('2026-02', 39.9), nf('2026-03', 39.9), nf('2026-04', 39.9), nf('2026-05', 44.9)], CUR);
+  assert.equal(r.length, 1);
+  assert.deepEqual([r[0].from, r[0].to, r[0].pct], [39.9, 44.9, 13]);
+});
+
+test('reajuste: gasto que sempre varia (mercado) não gera aviso', () => {
+  const mk = (m: string, v: number) => tx(m + '-10', v, { key: 'mercado' });
+  assert.deepEqual(calc.priceChanges([mk('2026-01', 80), mk('2026-02', 120), mk('2026-03', 95), mk('2026-04', 140), mk('2026-05', 60)], CUR), []);
+});
+
+test('reajuste: mudança antiga ou pouco histórico não gera aviso', () => {
+  const nf = (m: string, v: number) => tx(m + '-08', v, { key: 'netflix' });
+  assert.deepEqual(calc.priceChanges([nf('2026-03', 39.9), nf('2026-04', 39.9), nf('2026-05', 44.9)], CUR), []);
+  assert.deepEqual(calc.priceChanges([nf('2026-01', 39.9), nf('2026-02', 39.9), nf('2026-03', 39.9), nf('2026-04', 44.9)], CUR), []);
+});

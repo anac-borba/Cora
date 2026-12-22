@@ -84,7 +84,7 @@ export function demoData(): AppData {
     if (r() > 0.4) card(12, 'Livraria Cultura', 60 + r() * 50);
 
     // Assinaturas
-    card(8, 'Netflix', 39.9);
+    card(8, 'Netflix', back === 0 ? 44.9 : 39.9); // reajuste no mês atual, para a demo mostrar o aviso
     card(12, 'Spotify', 21.9);
     card(3, 'iCloud', 14.9);
     card(20, 'Duolingo', 13);

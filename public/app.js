@@ -1,5 +1,8 @@
 'use strict';
 (() => {
+  // Contas puras (testadas) ficam em calc.js.
+  const { sum, addM, diffM, parseNum, installment, detectFixed, projectPurchase, mRate, fv, monthsTo } = OpusCalc;
+
   /* ---------- Constantes e utilidades ---------- */
   // Categorias: cada uma tem um id fixo (não muda ao renomear), um nome e uma cor.
   const DEFAULT_CATS = [
@@ -41,8 +44,6 @@
   const ymdOf = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const TODAY = ymdOf(new Date());
   const CUR = TODAY.slice(0, 7);
-  const addM = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
-  const diffM = (a, b) => { const [ya, ma] = a.split('-').map(Number); const [yb, mb] = b.split('-').map(Number); return (yb - ya) * 12 + (mb - ma); };
   const mLong = (ym) => {
     const [y, m] = ym.split('-').map(Number);
     const s = new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
@@ -51,14 +52,6 @@
   const mName = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long' }); };
   const mShort = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''); };
   const dShort = (d) => d.slice(8, 10) + ' ' + mShort(d.slice(0, 7));
-  const sum = (a) => a.reduce((s, t) => s + t.amount, 0);
-  const parseNum = (s) => {
-    s = String(s == null ? '' : s).trim().replace(/[R$\s]/g, '');
-    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '');
-    s = s.replace(',', '.');
-    const v = parseFloat(s);
-    return isFinite(v) && v >= 0 ? v : 0;
-  };
   const money = (n) => {
     const parts = Math.abs(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split(',');
     return '<span class="cur">R$</span>' + (n < 0 ? '−' : '') + parts[0] + '<span class="cents">,' + parts[1] + '</span>';
@@ -279,9 +272,7 @@
     return m;
   }
   function budgetValue() {
-    if (STORE.budget > 0) return STORE.budget;
-    const a = avgTotal();
-    return a > 0 ? Math.max(500, Math.ceil((a * 1.1) / 100) * 100) : 3000;
+    return OpusCalc.budgetValue(STORE.budget, avgTotal());
   }
   function investTotals() {
     const inv = DATA.investments || [];
@@ -297,63 +288,8 @@
     return t.all;
   }
 
-  // Gastos fixos: parcelas em andamento + o que se repete todo mês com valor parecido.
   function fixed() {
-    if (FIX) return FIX;
-    const items = [];
-    const hidden = STORE.fixedHidden || {};
-
-    const ig = {};
-    TX.filter((t) => t.kind === 'expense' && t.inst && t.inst.total > 1).forEach((t) => {
-      const k = t.key + '#' + t.inst.total;
-      (ig[k] = ig[k] || []).push(t);
-    });
-    Object.keys(ig).forEach((k) => {
-      if (hidden[k]) return;
-      const upto = ig[k].filter((t) => t.date.slice(0, 7) <= CUR).sort((a, b) => b.date.localeCompare(a.date));
-      const last = upto[0];
-      if (!last) return;
-      const lastYM = last.date.slice(0, 7);
-      if (diffM(lastYM, CUR) > 1) return;
-      const remaining = Math.max(0, last.inst.total - last.inst.n);
-      const endOffset = lastYM === CUR ? remaining : remaining - 1;
-      if (endOffset < 0) return;
-      items.push({ type: 'inst', key: k, desc: last.desc, amount: last.amount, n: last.inst.n, total: last.inst.total, endOffset, day: Number(last.date.slice(8, 10)) });
-    });
-
-    const from = addM(CUR, -5);
-    const groups = {};
-    TX.filter((t) => t.kind === 'expense' && !t.manual && !(t.inst && t.inst.total > 1) && t.date.slice(0, 7) >= from && t.date.slice(0, 7) <= CUR)
-      .forEach((t) => { (groups[t.key] = groups[t.key] || []).push(t); });
-    Object.keys(groups).forEach((k) => {
-      if (hidden[k]) return;
-      const arr = groups[k];
-      const months = Array.from(new Set(arr.map((t) => t.date.slice(0, 7)))).sort();
-      if (months.length < 3) return;
-      if (diffM(months[months.length - 1], CUR) > 1) return;
-      if (arr.length > months.length * 1.3) return;
-      const amts = arr.map((t) => t.amount).sort((a, b) => a - b);
-      const med = amts[Math.floor(amts.length / 2)];
-      const cat = arr[0].category;
-      const isSub = cat === 'Assinaturas' || cat === 'Contas e planos';
-      if (!(med > 0) || (amts[amts.length - 1] - amts[0]) / med > (isSub ? 0.35 : 0.15)) return;
-      const latest = arr.slice().sort((a, b) => b.date.localeCompare(a.date))[0];
-      items.push({
-        type: cat === 'Assinaturas' ? 'sub' : cat === 'Contas e planos' ? 'bill' : 'other',
-        key: k, desc: latest.desc, amount: latest.amount, day: Number(latest.date.slice(8, 10)), method: latest.method
-      });
-    });
-
-    const marked = STORE.fixedMarked || {};
-    Object.keys(marked).forEach((k) => {
-      if (!marked[k]) return;
-      const ex = items.find((x) => x.key === k);
-      if (ex) { ex.marked = true; return; }
-      const latest = TX.filter((t) => t.kind === 'expense' && t.key === k).sort((x, y) => y.date.localeCompare(x.date))[0];
-      if (!latest) return;
-      items.push({ type: latest.category === 'Assinaturas' ? 'sub' : latest.category === 'Contas e planos' ? 'bill' : 'other', key: k, desc: latest.desc, amount: latest.amount, day: Number(latest.date.slice(8, 10)), method: latest.method, marked: true });
-    });
-    FIX = { items, at: (i) => items.reduce((s, x) => (x.type === 'inst' ? (i <= x.endOffset ? s + x.amount : s) : s + x.amount), 0) };
+    if (!FIX) FIX = detectFixed(TX, CUR, { hidden: STORE.fixedHidden, marked: STORE.fixedMarked });
     return FIX;
   }
   function varAvg() {
@@ -704,7 +640,7 @@
     const P = parseNum(state.sim.valor);
     const jur = parseNum(state.sim.juros) / 100;
     const dsc = Math.min(parseNum(state.sim.desc), 100);
-    const pmt = (n) => (jur > 0 ? (P * jur) / (1 - Math.pow(1 + jur, -n)) : P / n);
+    const pmt = (n) => installment(P, jur, n);
     const pix = P * (1 - dsc / 100);
     const m1 = addM(CUR, 1), m2 = addM(CUR, 2), m12 = addM(CUR, 12);
     const scen = [
@@ -714,13 +650,7 @@
       { id: 'card12', label: 'Cartão em 12x', start: 1, n: 12, parcela: pmt(12), total: pmt(12) * 12, sub: mShort(m1) + ' a ' + mShort(m12) + '/' + m12.slice(2, 4) }
     ];
     const va = varAvg(), fx = fixed(), B = budgetValue();
-    const totalsOf = (sc) => Array.from({ length: 13 }, (_, i) => va + fx.at(i) + (i >= sc.start && i < sc.start + sc.n ? sc.parcela : 0));
-    scen.forEach((sc) => {
-      const t = totalsOf(sc);
-      let w = 0;
-      t.forEach((v, i) => { if (v > t[w]) w = i; });
-      sc.totals = t; sc.worst = w; sc.gap = B - t[w];
-    });
+    scen.forEach((sc) => Object.assign(sc, projectPurchase(sc, va, fx, B)));
     return { P, dsc, scen, B, cur: scen.find((s) => s.id === state.sim.pay) || scen[3] };
   }
   function viewSimular() {
@@ -814,19 +744,7 @@
 
   /* ---------- Investimentos ---------- */
   const invCfg = () => Object.assign({ rate: 13, monthly: null }, STORE.invest || {});
-  const mRate = (aa) => Math.pow(1 + aa / 100, 1 / 12) - 1;
   const pct2 = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
-  function fv(b, p, aa, n) {
-    const i = mRate(aa);
-    if (!(i > 0)) return b + p * n;
-    const g = Math.pow(1 + i, n);
-    return b * g + p * ((g - 1) / i);
-  }
-  function monthsTo(target, b, p, aa) {
-    if (b >= target) return 0;
-    for (let n = 1; n <= 600; n++) if (fv(b, p, aa, n) >= target) return n;
-    return null;
-  }
   function monthsLabel(n) {
     if (n == null) return 'mais de 50 anos';
     if (n === 0) return 'já atingida';

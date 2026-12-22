@@ -1469,4 +1469,5 @@
   }
   initTheme();
   boot().catch(() => showProblem(0, null));
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* sem offline, o app segue normal */ }); });
 })();

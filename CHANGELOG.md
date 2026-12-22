@@ -2,6 +2,15 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+- Aviso de reajuste quando uma assinatura ou conta fixa muda de valor
+- Limite de tentativas de login guardado no Redis (com plano B em memória)
+- O app abre mesmo sem internet (só os arquivos do app; dados financeiros nunca ficam guardados)
+- Título de página e ícones nas abas Gastos, Fixos e Investimentos; etiqueta "marcado por você" nos fixos
+- `docs/COMO-FOI-FEITO.md`
+
 ## [1.1.0] - 2026-12-22
 
 ### Adicionado

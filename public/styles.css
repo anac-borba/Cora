@@ -730,7 +730,7 @@ body{font-size:13.5px}
 .fcal .cd:focus-visible{outline:2px solid var(--text);outline-offset:1px}
 .fcal .cw{position:relative;display:flex}
 .fcal .cw small{position:absolute;right:-5px;bottom:-5px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:var(--card);color:var(--text);font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px var(--border)}
-.fcal .ci,.fcal .cu .ci{display:inline-flex;align-items:center;justify-content:center;border-radius:9px;color:#fff;font-weight:700;flex:none}
+.ci{display:inline-flex;align-items:center;justify-content:center;border-radius:9px;color:#fff;font-weight:700;flex:none}
 .fcal .cup{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:4px}
 .fcal .cup h3{font-size:17px;font-weight:700}
 .fcal .csort{border:0;background:var(--track);color:var(--text);font:inherit;font-size:12px;padding:5px 10px;border-radius:12px;cursor:pointer}
@@ -744,5 +744,7 @@ body{font-size:13.5px}
 .fcal .sheet.next{animation:pageNext .5s cubic-bezier(.2,.8,.2,1)}
 .fcal .sheet.prev{animation:pagePrev .45s cubic-bezier(.2,.8,.2,1)}
 @media (prefers-reduced-motion:reduce){.fcal .sheet.next,.fcal .sheet.prev{animation:none}}
-.fcal .ci{position:relative;overflow:hidden}
-.fcal .ci img.lg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:12%;background:#fff;border-radius:inherit;box-sizing:border-box}
+.ci{position:relative;overflow:hidden}
+.ci img.lg,.tx-ico img.lg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:12%;background:#fff;border-radius:inherit;box-sizing:border-box}
+.tx-ico{position:relative;overflow:hidden}
+.fxr .ci{margin-right:2px}

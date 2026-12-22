@@ -383,8 +383,17 @@
     return act ? '<button type="button" class="rowbtn" ' + act + '>' + inner + '</button>' : '<div class="rowbtn static">' + inner + '</div>';
   };
 
-  const item = (nm, ds, vl, extra, marked) =>
-    '<div class="item"><div style="min-width:0"><div class="nm">' + esc(nm) + (marked ? ' <span class="fxb">marcado por você</span>' : '') + '</div><div class="ds">' + ds + '</div></div>' +
+  const CAL_COLORS = ['#EC4899', '#F59E0B', '#A855F7', '#14B8A6', '#0EA5E9', '#EF4444', '#22C55E', '#6366F1'];
+  const calColor = (t) => { let h = 0; String(t).split('').forEach((c) => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return CAL_COLORS[h % CAL_COLORS.length]; };
+  const logosOn = () => { try { return localStorage.getItem('mg-logos') !== '0'; } catch (e) { return true; } };
+  const calIcon = (x, size) => '<span class="ci" style="width:' + size + 'px;height:' + size + 'px;background:' + calColor(x.desc) + ';font-size:' + Math.round(size * 0.46) + 'px" aria-hidden="true">' +
+    esc((x.desc.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').charAt(0) || '?').toUpperCase()) + logoImg(x.desc) + '</span>';
+  // Logo do serviço sobre um bloco de reserva (inicial ou cor da categoria). Se o logo não existir ou falhar, o bloco aparece.
+  const svcLogo = (desc) => (logosOn() ? TsumiServices.iconUrl(TsumiServices.domainFor(desc)) : null);
+  const logoImg = (desc) => { const u = svcLogo(desc); return u ? '<img class="lg" src="' + u + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : ''; };
+
+  const item = (nm, ds, vl, extra, marked, icon) =>
+    '<div class="item"><div style="min-width:0;display:flex;align-items:center;gap:11px">' + (icon || '') + '<div style="min-width:0"><div class="nm">' + esc(nm) + (marked ? ' <span class="fxb">marcado por você</span>' : '') + '</div><div class="ds">' + ds + '</div></div></div>' +
     '<div style="display:flex;align-items:center;gap:8px;flex:none"><span class="vl">' + vl + '</span>' + (extra || '') + '</div></div>';
 
   function txRow(t) {
@@ -394,7 +403,7 @@
     const inst = t.inst ? ' · ' + t.inst.n + '/' + t.inst.total : '';
     const note = t.note ? '<span class="tx-note">' + esc(t.note) + '</span>' : '';
     const inner =
-      '<span class="tx-ico" style="background:' + col + '26"><i style="background:' + col + '"></i></span>' +
+      '<span class="tx-ico" style="background:' + col + '26"><i style="background:' + col + '"></i>' + (income ? '' : logoImg(t.desc)) + '</span>' +
       '<span class="tx-main"><span class="tx-desc" style="display:block">' + esc(t.desc) + '</span>' +
       '<span class="tx-meta">' + (isFixedTx(t) ? '<span class="fxb" title="Gasto fixo">fixo</span>' : '') + '<span>' + cat + '</span><span aria-hidden="true">·</span><span>' + esc(t.method) + inst + '</span><span aria-hidden="true">·</span><span>' + dShort(t.date) + '</span></span>' + note + '</span>' +
       '<span class="tx-amt" style="color:' + (income ? 'var(--good)' : 'var(--text)') + '">' + (income ? '+ ' : '− ') + BRL(t.amount) + '</span>';
@@ -428,7 +437,7 @@
       return '<button type="button" class="dchip' + (d === sel ? ' on' : '') + (ok ? ' ok' : '') + '" data-act="fx-day" data-id="' + d + '" aria-pressed="' + (d === sel) + '"><b>' + pad(d) + '</b><i>' + '•'.repeat(Math.min(3, n)) + '</i></button>';
     }).join('');
     const rows = items.filter((i) => i.day === sel).concat(items.filter((i) => i.day !== sel)).slice(0, 6).map((i) =>
-      '<div class="fxr' + (i.paid ? ' paid' : '') + '"><span class="chk" aria-hidden="true">' + (i.paid ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7"/></svg>' : '') + '</span><span class="fx-n">' + esc(i.desc.slice(0, 28)) + '<small>dia ' + pad(i.day) + (i.type === 'inst' ? ' · ' + i.n + '/' + i.total : '') + (i.marked ? ' · marcado' : '') + '</small></span><b class="num">' + BRL(i.amount) + '</b></div>').join('');
+      '<div class="fxr' + (i.paid ? ' paid' : '') + '"><span class="chk" aria-hidden="true">' + (i.paid ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7"/></svg>' : '') + '</span>' + calIcon(i, 30) + '<span class="fx-n">' + esc(i.desc.slice(0, 28)) + '<small>dia ' + pad(i.day) + (i.type === 'inst' ? ' · ' + i.n + '/' + i.total : '') + (i.marked ? ' · marcado' : '') + '</small></span><b class="num">' + BRL(i.amount) + '</b></div>').join('');
     return '<section class="card tile fx">' + ill('calendar', 64, 'corner') +
       '<div><h2>Fixos do mês <span class="dim">· ' + items.length + '</span></h2><div class="big2 num">' + money(left) + '</div><p class="sub">' + nPaid + ' de ' + items.length + ' já saíram · a pagar ainda</p></div>' +
       '<div class="dchips">' + chips + '</div><div class="fxl">' + rows + '</div>' +
@@ -494,7 +503,7 @@
 
     const uncat = list.filter((t) => !t.category).length;
     const warn = uncat
-      ? '<div class="callout warn" style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between"><span>' + uncat + (uncat > 1 ? ' compras sem categoria' : ' compra sem categoria') + '. Classifique uma vez e o app lembra.</span><button type="button" class="btn" data-act="gouncat">Classificar</button></div>'
+      ? '<div class="callout warn" style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between"><span>' + uncat + (uncat > 1 ? ' compras sem categoria' : ' compra sem categoria') + '. Classifique uma vez e o app lembra.</span><button type="button" class="btn" data-act="goto-uncat">Classificar</button></div>'
       : '';
 
     // Cartão
@@ -708,7 +717,7 @@
       return '<section class="card" style="gap:4px"><div class="between"><h2>' + names[type] + '</h2><b class="num">' + BRL(sums[type]) + '</b></div>' +
         l.map((x) => item(x.desc,
           x.type === 'inst' ? 'Parcela ' + x.n + ' de ' + x.total + ' · termina em ' + esc(mShort(addM(CUR, x.endOffset))) + '/' + addM(CUR, x.endOffset).slice(2, 4) : 'Todo dia ' + x.day + ' · ' + esc(x.method),
-          BRL(x.amount), hideBtn(x.key), x.marked)).join('') + '</section>';
+          BRL(x.amount), hideBtn(x.key), x.marked, calIcon(x, 38))).join('') + '</section>';
     };
 
     let drop = null;
@@ -738,15 +747,6 @@
 
 
   /* ---------- Calendário de fixos (tela Fixos) ---------- */
-  const CAL_COLORS = ['#EC4899', '#F59E0B', '#A855F7', '#14B8A6', '#0EA5E9', '#EF4444', '#22C55E', '#6366F1'];
-  const calColor = (t) => { let h = 0; String(t).split('').forEach((c) => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return CAL_COLORS[h % CAL_COLORS.length]; };
-  const logosOn = () => { try { return localStorage.getItem('mg-logos') !== '0'; } catch (e) { return true; } };
-  const calIcon = (x, size) => {
-    const url = logosOn() ? TsumiServices.iconUrl(TsumiServices.domainFor(x.desc)) : null;
-    return '<span class="ci" style="width:' + size + 'px;height:' + size + 'px;background:' + calColor(x.desc) + ';font-size:' + Math.round(size * 0.46) + 'px" aria-hidden="true">' +
-      esc((x.desc.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').charAt(0) || '?').toUpperCase()) +
-      (url ? '<img class="lg" src="' + url + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') + '</span>';
-  };
   function calItems(fx, off) {
     const ym = addM(CUR, off);
     const [y, m] = ym.split('-').map(Number);

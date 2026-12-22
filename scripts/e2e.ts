@@ -50,6 +50,11 @@ async function main(): Promise<void> {
     check(await sw.getAttribute('aria-checked') === 'true', 'marcar compra como gasto fixo');
     await page.keyboard.press('Escape');
 
+    await page.click('[data-tab=inicio]');
+    await page.click('[data-act=goto-uncat]');
+    await page.waitForSelector('.tx');
+    check(await page.locator('.tx .amber').count() > 0, 'botão Classificar abre as compras sem categoria');
+
     await page.click('[data-tab=fixos]');
     await page.waitForSelector('.fcal .cd');
     await page.click('[data-act=cal-next]');

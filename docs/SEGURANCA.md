@@ -41,7 +41,8 @@ A mesma revisão limitou a leitura de CBOR truncado, que podia prender o servido
 
 ## Limites conhecidos
 
-- **Lista de desafios usados em memória.** O contador de tentativas erradas já fica no Redis quando ele está configurado (`lib/ratelimit.ts`, testado em `ratelimit.test.ts`), e é compartilhado entre senha e Face ID. Sem Redis, ou se ele cair, volta para a memória da função, que reinicia e não é compartilhada entre instâncias. A lista de desafios do Face ID ainda é só em memória.
+- **Cópia offline opcional.** A opção "Ver sem internet" guarda a última leitura de saldos e transações no armazenamento do navegador (`localStorage`). Fica desligada por padrão, é apagada ao desligar a opção ou ao sair da conta, e quem tiver acesso ao aparelho desbloqueado consegue ler essa cópia. O service worker continua sem guardar nada de `/api/`.
+- **Desafios do Face ID.** Com Redis, cada desafio é marcado como usado com `SET NX` (`api/webauthn.ts`), então vale uma vez só mesmo entre instâncias. Sem Redis, ou se ele cair, a lista volta para a memória da função, que reinicia e não é compartilhada.
 - **Sem encerrar um único aparelho.** Para derrubar todas as sessões e passkeys, troque `SESSION_SECRET`.
 - **Contador de assinaturas da passkey não conferido.** Ele ajudaria a detectar uma chave clonada, mas as passkeys sincronizadas pelo iCloud costumam devolver sempre zero, então a checagem quase não acrescentaria proteção neste caso. A chave pública também fica em cookie do aparelho, sem lugar no servidor para guardar o contador.
 - **WebAuthn próprio.** Foi escrito para aprender e cobre só o necessário (ES256, sem atestado). Em um produto com usuários, o certo é usar uma biblioteca auditada.

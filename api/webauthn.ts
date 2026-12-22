@@ -2,13 +2,14 @@ import crypto from 'crypto';
 import { send, readJson, sameOrigin, clientIp } from '../lib/http';
 import { configOk, createToken, isAuthed, sessionCookie, sign, parseCookies } from '../lib/session';
 import { lockedFor, registerFail, clearFails } from '../lib/ratelimit';
+import { kv, cmd } from '../lib/kv';
 import { parseRegistration, verifyAssertion, type StoredKey } from '../lib/webauthn';
 import type { Req, Res } from '../lib/types';
 
 const PK_COOKIE = 'mg_pk';
 const PK_MAX_AGE = 60 * 60 * 24 * 365; // 1 ano
 const CH_TTL_MS = 5 * 60 * 1000;
-const used = new Map<string, number>();   // desafios já usados (melhor esforço)
+const used = new Map<string, number>();   // desafios já usados (plano B, na memória da instância)
 
 const secret = () => process.env.SESSION_SECRET!;
 const isLocal = (req: Req) => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '');
@@ -35,9 +36,19 @@ function newChallenge(kind: 'reg' | 'auth') {
   const c = crypto.randomBytes(32).toString('base64url');
   return { challenge: c, token: packSigned({ k: kind, c, exp: Date.now() + CH_TTL_MS }, 'challenge:') };
 }
-function takeChallenge(token: unknown, kind: 'reg' | 'auth'): string | null {
+// Cada desafio vale uma vez só. Com Redis, SET NX garante isso entre instâncias da função;
+// sem Redis (ou se ele falhar), vale só dentro da instância, como antes.
+async function takeChallenge(token: unknown, kind: 'reg' | 'auth'): Promise<string | null> {
   const o = unpackSigned(token, 'challenge:');
-  if (!o || o.k !== kind || !(o.exp > Date.now()) || used.has(o.c)) return null;
+  if (!o || o.k !== kind || !(o.exp > Date.now())) return null;
+  const c = kv();
+  if (c) {
+    try {
+      const r = await cmd(c, ['SET', 'tsumi:ch:' + o.c, '1', 'NX', 'EX', Math.ceil(CH_TTL_MS / 1000) + 60]);
+      return r.result === 'OK' ? o.c : null;
+    } catch (e) { /* Redis fora do ar: cai para a memória */ }
+  }
+  if (used.has(o.c)) return null;
   used.set(o.c, o.exp);
   for (const [k, v] of used) if (v < Date.now()) used.delete(k);
   return o.c;
@@ -81,7 +92,7 @@ export default async function handler(req: Req, res: Res): Promise<void> {
 
     if (body.step === 'reg-verify') {
       if (!isAuthed(req)) return send(res, 401, { error: 'auth' });
-      const c = takeChallenge(body.token, 'reg');
+      const c = await takeChallenge(body.token, 'reg');
       if (!c) return send(res, 400, { error: 'challenge' });
       const k = parseRegistration(String(body.attestationObject), String(body.clientDataJSON), c, origin, rpId);
       return send(res, 200, { ok: true }, { 'Set-Cookie': pkCookie(packSigned({ id: k.id, jwk: k.jwk }, ''), req) });
@@ -99,7 +110,7 @@ export default async function handler(req: Req, res: Res): Promise<void> {
       const wait = await lockedFor(ip);
       if (wait > 0) return send(res, 429, { error: 'locked', retryInSec: wait });
       const k = storedKey(req);
-      const c = k && takeChallenge(body.token, 'auth');
+      const c = k && await takeChallenge(body.token, 'auth');
       let ok = false;
       if (k && c) {
         try { ok = verifyAssertion({ id: String(body.id), clientDataJSON: String(body.clientDataJSON), authenticatorData: String(body.authenticatorData), signature: String(body.signature) }, k, c, origin, rpId); } catch (e) { ok = false; }

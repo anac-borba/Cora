@@ -1,0 +1,68 @@
+// Teste ponta a ponta: sobe o servidor local em modo demo e usa um navegador de verdade (Playwright).
+// Roda no CI (job "e2e"). Local: npm i --no-save playwright && npx playwright install chromium && npm run e2e
+import { spawn } from 'child_process';
+
+const PORT = 3791;
+const BASE = 'http://localhost:' + PORT;
+
+async function waitUp(): Promise<void> {
+  for (let i = 0; i < 60; i++) {
+    try { if ((await fetch(BASE)).ok) return; } catch (e) { /* ainda subindo */ }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error('servidor não subiu');
+}
+function check(ok: boolean, msg: string): void {
+  console.log((ok ? 'ok   ' : 'FALHA ') + msg);
+  if (!ok) process.exitCode = 1;
+}
+
+async function main(): Promise<void> {
+  const srv = spawn(process.execPath, ['--import', 'tsx', 'scripts/dev-server.ts'], { env: { ...process.env, PORT: String(PORT), DEMO: '1', APP_PASSWORD: 'demo-1234' }, stdio: 'ignore' });
+  try {
+    await waitUp();
+    const mod = 'playwright'; // nome em variável: o typecheck não exige o pacote instalado
+    const { chromium } = await import(mod);
+    const browser = await chromium.launch();
+    const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })).newPage();
+    const erros: string[] = [];
+    page.on('pageerror', (e: Error) => erros.push(e.message));
+
+    await page.goto(BASE);
+    await page.fill('#pw', 'wrong-password');
+    await page.click('#loginBtn');
+    await page.waitForTimeout(500);
+    check(await page.locator('.dash').count() === 0, 'senha errada não entra');
+
+    await page.fill('#pw', 'demo-1234');
+    await page.click('#loginBtn');
+    await page.waitForSelector('.dash');
+    const inicio = await page.locator('.dash').innerText();
+    check(/Fixos do mês/.test(inicio), 'Início mostra os fixos do mês');
+    check(/Reajuste neste mês/.test(await page.locator('body').innerText()), 'Início avisa o reajuste da assinatura');
+
+    await page.click('[data-tab=gastos]');
+    await page.waitForSelector('button.tx');
+    await page.locator('button.tx').filter({ hasText: /Mercado|Uber|Ração/ }).first().click();
+    const sw = page.locator('button.sw[data-act=toggle-fixed]');
+    await sw.waitFor();
+    await sw.click();
+    check(await sw.getAttribute('aria-checked') === 'true', 'marcar compra como gasto fixo');
+    await page.keyboard.press('Escape');
+
+    await page.click('[data-tab=config]');
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=export-csv]')]);
+    check(/\.csv$/.test(dl.suggestedFilename()), 'exporta CSV');
+
+    await page.click('[data-act=toggle-offline]');
+    check(await page.evaluate(() => !!localStorage.getItem('mg-snap')), 'ver sem internet guarda a cópia ao ligar');
+    await page.click('[data-act=toggle-offline]');
+    check(await page.evaluate(() => !localStorage.getItem('mg-snap')), 'desligar apaga a cópia');
+
+    check(erros.length === 0, 'sem erros de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));
+    await browser.close();
+  } finally {
+    srv.kill();
+  }
+}
+main().catch((e) => { console.error(e); process.exit(1); });

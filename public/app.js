@@ -63,7 +63,7 @@
   /* ---------- Estado ---------- */
   const defaultStore = () => ({ manual: [], rules: {}, goals: [], budget: null, cofrinho: null, fixedHidden: {}, catCount: 2, cats: null, hidden: {}, hideKeys: {}, notes: {}, invest: { rate: 13, monthly: null }, look: { accent: 'blue', face: 'big', body: 'classic' } });
   const state = { tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, open: {}, q: '', showAll: false, sim: { valor: '2000', juros: '0', desc: '0', pay: 'card12' } };
-  let DATA = null, STORE = defaultStore(), TX = [], FIX = null, storeMode = 'local', saveTimer = null;
+  let DATA = null, STORE = defaultStore(), TX = [], FIX = null, storeMode = 'local', saveTimer = null, offlineAt = null;
 
   /* ---------- Telas (entrar / problema / app) ---------- */
   function show(which) {
@@ -109,13 +109,27 @@
   }
 
   /* ---------- Dados e armazenamento ---------- */
+  // Opcional (desligado por padrão): guarda a última leitura neste aparelho para ver sem internet.
+  // Apagado ao sair da conta ou ao desligar a opção.
+  const offlineOn = () => { try { return localStorage.getItem('mg-offline') === '1'; } catch (e) { return false; } };
+  const snapSave = () => { try { if (offlineOn()) localStorage.setItem('mg-snap', JSON.stringify({ at: Date.now(), data: DATA })); } catch (e) { /* ignorado */ } };
+  const snapClear = () => { try { localStorage.removeItem('mg-snap'); } catch (e) { /* ignorado */ } };
   async function fetchData(refresh) {
-    const r = await fetch('/api/data' + (refresh ? '?refresh=1' : ''), { credentials: 'same-origin' });
+    let r;
+    try { r = await fetch('/api/data' + (refresh ? '?refresh=1' : ''), { credentials: 'same-origin' }); } catch (e) {
+      try {
+        const sn = offlineOn() && JSON.parse(localStorage.getItem('mg-snap') || 'null');
+        if (sn && sn.data) { DATA = sn.data; offlineAt = sn.at; return true; }
+      } catch (x) { /* sem cópia */ }
+      throw e;
+    }
+    offlineAt = null;
     if (r.status === 401) { show('login'); return false; }
     let j = null;
     try { j = await r.json(); } catch (e) { /* ignorado */ }
     if (!r.ok) { showProblem(r.status, j); return false; }
     DATA = j;
+    snapSave();
     return true;
   }
   async function loadStore() {
@@ -944,7 +958,7 @@
       '<section class="card"><div><h2>Conta e dados</h2></div><div class="small muted" style="line-height:1.6">' + (meta.demo ? 'Dados de demonstração.' : 'Dados lidos em ' + esc(when) + '. O Meu Pluggy atualiza o banco a cada 24 horas.') +
       (meta.consentExpiresAt ? '<br>Autorização do Open Finance até ' + esc(meta.consentExpiresAt.split('-').reverse().join('/')) + '.' : '') +
       '<br>' + (storeMode === 'server' ? 'Lançamentos, categorias e metas sincronizam entre seus aparelhos.' : 'Lançamentos, categorias e metas ficam só neste aparelho.') + '</div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn soft" data-act="refresh" id="refreshBtn">Atualizar dados</button><button type="button" class="btn soft" data-act="export-csv">Exportar CSV</button><button type="button" class="btn" data-act="logout">Sair</button></div></section>';
+      '<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn soft" data-act="refresh" id="refreshBtn">Atualizar dados</button><button type="button" class="btn soft" data-act="export-csv">Exportar CSV</button><button type="button" class="btn soft" data-act="toggle-offline" aria-pressed="' + offlineOn() + '">Ver sem internet: ' + (offlineOn() ? 'ligado' : 'desligado') + '</button><button type="button" class="btn" data-act="logout">Sair</button></div></section>';
 
     const tools = '<div class="inset"><button type="button" class="ir" data-act="goto-sim"><span><span class="l">Simulador de compra</span><span class="s">Veja como uma compra mexe no orçamento, mês a mês</span></span>' + CHV + '</button></div>';
     return '<div class="page-h"><h2>Configurações</h2><p>Tudo o que você pode ajustar no app</p></div>' +
@@ -958,6 +972,7 @@
   /* ---------- Banner e renderização ---------- */
   function renderBanner() {
     const parts = [];
+    if (offlineAt) parts.push('<div class="callout warn">Sem internet: mostrando a última leitura, de ' + esc(new Date(offlineAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '. Alterações só valem com internet.</div>');
     if (DATA.meta.demo) parts.push('<div class="callout warn">Modo demonstração: todos os valores são fictícios.</div>');
     const exp = DATA.meta.consentExpiresAt;
     if (exp) {
@@ -1215,7 +1230,8 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       toast({ title: 'Exportei ' + TX.length + ' transações', message: 'tsumi-transacoes.csv', tone: 'success', duration: 2400 });
     },
-    logout: async () => { try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* ignorado */ } location.reload(); }
+    'toggle-offline': () => { try { if (offlineOn()) { localStorage.removeItem('mg-offline'); snapClear(); } else { localStorage.setItem('mg-offline', '1'); snapSave(); } } catch (e) { /* ignorado */ } render(); },
+    logout: async () => { snapClear(); try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* ignorado */ } location.reload(); }
   };
 
   document.addEventListener('click', (e) => {

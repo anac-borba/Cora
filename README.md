@@ -29,6 +29,7 @@ Eu controlava meus gastos numa planilha do Excel, mas era tudo manual e eu esque
 - **Lançamentos em dinheiro** feitos à mão
 - **Login com Face ID / Touch ID** (passkey/WebAuthn) ou senha
 - **Tema claro e escuro**
+- **Exportar** todas as transações em CSV (abre direto no Excel)
 - Sincronização opcional entre celular e computador
 
 ## Como foi feito

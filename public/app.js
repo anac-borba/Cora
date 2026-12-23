@@ -654,7 +654,7 @@
       '<div class="hh-m">' + ch(['prev', 'Mês anterior', '<path d="m15 6-6 6 6 6"/>']) + '<span>' + esc(mName(ym)) + '</span>' + ch(['next', 'Próximo mês', '<path d="m9 6 6 6-6 6"/>']) + '</div>' +
       '<p class="hh-k">' + (left >= 0 ? 'Pode gastar' : 'Passou do combinado') + '</p><div class="big hh-v" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</div><p class="hh-s">' + esc(sub) + '</p>' +
       '<button type="button" class="hh-sync' + (syncing ? ' spin' : '') + '" data-act="sync"' + (syncing ? ' disabled' : '') + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5M20 20v-4h-4"/></svg><span>' + esc(syncing ? 'Buscando no banco…' : agoText()) + '</span></button>' +
-      '<div class="hacts">' + act('data-act="add"', '<path d="M12 5v14M5 12h14"/>', 'Registrar') + act('data-tab="fixos"', '<path d="M17 4l3 3-3 3M4 11V9a2 2 0 0 1 2-2h14M7 20l-3-3 3-3M20 13v2a2 2 0 0 1-2 2H4"/>', 'Fixos') + act('data-tab="invest"', '<path d="M3 17l6-6 4 4 8-8"/>', 'Guardado') + act('data-act="cards-sheet"', '<rect x="3" y="6" width="18" height="13" rx="2.500"/><path d="M3 10.500h18"/>', 'Cartões') + '</div></div></div>';
+      '<div class="hacts">' + act('data-act="add"', '<path d="M12 5v14M5 12h14"/>', 'Registrar') + act('data-tab="fixos"', '<path d="M17 4l3 3-3 3M4 11V9a2 2 0 0 1 2-2h14M7 20l-3-3 3-3M20 13v2a2 2 0 0 1-2 2H4"/>', 'Fixos') + act('data-tab="invest"', '<path d="M3 17l6-6 4 4 8-8"/>', 'Guardado') + '</div></div></div>';
   }
   function viewInicioFix() { return ''; }
 
@@ -1390,15 +1390,16 @@
     const inc = type === 'in';
     const seg = '<div class="seg" role="group" aria-label="Tipo" style="margin-top:12px"><button type="button" data-act="add-type" data-id="out" aria-pressed="' + !inc + '">Gasto</button><button type="button" data-act="add-type" data-id="in" aria-pressed="' + inc + '">Entrada</button></div>';
     const methods = inc ? ['Pix', 'Dinheiro', 'Transferência'] : ['Dinheiro', 'Pix', 'Cartão', 'Boleto'];
-    openDlg('<h2>' + (inc ? 'Lançar entrada' : 'Lançar gasto') + '</h2><p class="muted small">' + (inc ? 'Dinheiro que entrou e o banco não mostra, ou algo para anotar.' : 'Para dinheiro vivo e o que o banco não mostra.') + '</p>' + seg +
-      '<form id="fAdd" data-type="' + (inc ? 'in' : 'out') + '"><label class="lbl" for="a-desc">' + (inc ? 'De quem ou de onde veio?' : 'O que foi?') + '</label><input id="a-desc" class="input" required maxlength="60" autocomplete="off">' +
-      '<label class="lbl" for="a-val">Valor (R$)</label><input id="a-val" class="input" inputmode="decimal" required autocomplete="off">' +
+    openDlg('<h2>' + (inc ? 'Lançar entrada' : 'Lançar gasto') + '</h2>' + seg +
+      '<form id="fAdd" data-type="' + (inc ? 'in' : 'out') + '">' +
+      '<label class="lbl" for="a-val">Valor</label><div class="amt-in"><span aria-hidden="true">R$</span><input id="a-val" inputmode="decimal" placeholder="0,00" required autocomplete="off"></div>' +
+      '<label class="lbl" for="a-desc">' + (inc ? 'De quem ou de onde veio?' : 'O que foi?') + '</label><input id="a-desc" class="input" required maxlength="60" autocomplete="off" placeholder="' + (inc ? 'Ex.: Pix da mãe' : 'Ex.: padaria') + '">' +
       (inc ? '<label class="lbl" for="a-note">Descritivo (opcional)</label><input id="a-note" class="input" maxlength="80" placeholder="Ex.: meu pai me emprestou" autocomplete="off">'
            : '<label class="lbl" for="a-cat">Categoria</label><select id="a-cat" class="input">' + catOptions('Alimentação') + '</select>') +
-      '<label class="lbl" for="a-met">Forma de pagamento</label><select id="a-met" class="input">' + methods.map((m) => '<option>' + m + '</option>').join('') + '</select>' +
-      '<label class="lbl" for="a-date">Data</label><input id="a-date" type="date" class="input" value="' + TODAY + '" max="' + TODAY + '" required>' +
+      '<div class="r2"><div><label class="lbl" for="a-met">Pagamento</label><select id="a-met" class="input">' + methods.map((m) => '<option>' + m + '</option>').join('') + '</select></div>' +
+      '<div><label class="lbl" for="a-date">Data</label><input id="a-date" type="date" class="input" value="' + TODAY + '" max="' + TODAY + '" required></div></div>' +
       '<div class="actions">' + cancelBtn + '<button class="btn primary" type="submit">Salvar</button></div></form>');
-    setTimeout(() => $('#a-desc').focus(), 50);
+    setTimeout(() => $('#a-val').focus(), 50);
   }
   function openTx(id) {
     const t = TX.find((x) => x.id === id);
@@ -1534,28 +1535,6 @@
       const li = incomeIn(CUR).slice().sort((x, y) => String(y.date).localeCompare(String(x.date)))[0];
       if (li) rows.push('<button type="button" class="bl" data-act="goin"><b>' + esc(li.desc) + ' · ' + BRL(li.amount) + '</b><small>entrou ' + esc(dayLabel(li.date).toLowerCase()) + '</small></button>');
       openB('<h3 class="sh-t">Avisos</h3>' + (rows.join('') || '<p class="muted" style="padding:8px 4px 16px">Tudo em dia.</p>'));
-    },
-    'cards-sheet': () => {
-      const ym = state.month;
-      const cards = (DATA.accounts || []).filter((a) => a.kind === 'card');
-      const cardTx = (m) => expenseIn(m).filter((t) => t.account === 'card');
-      if (!cards.length && !TX.some((t) => t.account === 'card')) { openB('<h3 class="sh-t">Cartões</h3><p class="muted" style="padding:8px 4px 16px">Nenhum cartão conectado.</p>'); return; }
-      const cols = [0, 1, 2, 3].map((i) => { const m = addM(ym, i); return { m, v: sum(cardTx(m)) }; });
-      const mx = Math.max.apply(null, cols.map((c) => c.v).concat([1]));
-      const visual = (card) => {
-        const cr = card && card.credit, lim = cr && cr.limit > 0 && cr.available != null ? cr : null;
-        const nm = (card && card.name) || 'Cartão';
-        const used = lim ? Math.round(((lim.limit - lim.available) / lim.limit) * 100) : 0;
-        return '<div class="ccard ' + cardTone(nm) + '"><div class="cc-top"><b>' + esc(nm) + '</b></div><div class="cc-mid">' + CHIP + '</div>' +
-          '<div class="cc-bot"><div><small>VENCE</small><b>' + (cr && cr.dueDate ? cr.dueDate.slice(8, 10) + '/' + cr.dueDate.slice(5, 7) : '—') + '</b></div><div class="r"><small>LIMITE LIVRE</small><b>' + (lim ? BRL(lim.available) : '—') + '</b></div></div></div>' +
-          (lim ? '<div class="lim"><span>' + used + '% do limite usado</span><div class="bar"><i style="width:' + used + '%"></i></div></div>' : '');
-      };
-      const first = cards[0] && cards[0].credit;
-      openB('<h3 class="sh-t">Cartões</h3><p class="sh-s">Fatura de ' + esc(mName(ym)) + (first && first.closeDate ? ' · fecha dia ' + first.closeDate.slice(8, 10) : '') + '</p>' +
-        '<div class="big2 num" style="margin:4px 0 12px">' + money(cols[0].v) + '</div>' +
-        (cards.length ? cards.map(visual).join('') : visual(null)) +
-        '<div class="fats">' + cols.map((c, i) => '<div class="fat' + (i === 0 ? ' on' : '') + '"><span class="fat-m">' + esc(mShort(c.m)) + (i === 0 ? ' <em>atual</em>' : '') + '</span><i style="height:' + Math.max(6, Math.round((c.v / mx) * 56)) + 'px"></i><b class="num">' + BRL(c.v).replace(/,\d\d$/, '') + '</b></div>').join('') + '</div>' +
-        '<button type="button" class="btn primary" data-act="gomethod" data-id="Cartão" style="width:100%;margin-top:14px">Ver compras no cartão</button>');
     },
     'subs-sheet': () => {
       const sb = subsOf(CUR);

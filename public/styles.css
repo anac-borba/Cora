@@ -1305,3 +1305,14 @@ html,body{overscroll-behavior:none}
 }
 #sheetB .ccard{margin:0 0 12px}
 #sheetB .lim{margin:0 0 14px}
+
+/* v12: lançar gasto — valor em destaque */
+#fAdd .lbl{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em;margin:14px 0 6px}
+#fAdd .input{height:48px;font-size:16px}
+#fAdd .amt-in{display:flex;align-items:baseline;gap:8px;padding:2px 0 10px;border-bottom:1px solid var(--border)}
+#fAdd .amt-in span{font-size:24px;font-weight:600;color:var(--muted)}
+#fAdd .amt-in input{flex:1;min-width:0;border:0;background:none;outline:0;padding:0;font-size:44px;font-weight:700;line-height:1.1;font-family:inherit;letter-spacing:-.03em;color:var(--text);font-variant-numeric:tabular-nums}
+#fAdd .amt-in input::placeholder{color:var(--muted);opacity:.5}
+#fAdd .amt-in:focus-within{border-bottom-color:var(--accent)}
+#fAdd .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#fAdd .r2 .lbl{margin-top:14px}

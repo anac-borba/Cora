@@ -828,3 +828,49 @@ body{font-size:13.5px}
 .rv-chip{border:0;border-radius:14px;padding:10px 12px;text-align:left;font:inherit;font-size:13px;color:#1D1D20;cursor:pointer;display:flex;flex-direction:column;gap:2px}
 .rv-chip b{font-size:15px}
 .rv-tx .tx{border-bottom:1px solid var(--line)}
+
+/* ===== Lumière v3: luz do dia + papel e tinta ===== */
+@font-face{font-family:"Lumiere Serif";src:url("/playfair.ttf") format("truetype");font-weight:100 900;font-display:swap}
+:root{
+  --bg:#FAF7F1;--card:#FFFEFB;--border:#EAE4D8;--text:#1F1B16;--muted:#7B7266;--track:#EFE9DD;--line:#F0EBE0;--soft:#F3EEE3;--bar2:#DDD5C5;
+  --accent:#1F1B16;--accent-fill:#1F1B16;--accent-soft:rgba(31,27,22,.07);
+  --sun:#F5B731;--sun-ink:#1F1B16;--serif:"Lumiere Serif",Georgia,"Times New Roman",serif;
+}
+:root[data-theme="dark"]{
+  --bg:#1B1814;--card:#26221D;--border:#3A342C;--text:#F4EFE6;--muted:#ADA496;--track:#3A342C;--line:#302B25;--soft:#302B25;--bar2:#4A4338;
+  --accent:#F4EFE6;--accent-fill:#4A4338;--accent-soft:rgba(244,239,230,.12);
+}
+.big,.greet,.page-h h2,.auth-form h1,.welcome h2,.fcal .ch h3,.ab-mid h2{font-family:var(--serif);font-weight:800;letter-spacing:-.02em}
+.rv{background:var(--sun);color:var(--sun-ink);transition:background .6s}
+.rv .big.rv-b{color:var(--sun-ink);font-weight:800}
+.rv-l,.rv-g,.rv-s{color:color-mix(in srgb,var(--sun-ink) 72%,transparent)}
+.rv-av{background:var(--sun-ink);color:var(--sun)}
+.rv-search{background:color-mix(in srgb,var(--sun-ink) 14%,transparent);color:color-mix(in srgb,var(--sun-ink) 75%,transparent)}
+.rv-ib{background:color-mix(in srgb,var(--sun-ink) 14%,transparent);color:var(--sun-ink)}
+.rv-pill{background:var(--sun-ink);color:var(--sun)}
+.rv-a{color:var(--sun-ink)}
+.rv-a span{background:var(--sun-ink);color:var(--sun)}
+button:not(:disabled):active{transform:scale(.97)}
+button{transition:transform .14s cubic-bezier(.3,1.5,.5,1),background .15s,color .15s}
+.bar i{background:var(--sun)!important}
+/* barra de abas flutuante com indicador deslizante */
+.tabs-in{position:relative}
+.tab-ind{position:absolute;left:0;top:0;border-radius:18px;background:color-mix(in srgb,var(--sun) 38%,transparent);transition:transform .42s cubic-bezier(.3,1.35,.5,1),width .3s,height .3s;pointer-events:none}
+.tab[aria-current="page"]{color:var(--text)}
+.tab[aria-current="page"] .pill{background:none}
+.tab{position:relative;z-index:1;border-radius:18px}
+@media (max-width:999px){
+  .tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid var(--border);border-radius:26px;background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 10px 30px rgba(31,27,22,.14);padding:6px}
+  .scroll{padding-bottom:110px}
+}
+@media (min-width:1000px){.tabs{background:var(--card)}}
+/* calendário compacto no celular */
+@media (max-width:640px){
+  .fcal .rings{display:none}
+  .fcal .sheet{padding:14px 10px 10px}
+  .fcal .cd{height:42px;font-size:14px}
+  .fcal .ch h3{font-size:22px}
+  .fcal .ftot .big{font-size:34px}
+}
+:root[data-accent]{--bg:#FAF7F1;--border:#EAE4D8;--text:#1F1B16;--muted:#7B7266;--track:#EFE9DD;--line:#F0EBE0;--soft:#F3EEE3;--bar2:#DDD5C5;--accent:#1F1B16;--accent-fill:#1F1B16;--accent-soft:rgba(31,27,22,.07)}
+:root[data-theme="dark"][data-accent]{--bg:#1B1814;--card:#26221D;--border:#3A342C;--text:#F4EFE6;--muted:#ADA496;--track:#3A342C;--line:#302B25;--soft:#302B25;--bar2:#4A4338;--accent:#F4EFE6;--accent-fill:#4A4338;--accent-soft:rgba(244,239,230,.12)}

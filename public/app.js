@@ -67,6 +67,27 @@
 
   /* ---------- Telas (entrar / problema / app) ---------- */
   let welcomeSeen = false;
+  /* Luz do dia: a cor do topo acompanha a hora */
+  const SUNPAL = [[5, '#F5B731', '#1F1B16'], [11, '#FF8A3D', '#1F1B16'], [17, '#E5482D', '#FFF8F0'], [20, '#3A3F9E', '#FFF8F0']];
+  function applySun() {
+    const h = new Date().getHours();
+    let c = SUNPAL[SUNPAL.length - 1];
+    for (let i = 0; i < SUNPAL.length; i++) if (h >= SUNPAL[i][0] && (i === SUNPAL.length - 1 || h < SUNPAL[i + 1][0])) c = SUNPAL[i];
+    if (h < 5) c = SUNPAL[3];
+    const r = document.documentElement.style;
+    r.setProperty('--sun', c[1]); r.setProperty('--sun-ink', c[2]);
+  }
+  applySun(); setInterval(applySun, 600000);
+  /* Indicador deslizante da barra de abas */
+  function moveInd() {
+    const row = document.querySelector('.tabs-in'); if (!row) return;
+    let ind = row.querySelector('.tab-ind');
+    if (!ind) { ind = document.createElement('i'); ind.className = 'tab-ind'; ind.setAttribute('aria-hidden', 'true'); row.prepend(ind); }
+    const a = row.querySelector('.tab[aria-current="page"]'); if (!a) return;
+    ind.style.width = a.offsetWidth + 'px'; ind.style.height = a.offsetHeight + 'px';
+    ind.style.transform = 'translate(' + a.offsetLeft + 'px,' + a.offsetTop + 'px)';
+  }
+  window.addEventListener('resize', moveInd);
   function show(which) {
     { const sk = document.getElementById('skeleton'); if (sk) sk.hidden = true; }
     $('#login').hidden = which !== 'login';
@@ -1067,6 +1088,7 @@
     if (!DATA) return;
     const shown = state.tab === 'simular' ? 'config' : state.tab;
     document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === shown ? 'page' : 'false'));
+    moveInd();
     $('#monthLabel').textContent = mLong(state.month);
     const mt = state.tab === 'inicio' || state.tab === 'gastos';
     document.querySelector('.month').hidden = !mt;

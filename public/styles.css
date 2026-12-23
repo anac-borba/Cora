@@ -1316,3 +1316,7 @@ html,body{overscroll-behavior:none}
 #fAdd .amt-in:focus-within{border-bottom-color:var(--accent)}
 #fAdd .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #fAdd .r2 .lbl{margin-top:14px}
+
+/* v13: campos de texto sem contorno ao focar (o cursor já indica o foco) */
+.input:focus,.input:focus-visible,#fAdd .input:focus,#fAdd .input:focus-visible,#fAdd .amt-in input:focus-visible,.dlg .input:focus-visible,.pn-in input:focus-visible,#q:focus-visible{outline:0!important;box-shadow:none!important}
+#fAdd .amt-in:focus-within{border-bottom-color:var(--border)}

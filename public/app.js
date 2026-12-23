@@ -643,7 +643,7 @@
     if (cur[2]) { const v = gSum(cur[2]); cL = 'Gasto ' + ({ cartao: 'no cartão', pix: 'no Pix', boleto: 'no boleto' }[cur[0]]) + ' em ' + mName(ym); cV = v; cP = tot ? Math.round((v / tot) * 100) : 0; cS = cP + '% de tudo que saiu no mês'; }
     else { cL = left >= 0 ? 'Pode gastar em ' + mName(ym) : 'Passou do combinado em ' + mName(ym); cV = Math.abs(left); cP = Math.min(100, pct); cS = B > 0 ? 'de ' + BRL(B) + ' combinado' + (perDay ? ' · ' + BRL(perDay).replace(/,\d\d$/, '') + ' por dia' : '') : 'Defina o quanto quer gastar no mês'; }
     const sel = '<div class="cardsel" role="tablist" aria-label="Escolher cartão">' + avail.map((g) => '<button type="button" role="tab" class="cs' + (g[0] === state.card ? ' on' : '') + '" aria-selected="' + (g[0] === state.card) + '" data-act="setcard" data-id="' + g[0] + '">' + g[1] + '</button>').join('') + '</div>';
-    const bal = sel + '<section class="bal rcard"><div class="rc-top"><span class="rc-logo">Lumière</span><span class="rc-chip" aria-hidden="true"></span></div><p class="bal-l">' + esc(cL) + '</p><div class="big bal-v" data-tick="' + cV.toFixed(2) + '">' + money(cV) + '</div>' +
+    const bal = sel + '<section class="bal rcard"><div class="rc-top"><span class="rc-logo">Cora</span><span class="rc-chip" aria-hidden="true"></span></div><p class="bal-l">' + esc(cL) + '</p><div class="big bal-v" data-tick="' + cV.toFixed(2) + '">' + money(cV) + '</div>' +
       '<p class="bal-s">' + esc(cS) + '</p><div class="bal-bar" role="img" aria-label="' + cP + '%"><i style="width:' + cP + '%"></i></div></section>' +
       '<div class="acts">' + rbtn('data-act="goto-uncat"', ico('<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/>'), 'Classificar') + rbtn('data-tab="fixos"', ico('<path d="M17 4l3 3-3 3M4 11V9a2 2 0 0 1 2-2h14M7 20l-3-3 3-3M20 13v2a2 2 0 0 1-2 2H4"/>'), 'Fixos') + rbtn('data-tab="invest"', ico('<path d="M3 17l6-6 4 4 8-8"/>'), 'Guardado') + rbtn('data-act="gsearch"', ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/>'), 'Buscar') + '</div>';
     const pcs0 = priceChanges(TX, CUR);
@@ -1488,16 +1488,16 @@
     },
     backup: () => {
       const blob = new Blob([TsumiExport.backupFrom(STORE)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lumiere-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cora-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     },
     'restore-backup': () => { $('#backupFile').click(); },
     'export-csv': () => {
       const blob = new Blob([TsumiExport.csvFrom(TX, isFixedTx)], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = 'lumiere-transacoes.csv';
+      a.href = URL.createObjectURL(blob); a.download = 'cora-transacoes.csv';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast({ title: 'Exportei ' + TX.length + ' transações', message: 'lumiere-transacoes.csv', tone: 'success', duration: 2400 });
+      toast({ title: 'Exportei ' + TX.length + ' transações', message: 'cora-transacoes.csv', tone: 'success', duration: 2400 });
     },
     'toggle-offline': () => { if (offlineOn()) off.turnOff(); else off.turnOn(DATA); render(); },
     logout: async () => { snapClear(); try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* ignorado */ } location.reload(); }

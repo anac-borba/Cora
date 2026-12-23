@@ -72,10 +72,10 @@ async function main(): Promise<void> {
     check(/\.csv$/.test(dl.suggestedFilename()), 'exporta CSV');
 
     const [bk] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=backup]')]);
-    check(/^lumiere-backup-.*\.json$/.test(bk.suggestedFilename()), 'faz backup em JSON');
+    check(/^cora-backup-.*\.json$/.test(bk.suggestedFilename()), 'faz backup em JSON');
     const bkPath = await bk.path();
     const bkTxt = require('fs').readFileSync(bkPath, 'utf8');
-    check(JSON.parse(bkTxt).app === 'lumiere', 'o backup é do Lumière');
+    check(JSON.parse(bkTxt).app === 'cora', 'o backup é da Cora');
 
     await page.click('.h-av'); await page.click('.sh-i[data-tab=invest]');
     await page.click('[data-act=goal]');

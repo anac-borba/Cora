@@ -1,4 +1,4 @@
-# Lumière
+# Cora
 
 [![Tests](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml/badge.svg)](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml)
 

@@ -1194,3 +1194,12 @@ body{background-image:none!important}
 .btn{border-radius:22px;font-weight:600}.btn.primary{background:#16161c;color:#fff;border:0}
 .set-row,.row-link{border-radius:0;border-bottom:.5px solid var(--border)}
 #txcard [aria-pressed=true]:not(.seg button),#txcard .on,#txcard [aria-current=true]{background:#16161c!important;color:#fff!important}
+
+/* ===== v7c: fonte única — títulos na mesma família do app (peso e tamanho dão a hierarquia) ===== */
+:root{--ff-t:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif}
+h1,h2,h3,.page-h h2,.dayh,.month-label,.sh-t,.sh-prof b,#txcard h2,.pn-empty h2,.rc-logo,.sec{font-family:var(--ff-t)!important}
+.page-h h2{font-weight:700;letter-spacing:-.03em}
+.month-label{font-weight:700!important;letter-spacing:-.03em;font-size:22px!important}
+.dayh{font-weight:700;font-size:16px;letter-spacing:-.01em}
+.sh-t,.sh-prof b{font-weight:700;letter-spacing:-.02em}
+#txcard h2{font-weight:700;letter-spacing:-.02em}

@@ -1254,3 +1254,13 @@ html,body{overscroll-behavior:none}
 .hacts{margin-top:clamp(10px,2.2dvh,28px);gap:16px}
 .hact{gap:6px;font-size:12px}.hact i{width:50px;height:50px}
 @media (max-height:700px){.hh .mq{--s:68px!important}.hh .mq-sh{display:none}.hh-v.big{font-size:36px!important}.hacts{margin-top:8px}.hact i{width:44px;height:44px}.hh-m{height:28px}}
+/* perfil: atalhos com ícone e descrição */
+.sh-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.sh-tile{flex-direction:column!important;align-items:flex-start!important;justify-content:space-between;gap:14px!important;min-height:112px;padding:14px!important;background:var(--card);border-radius:20px;font:inherit!important}
+.sh-tile:before,.sh-i+.sh-tile:before{display:none!important}
+.sh-tile i,.sh-cfg i{display:grid;place-items:center;width:36px!important;height:36px!important;border-radius:11px!important}
+.sh-tile span,.sh-cfg span{display:flex;flex-direction:column;gap:3px;flex:none}
+.sh-tile b,.sh-cfg b{font:600 16px/1.2 inherit;font-family:inherit;letter-spacing:-.01em}
+.sh-tile small,.sh-cfg small{color:var(--muted);font-size:12.5px;line-height:1.3}
+.sh-grp.one{padding:0 14px}.sh-cfg{padding:14px 0!important;gap:14px!important}.sh-cfg span{flex:1}
+.sh-prof{margin-bottom:16px}

@@ -954,7 +954,7 @@
 
   /* ---------- Fixos ---------- */
   function viewCalendario() {
-    return '<div class="page-h"><h2>Calendário</h2><p>Quando cada conta e assinatura vence</p></div>' + pennyNote('fixos') + fixedCalendar(fixed());
+    return '<div class="cal-nav"><b>Contas</b></div>' + fixedCalendar(fixed());
   }
   function viewFixos() {
     const fx = fixed();
@@ -1037,7 +1037,7 @@
       const tab = c.sel ? (c.sel.a === k.d ? 0 : -1) : ((isToday || (off !== 0 && k.d === 1)) ? 0 : -1);
       const cls = 'cd' + (isToday ? ' today' : '') + (sel ? ' sel' : '') + (its.length ? ' has' : '') + (paidAll ? ' paid' : '');
       const inner = its.length
-        ? '<span class="cw">' + calIcon(its.find((x) => TsumiServices.domainFor(x.desc)) || its[0], 30) + '<small>' + (paidAll ? '&#10003;' : its.length > 1 ? '+' + its.length : k.d) + '</small></span>'
+        ? '<span class="cw">' + calIcon(its.find((x) => TsumiServices.domainFor(x.desc)) || its[0], 34) + '<small>' + (paidAll ? '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>' : '') + (its.length > 1 ? '+' + its.length : k.d) + '</small></span>'
         : '<span>' + k.d + '</span>';
       return '<button type="button" class="' + cls + '" tabindex="' + tab + '" data-act="cal-day" data-day="' + k.d + '" aria-label="' + k.d + ' de ' + mName(ym) + (its.length ? ', ' + its.map((x) => TsumiServices.nameFor(x.desc) + ' ' + BRL(x.amount)).join(', ') : ', sem vencimentos') + '"' + (sel ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + inner + '</button>';
     };

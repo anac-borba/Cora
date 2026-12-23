@@ -1341,3 +1341,18 @@ html,body{overscroll-behavior:none}
 .hh-bub{margin-bottom:8px}
 .hh-rw{padding:clamp(6px,1.2dvh,10px) 0}
 @media (max-height:700px){.hh-rows{display:none}}
+
+.cal-nav{text-align:center;padding:8px 0 2px;font-size:17px}
+.cal-nav b{font-weight:600}
+.fcal{gap:20px}
+.fcal .sheet{z-index:0;padding-top:34px}
+.fcal .sheet::after{content:"";position:absolute;left:12px;right:12px;bottom:-8px;height:16px;border-radius:0 0 22px 22px;background:var(--card);border:1px solid var(--border);border-top:0;z-index:-1}
+.fcal .rings{top:-13px;left:22px;right:22px}
+.fcal .rings i{width:8px;height:30px;border-radius:5px;background:linear-gradient(90deg,#8E949E,#E9EBEF 48%,#8E949E);border:1px solid rgba(20,24,40,.35);box-shadow:0 1px 1px rgba(0,0,0,.18)}
+.fcal .cd{height:52px}
+.fcal .cw small{gap:2px;font-weight:600;padding:0 4px;min-width:18px}
+.fcal .cd.paid .cw small{background:var(--card);color:var(--text);box-shadow:0 0 0 1px var(--border)}
+.fcal .cd.paid .cw small svg{color:var(--good)}
+.fcal .cup{background:none;border:0;box-shadow:none;padding:0 2px}
+.fcal .sheet{contain:none}
+.fcal .rings{display:flex!important}

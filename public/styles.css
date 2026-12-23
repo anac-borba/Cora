@@ -1208,3 +1208,24 @@ h1,h2,h3,.page-h h2,.dayh,.month-label,.sh-t,.sh-prof b,#txcard h2,.pn-empty h2,
 :root{--serif:var(--ff-t)}
 .title,.auth-form h1,.login-card h1,.ab-mid h2,.ab-top,.greet,.rk-say b,.sc-g b.num{font-family:var(--ff-t)!important}
 .title{font-weight:700;letter-spacing:-.03em}
+/* ===== tema escuro (v7): superfícies, texto e docas ===== */
+:root[data-theme="dark"]{--dk-s:#26262A;--dk-s2:#2F2F34;--dk-ink:#F2F2F4}
+:root[data-theme="dark"] .head .h-av,:root[data-theme="dark"] .head .h-bell,:root[data-theme="dark"] .hact i{background:var(--dk-s);color:var(--dk-ink);box-shadow:0 0 0 .5px rgba(255,255,255,.1)}
+:root[data-theme="dark"] .h-dot{box-shadow:0 0 0 2px var(--dk-s)}
+:root[data-theme="dark"] .hh-bub{background:var(--dk-s);color:var(--dk-ink);box-shadow:0 6px 20px rgba(0,0,0,.35)}
+:root[data-theme="dark"] .hh-bub:after{background:var(--dk-s)}
+:root[data-theme="dark"] .hact,:root[data-theme="dark"] .hact svg{color:var(--dk-ink)}
+:root[data-theme="dark"] .hact svg{stroke:currentColor}
+:root[data-theme="dark"] .bp,:root[data-theme="dark"] .pn-row,:root[data-theme="dark"] .chip-q,:root[data-theme="dark"] .seg,:root[data-theme="dark"] #txcard input[type=search],:root[data-theme="dark"] #txcard input[type=text],:root[data-theme="dark"] .chips .chip,:root[data-theme="dark"] .fchips button,:root[data-theme="dark"] #txcard .chip{background:var(--dk-s2);color:var(--dk-ink)}
+:root[data-theme="dark"] .seg button{color:var(--muted)}
+:root[data-theme="dark"] .seg button[aria-pressed=true]{background:#46464D;color:var(--dk-ink);box-shadow:none}
+:root[data-theme="dark"] .pc{background:var(--dk-s);color:var(--dk-ink);box-shadow:0 0 0 .5px rgba(255,255,255,.08)}
+:root[data-theme="dark"] .pn-in{background:linear-gradient(to top,var(--bg) 70%,transparent)}
+:root[data-theme="dark"] .bu,:root[data-theme="dark"] .pn-row button,:root[data-theme="dark"] .pill-b,:root[data-theme="dark"] .btn.primary,:root[data-theme="dark"] #txcard [aria-pressed=true]:not(.seg button),:root[data-theme="dark"] #txcard .on,:root[data-theme="dark"] #txcard [aria-current=true]{background:var(--dk-ink)!important;color:#16161c!important}
+:root[data-theme="dark"] .sky{background:linear-gradient(180deg,#1E6FB5 0%,#173F6A 45%,rgba(20,20,22,0) 100%)}
+/* dock centrada em qualquer largura */
+.dock{left:50%;right:auto;width:min(420px,calc(100% - 32px));transform:translateX(-50%);margin-inline:0}
+:root[data-theme="dark"] .hero .month-label,:root[data-theme="dark"] .hero-sub,:root[data-theme="dark"] .hh-sub{color:rgba(242,242,244,.8)}
+:root[data-theme="dark"] .hh-m,:root[data-theme="dark"] .hh-m .icon-btn{color:rgba(242,242,244,.85)}
+:root[data-theme="dark"] .hh-k,:root[data-theme="dark"] .hh-s{color:rgba(242,242,244,.7)}
+:root[data-theme="dark"] .hh-v.big{color:#fff}

@@ -29,6 +29,7 @@ async function main(): Promise<void> {
     page.on('pageerror', (e: Error) => erros.push(e.message));
 
     await page.goto(BASE);
+    await page.click('#welcomeGo');
     await page.fill('#pw', 'wrong-password');
     await page.click('#loginBtn');
     await page.waitForTimeout(500);

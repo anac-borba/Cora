@@ -66,11 +66,13 @@
   let DATA = null, STORE = defaultStore(), TX = [], FIX = null, storeMode = 'local', saveTimer = null, offlineAt = null;
 
   /* ---------- Telas (entrar / problema / app) ---------- */
+  let welcomeSeen = false;
   function show(which) {
     { const sk = document.getElementById('skeleton'); if (sk) sk.hidden = true; }
     $('#login').hidden = which !== 'login';
     $('#problem').hidden = which !== 'problem';
     $('#app').hidden = which !== 'app';
+    $('#welcome').hidden = which !== 'login' || welcomeSeen;
     if (which === 'login') {
       faceStatus().then(() => { setFaceUi(); if (!faceOn) $('#pw').focus(); });
     }
@@ -1411,6 +1413,7 @@
     if (!faceSupported()) return;
     try { const r = await fetch('/api/webauthn', { credentials: 'same-origin' }); const j = await r.json(); faceOn = !!j.enabled; } catch (e) { /* sem Face ID */ }
   }
+  $('#welcomeGo').addEventListener('click', () => { welcomeSeen = true; $('#welcome').hidden = true; const f = $('#pw'); if (f) f.focus(); });
   function setFaceUi() {
     $('#faceBtn').hidden = !faceOn;
     $('#faceOr').hidden = !faceOn;

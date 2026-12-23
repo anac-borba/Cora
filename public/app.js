@@ -571,11 +571,22 @@
     vals.forEach((v, k) => { const n = v > 0 ? Math.max(1, Math.round((v / mx) * ROWS)) : 0; h += '<div class="dc" style="--k:' + k + '">'; for (let r = ROWS; r >= 1; r--) h += '<i' + (r <= n ? ' class="on"' : '') + '></i>'; h += '</div>'; });
     return h + '</div><div class="dl"><span>' + esc(labs[0]) + '</span><span>' + esc(labs[Math.floor(labs.length / 2)]) + '</span><span>' + esc(labs[labs.length - 1]) + '</span></div>';
   }
-  const PQ = [['spend', 'Para onde vai tudo?'], ['subs', 'Minhas assinaturas'], ['day', 'Quanto posso gastar por dia?'], ['save', 'E se eu guardar?']];
+  const PQ = [['spend', 'Para onde vai tudo?'], ['subs', 'Minhas assinaturas'], ['day', 'Quanto posso gastar por dia?'], ['save', 'E se eu guardar?'], ['top', 'Meu maior gasto'], ['week', 'O que vence esta semana?'], ['month', 'Comparado ao mês passado']];
   function daysInfo() {
     const nowD = new Date(TODAY + 'T12:00:00'), dim = new Date(Number(CUR.slice(0, 4)), Number(CUR.slice(5, 7)), 0).getDate();
     const B = budgetValue(), left = B - sum(expenseIn(CUR)), daysLeft = Math.max(1, dim - nowD.getDate() + 1);
     return { B, left, daysLeft, perDay: left > 0 ? left / daysLeft : 0 };
+  }
+  function pennyNote(tab) {
+    let t = '';
+    if (tab === 'gastos') {
+      const cats = byCat(expenseIn(state.month));
+      if (cats.length) t = 'A maior parte de ' + mName(state.month) + ' foi para ' + catLabel(cats[0][0]) + ': ' + BRL(cats[0][1]) + '.';
+    } else if (tab === 'fixos') {
+      const td = Number(TODAY.slice(8, 10)), nx = calItems(fixed(), 0).filter((x) => !x.paid && x.d >= td)[0];
+      t = nx ? 'Sua próxima conta é ' + TsumiServices.nameFor(nx.desc) + ', dia ' + nx.d + ' (' + BRL(nx.amount) + ').' : 'Nenhuma conta fixa falta pagar neste mês.';
+    }
+    return t ? '<p class="pn-note"><i aria-hidden="true"></i>' + esc(t) + '</p>' : '';
   }
   function pennyCard(id) {
     const ms = monthsBack(12), labs = ms.map((m) => mShort(m));
@@ -601,6 +612,24 @@
     if (id === 'save') {
       return { say: 'Quanto você quer guardar por mês?', card: '<div class="pc" id="svc"><div class="pc-k"><i style="background:#12A8FF"></i>Guardando a 4% ao ano</div><div id="sv-out">' + saveOut(300) + '</div><input id="sv" class="sv" type="range" min="0" max="2000" step="50" value="300" aria-label="Valor por mês"><div class="sv-l"><span>R$ 0</span><b id="sv-m">R$ 300 por mês</b><span>R$ 2.000</span></div><button type="button" class="pill-b dark wide" data-tab="invest">Começar a guardar</button></div>' };
     }
+    if (id === 'top') {
+      const l = expenseIn(CUR).slice().sort((a, b) => b.amount - a.amount)[0];
+      if (!l) return { say: 'Ainda não há gastos neste mês.', card: '' };
+      return { say: 'Este foi o maior gasto do mês.', card: '<div class="pc"><div class="pc-k"><i style="background:#12A8FF"></i>Maior gasto</div><div class="pc-v">' + money(l.amount) + '</div><div class="pc-s">' + esc(l.desc) + ' · ' + esc(dShort(l.date)) + '</div></div><button type="button" class="pill-b wide" data-act="tx" data-id="' + esc(l.id) + '">Ver detalhes</button>' };
+    }
+    if (id === 'week') {
+      const td = Number(TODAY.slice(8, 10)), it = calItems(fixed(), 0).filter((x) => !x.paid && x.d >= td && x.d <= td + 7);
+      if (!it.length) return { say: 'Nada vence nos próximos 7 dias.', card: '' };
+      const tot = it.reduce((a, x) => a + x.amount, 0);
+      return { say: it.length > 1 ? 'Vencem ' + it.length + ' contas nos próximos 7 dias.' : 'Vence 1 conta nos próximos 7 dias.', card: '<div class="pc"><div class="pc-k"><i style="background:#12A8FF"></i>Próximos 7 dias</div><div class="pc-v">' + money(tot) + '</div>' + it.map((x) => '<div class="sb-r"><span>' + esc(TsumiServices.nameFor(x.desc)) + ' · dia ' + x.d + '</span><b>' + BRL(x.amount) + '</b></div>').join('') + '</div>' };
+    }
+    if (id === 'month') {
+      const td = Number(TODAY.slice(8, 10)), prev = addM(CUR, -1);
+      const a = sum(expenseIn(CUR)), b = sum(expenseIn(prev).filter((t) => Number(t.date.slice(8, 10)) <= td));
+      if (!b) return { say: 'Não tenho o mês passado para comparar.', card: '' };
+      const d = a - b, pc = Math.round((Math.abs(d) / b) * 100);
+      return { say: d > 0 ? 'Você está gastando mais que no mês passado.' : 'Você está gastando menos que no mês passado.', card: '<div class="pc"><div class="pc-k"><i style="background:#12A8FF"></i>Até o dia ' + td + '</div><div class="pc-v">' + money(Math.abs(d)) + '</div><div class="pc-s">' + (d > 0 ? 'a mais' : 'a menos') + ' (' + pc + '%) que em ' + esc(mName(prev)) + '</div></div>' };
+    }
     return { say: 'Ainda estou aprendendo. Que tal uma destas?', card: '' };
   }
   function fvm(m, months) { const r = 0.04 / 12; return r ? m * ((Math.pow(1 + r, months) - 1) / r) : m * months; }
@@ -623,7 +652,7 @@
     render();
     requestAnimationFrame(() => { const sc = $('#scroll'); sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' }); });
   }
-  function matchQ(t) { t = t.toLowerCase(); if (/assin|netflix|stream/.test(t)) return 'subs'; if (/guard|poup|invest|cofre/.test(t)) return 'save'; if (/dia|sobr|posso/.test(t)) return 'day'; if (/onde|gast|categor|vai/.test(t)) return 'spend'; return 'help'; }
+  function matchQ(t) { t = t.toLowerCase(); if (/maior|mais caro/.test(t)) return 'top'; if (/vence|semana|conta/.test(t)) return 'week'; if (/passad|compar|antes/.test(t)) return 'month'; if (/assin|netflix|stream/.test(t)) return 'subs'; if (/guard|poup|invest|cofre/.test(t)) return 'save'; if (/dia|sobr|posso/.test(t)) return 'day'; if (/onde|gast|categor|vai/.test(t)) return 'spend'; return 'help'; }
   let bubT = null;
   function startBubble() {
     clearInterval(bubT);
@@ -843,7 +872,7 @@
       side = '<section class="card"><div><h2>Comparado com sua média</h2><p class="sub">Média dos últimos 3 meses · toque para filtrar</p></div><div class="list" style="gap:12px">' + cmp + '</div></section>';
     }
 
-    return '<div class="page-h"><h2>Gastos</h2><p>Tudo o que entrou e saiu, com busca e filtros</p></div><div class="row-wrap top"><section class="card wide" id="txcard"><div class="split" style="align-items:center"><div><h2>' + (isIn ? 'Entradas' : 'Transações') + '</h2><p class="sub">' + (DATA.meta.demo ? 'Dados de exemplo' : 'Sincronizadas do Itaú') + '</p></div>' + seg + '</div>' +
+    return '<div class="page-h"><h2>Gastos</h2><p>Tudo o que entrou e saiu, com busca e filtros</p></div>' + pennyNote('gastos') + '<div class="row-wrap top"><section class="card wide" id="txcard"><div class="split" style="align-items:center"><div><h2>' + (isIn ? 'Entradas' : 'Transações') + '</h2><p class="sub">' + (DATA.meta.demo ? 'Dados de exemplo' : 'Sincronizadas do Itaú') + '</p></div>' + seg + '</div>' +
       '<div class="search-row"><div style="flex:1 1 auto"><label class="sr-only" for="q">Buscar transação</label><input id="q" class="input" type="search" placeholder="Buscar transação" value="' + esc(state.q) + '" autocomplete="off"></div>' +
       '<button type="button" class="icon-btn filt" data-act="filter-open" aria-label="Filtros avançados' + (n ? ', ' + n + ' ativos' : '') + '">' + FUNNEL + (n ? '<span class="badge">' + n + '</span>' : '') + '</button></div>' +
       '<div class="chips">' + quick + '</div>' + pillsHtml() + '<div id="txlist">' + txListHtml() + '</div></section>' + side + '</div>';
@@ -953,7 +982,7 @@
       '<p class="note">O app marca como fixo o que se repete todo mês com valor parecido, e as parcelas em andamento. Se algo não for fixo, toque em “Não é fixo”.</p>' +
       (hiddenN ? '<button type="button" class="btn small" data-act="restore-fixed">Mostrar os ' + hiddenN + ' ocultos de novo</button>' : '') + '</section>';
 
-    return '<div class="page-h"><h2>Fixos</h2><p>Contas que se repetem todo mês e parcelas em andamento</p></div>' + fixedCalendar(fx) + head + '<div class="row-wrap top"><div class="stack" style="flex:2 1 420px">' + ['inst', 'sub', 'bill', 'other'].map(section).join('') + '</div><div class="stack" style="flex:1 1 300px">' + side + '</div></div>';
+    return '<div class="page-h"><h2>Fixos</h2><p>Contas que se repetem todo mês e parcelas em andamento</p></div>' + pennyNote('fixos') + fixedCalendar(fx) + head + '<div class="row-wrap top"><div class="stack" style="flex:2 1 420px">' + ['inst', 'sub', 'bill', 'other'].map(section).join('') + '</div><div class="stack" style="flex:1 1 300px">' + side + '</div></div>';
   }
 
   /* ---------- Calendário de fixos (tela Fixos) ---------- */

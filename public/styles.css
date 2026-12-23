@@ -1324,3 +1324,6 @@ html,body{overscroll-behavior:none}
 /* v14: botão Voltar discreto */
 .h-back{color:var(--muted)!important;font-size:15px!important;font-weight:500!important;padding:6px 8px 4px 0!important;opacity:.9}
 .h-back:hover{color:var(--text)!important}
+
+.pn-note{display:flex;align-items:flex-start;gap:10px;margin:-6px 0 16px;color:var(--muted);font-size:14px;line-height:1.4}
+.pn-note i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:6px}

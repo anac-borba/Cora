@@ -60,16 +60,18 @@ test('backup: exporta e lê de volta os mesmos dados', () => {
   assert.deepEqual(parseBackup(txt), store);
 });
 
-test('backup: recusa arquivo que não é da Cora, versão errada e dados vazios', () => {
-  assert.throws(() => parseBackup('isso não é json'), /ilegível/);
-  assert.throws(() => parseBackup('{"app":"outro","version":1,"store":{}}'), /não é um backup da Cora/);
-  assert.throws(() => parseBackup('{"app":"tsumi","version":2,"store":{}}'), /Versão/);
-  assert.throws(() => parseBackup('{"app":"tsumi","version":1}'), /sem dados/);
-  assert.throws(() => parseBackup('{"app":"tsumi","version":1,"store":[]}'), /sem dados/);
+test('backup: aceita arquivo feito quando o app se chamava Tsumi', () => {
+  assert.deepEqual(parseBackup('{"app":"tsumi","version":1,"store":{"budget":10}}'), { budget: 10 });
 });
 
-test('backup: aceita backups antigos do Tsumi e os novos da Cora', () => {
-  assert.doesNotThrow(() => parseBackup('{"app":"tsumi","version":1,"store":{"a":1}}'));
-  assert.doesNotThrow(() => parseBackup('{"app":"lumiere","version":1,"store":{"a":1}}'));
-  assert.doesNotThrow(() => parseBackup('{"app":"cora","version":1,"store":{"a":1}}'));
+test('backup: recusa arquivo que não é do Cora, versão errada e dados vazios', () => {
+  assert.throws(() => parseBackup('isso não é json'), /ilegível/);
+  assert.throws(() => parseBackup('{"app":"outro","version":1,"store":{}}'), /não é um backup do Cora/);
+  assert.throws(() => parseBackup('{"app":"cora","version":2,"store":{}}'), /Versão/);
+  assert.throws(() => parseBackup('{"app":"cora","version":1}'), /sem dados/);
+  assert.throws(() => parseBackup('{"app":"cora","version":1,"store":[]}'), /sem dados/);
+});
+
+test('backup: aceita arquivo feito quando o app se chamava Lumière', () => {
+  assert.deepEqual(parseBackup('{"app":"lumiere","version":1,"store":{"budget":7}}'), { budget: 7 });
 });

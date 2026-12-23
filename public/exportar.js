@@ -4,7 +4,7 @@
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.TsumiExport = api;
+  else root.CoraExport = api;
 })(typeof self !== 'undefined' ? self : this, () => {
   const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
 
@@ -34,7 +34,7 @@
 
   // Backup dos dados do usuário (lançamentos, categorias, metas, ajustes) em JSON. Não leva dados do banco.
   const BACKUP_APP = 'cora';
-  const BACKUP_APPS = ['cora', 'lumiere', 'tsumi'];
+  const BACKUP_ANTIGOS = ['tsumi', 'lumiere']; // nomes anteriores do app: backups já baixados continuam valendo
   function backupFrom(store, now) {
     return JSON.stringify({ app: BACKUP_APP, version: 1, exportedAt: new Date(now == null ? Date.now() : now).toISOString(), store }, null, 2);
   }
@@ -42,7 +42,7 @@
   function parseBackup(text) {
     let o;
     try { o = JSON.parse(String(text)); } catch (e) { throw new Error('O arquivo não é um backup válido (JSON ilegível).'); }
-    if (!o || BACKUP_APPS.indexOf(o.app) < 0) throw new Error('Este arquivo não é um backup da Cora.');
+    if (!o || (o.app !== BACKUP_APP && !BACKUP_ANTIGOS.includes(o.app))) throw new Error('Este arquivo não é um backup do Cora.');
     if (o.version !== 1) throw new Error('Versão de backup não suportada.');
     if (!o.store || typeof o.store !== 'object' || Array.isArray(o.store)) throw new Error('O backup está sem dados.');
     return o.store;

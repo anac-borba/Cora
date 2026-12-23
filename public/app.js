@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Contas puras (testadas) ficam em calc.js.
-  const { sum, addM, diffM, parseNum, installment, detectFixed, priceChanges, projectPurchase, mRate, fv, monthsTo, overAverage, goalPace } = TsumiCalc;
+  const { sum, addM, diffM, parseNum, installment, detectFixed, priceChanges, projectPurchase, mRate, fv, monthsTo, overAverage, goalPace } = CoraCalc;
 
   /* ---------- Constantes e utilidades ---------- */
   // Categorias: cada uma tem um id fixo (não muda ao renomear), um nome e uma cor.
@@ -61,7 +61,7 @@
   const SUN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>';
 
   /* ---------- Estado ---------- */
-  const defaultStore = TsumiStorage.defaultStore;
+  const defaultStore = CoraStorage.defaultStore;
   const state = { chat: [], card: 'all', tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, open: {}, q: '', showAll: false, cal: { off: 0, sel: null, sort: 'date', anim: null }, sim: { valor: '2000', juros: '0', desc: '0', pay: 'card12' } };
   let DATA = null, STORE = defaultStore(), TX = [], FIX = null, storeMode = 'local', saveTimer = null, offlineAt = null;
 
@@ -134,7 +134,7 @@
   /* ---------- Dados e armazenamento ---------- */
   // Opcional (desligado por padrão): guarda a última leitura neste aparelho para ver sem internet.
   // Apagado ao sair da conta ou ao desligar a opção.
-  const off = TsumiExport.offline(localStorage);
+  const off = CoraExport.offline(localStorage);
   const offlineOn = () => off.isOn();
   const snapSave = () => off.save(DATA);
   const snapClear = () => off.clear();
@@ -158,9 +158,9 @@
   }
   const saveFailed = () => { if (Date.now() - lastErrToast > 8000) { lastErrToast = Date.now(); toast({ title: 'Não consegui salvar na nuvem', message: 'Suas mudanças podem não aparecer nos outros aparelhos.', tone: 'error', duration: 5000 }); } };
   async function loadStore() {
-    const r = await TsumiStorage.load(fetch, localStorage);
+    const r = await CoraStorage.load(fetch, localStorage);
     STORE = r.store; storeMode = r.mode;
-    if (r.migrate) TsumiStorage.put(fetch, STORE).catch(saveFailed);
+    if (r.migrate) CoraStorage.put(fetch, STORE).catch(saveFailed);
   }
   /* ---------- Avisos (toast): entra "juntando", sai "dissolvendo" ---------- */
   const TOAST_MAX = 3;
@@ -217,9 +217,9 @@
     buildTx();
     if (storeMode === 'server') {
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(() => { TsumiStorage.put(fetch, STORE).catch(saveFailed); }, 400);
+      saveTimer = setTimeout(() => { CoraStorage.put(fetch, STORE).catch(saveFailed); }, 400);
     } else {
-      TsumiStorage.writeLocal(localStorage, STORE);
+      CoraStorage.writeLocal(localStorage, STORE);
     }
     render();
   }
@@ -288,7 +288,7 @@
     return m;
   }
   function budgetValue() {
-    return TsumiCalc.budgetValue(STORE.budget, avgTotal());
+    return CoraCalc.budgetValue(STORE.budget, avgTotal());
   }
   function investTotals() {
     const inv = DATA.investments || [];
@@ -391,7 +391,7 @@
     const bb = document.getElementById('brandBit');
     if (bb) bb.innerHTML = bit('idle', 44, false);
   }
-  const ill = window.TsumiIll;
+  const ill = window.CoraIll;
   const CHV = '<svg class="cv" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>';
   /* ---------- Ilustrações: cada coisa ganha o olhar do Bit ---------- */
 
@@ -1487,12 +1487,12 @@
       try { if (await fetchData(true)) { buildTx(); render(); toast({ title: 'Dados atualizados', tone: 'success', duration: 2200 }); } } catch (e) { el.textContent = 'Atualizar'; el.disabled = false; toast({ title: 'Sem conexão', message: 'Tente de novo em instantes.', tone: 'error' }); }
     },
     backup: () => {
-      const blob = new Blob([TsumiExport.backupFrom(STORE)], { type: 'application/json' });
+      const blob = new Blob([CoraExport.backupFrom(STORE)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cora-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     },
     'restore-backup': () => { $('#backupFile').click(); },
     'export-csv': () => {
-      const blob = new Blob([TsumiExport.csvFrom(TX, isFixedTx)], { type: 'text/csv;charset=utf-8' });
+      const blob = new Blob([CoraExport.csvFrom(TX, isFixedTx)], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = 'cora-transacoes.csv';
       document.body.appendChild(a); a.click(); a.remove();
@@ -1519,7 +1519,7 @@
       e.target.value = '';
       if (!f) return;
       f.text().then((txt) => {
-        const st = TsumiExport.parseBackup(txt);
+        const st = CoraExport.parseBackup(txt);
         if (!confirm('Restaurar este backup? Os lançamentos, categorias e metas de agora serão substituídos pelos do arquivo.')) return;
         const before = JSON.stringify(STORE);
         STORE = Object.assign(defaultStore(), st); saveStore();

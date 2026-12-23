@@ -7,7 +7,7 @@ export const MAX_FAILS = 5;
 export const LOCK_SEC = 15 * 60;
 
 const mem = new Map<string, { n: number; until: number }>();
-const key = (ip: string) => 'tsumi:rl:auth:' + ip;
+const key = (ip: string) => 'cora:rl:auth:' + ip;
 
 /** Segundos que faltam para liberar este IP (0 = liberado). */
 export async function lockedFor(ip: string): Promise<number> {

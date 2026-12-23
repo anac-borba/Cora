@@ -1,17 +1,20 @@
 # Cora
 
-[![Testes](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml/badge.svg)](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/anac-borba/Tsumi/actions/workflows/codeql.yml/badge.svg)](https://github.com/anac-borba/Tsumi/actions/workflows/codeql.yml)
+[![Testes](https://github.com/anac-borba/Cora/actions/workflows/ci.yml/badge.svg)](https://github.com/anac-borba/Cora/actions/workflows/ci.yml)
+![Cobertura 87%](https://img.shields.io/badge/cobertura-87%25-2ea44f)
+[![CodeQL](https://github.com/anac-borba/Cora/actions/workflows/codeql.yml/badge.svg)](https://github.com/anac-borba/Cora/actions/workflows/codeql.yml)
 ![Node 22](https://img.shields.io/badge/node-22-339933)
 ![TypeScript](https://img.shields.io/badge/TypeScript-estrito-3178C6)
 ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-555)
-[![Release](https://img.shields.io/github/v/release/anac-borba/Tsumi)](https://github.com/anac-borba/Tsumi/releases)
+[![Release](https://img.shields.io/github/v/release/anac-borba/Cora)](https://github.com/anac-borba/Cora/releases)
 
 *Read in English: [README.en.md](README.en.md)*
 
 Painel pessoal de finanças que lê minha conta do Itaú pelo **Open Finance** e mostra para onde o dinheiro está indo, sem planilha manual. Funciona como app instalável (PWA) no iPhone e no Mac, e é **somente leitura**: não consegue mexer no dinheiro.
 
-**[Abrir a demonstração](https://anac-borba.github.io/Tsumi/)** · dados fictícios, sem login
+**[Abrir a demonstração](https://anac-borba.github.io/Cora/)** · dados fictícios, sem login
+
+![A demonstração: tela inicial, cartão, gastos fixos e investimentos](docs/demo.gif)
 
 <p align="center">
   <img src="docs/inicio-claro.png" width="100%" alt="Tela inicial no computador, tema claro: orçamento do mês, fixos, cartão e gastos por categoria">

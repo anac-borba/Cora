@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { Readable } from 'stream';
 import type { Req, Res } from '../lib/types';
 
-export const HOST = 'tsumi.test';
+export const HOST = 'cora.test';
 export const ORIGIN = 'https://' + HOST;
 export const PASSWORD = 'senha-de-teste';
 

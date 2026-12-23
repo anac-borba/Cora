@@ -44,7 +44,7 @@ async function takeChallenge(token: unknown, kind: 'reg' | 'auth'): Promise<stri
   const c = kv();
   if (c) {
     try {
-      const r = await cmd(c, ['SET', 'tsumi:ch:' + o.c, '1', 'NX', 'EX', Math.ceil(CH_TTL_MS / 1000) + 60]);
+      const r = await cmd(c, ['SET', 'cora:ch:' + o.c, '1', 'NX', 'EX', Math.ceil(CH_TTL_MS / 1000) + 60]);
       return r.result === 'OK' ? o.c : null;
     } catch (e) { /* Redis fora do ar: cai para a memória */ }
   }

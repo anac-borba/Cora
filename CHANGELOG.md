@@ -2,6 +2,10 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+
+## 1.5.0 — 23/12/2026
+
+- O app passa a se chamar Cora (antes Lumière, e antes disso Tsumi). Backups feitos com os nomes antigos continuam sendo aceitos.
 ## [Não lançado]
 ### Alterado
 - Projeto renomeado de Tsumi para **Lumière**. Backups feitos com o nome antigo continuam sendo aceitos

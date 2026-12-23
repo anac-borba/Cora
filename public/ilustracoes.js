@@ -11,5 +11,5 @@
     house: IC('<path d="M12 46L50 14l38 32"/><path d="M22 40v44a4 4 0 0 0 4 4h48a4 4 0 0 0 4-4V40"/><path d="M42 88V62h16v26"/>')
   };
   const ill = (k, s, cls) => '<svg class="ill ' + (cls || '') + '" width="' + (s || 56) + '" height="' + (s || 56) + '" viewBox="0 0 64 64" aria-hidden="true" focusable="false">' + ILL[k] + '</svg>';
-  window.LumiereIll = ill;
+  window.CoraIll = ill;
 })();

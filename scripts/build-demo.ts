@@ -31,7 +31,7 @@ edit('index.html', (s) => {
   s = s.replace(/(href|src)="\/(?!\/)/g, '$1="./');
   s = replaceOnce(s, '<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);
   s = replaceOnce(s, '<meta name="robots" content="noindex, nofollow">\n', '');
-  s = replaceOnce(s, '<title>Lumière</title>', '<title>Lumière · demonstração</title>');
+  s = replaceOnce(s, '<title>Cora</title>', '<title>Cora · demonstração</title>');
   return replaceOnce(s, '<script src="./calc.js', '<script src="./mock-api.js" defer></script>\n<script src="./calc.js');
 });
 edit('manifest.webmanifest', (s) => s.replace(/"\/(mascote[^"]*)"/g, '"./$1"').replace('"start_url": "/"', '"start_url": "./"'));

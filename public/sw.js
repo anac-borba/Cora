@@ -1,7 +1,7 @@
 'use strict';
-// Service worker do Lumière: guarda só os arquivos do app (HTML, CSS, JS, ícones) para abrir rápido
+// Service worker do Cora: guarda só os arquivos do app (HTML, CSS, JS, ícones) para abrir rápido
 // e abrir mesmo sem internet. Nunca guarda respostas de /api/, que têm dados financeiros.
-const CACHE = 'lumiere-shell-v7';
+const CACHE = 'cora-shell-v7';
 const SHELL = ['./', 'index.html', 'styles.css', 'calc.js', 'exportar.js', 'armazenamento.js', 'ilustracoes.js', 'app.js', 'manifest.webmanifest', 'mascote-192.png'];
 
 self.addEventListener('install', (e) => {

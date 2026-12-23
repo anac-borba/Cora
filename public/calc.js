@@ -4,7 +4,7 @@
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.LumiereCalc = api;
+  else root.CoraCalc = api;
 })(typeof self !== 'undefined' ? self : this, () => {
   const pad = (n) => String(n).padStart(2, '0');
   const sum = (a) => a.reduce((s, t) => s + t.amount, 0);

@@ -999,3 +999,70 @@ button.hl{cursor:pointer}
 .month-label{white-space:nowrap}
 .bal-bs{flex-wrap:nowrap}.bal-b{flex:1 1 0;justify-content:center;padding:0 8px;font-size:13px;white-space:nowrap}
 .tx{border-radius:0!important}
+
+/* ===== Lumière v6 — sem barra de abas; cartão estilo Revolut; barra de vidro; inicial abre o menu ===== */
+:root{--ff-t:"Lumiere Serif",Georgia,serif;--or:#D97757;--or-t:#B4532F}
+:root:not([data-theme="dark"]){--bg:#F4F2EE;--card:#FFFFFF}
+.tabs{display:none!important}
+.head{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;margin-top:4px}
+.head-actions{display:contents!important}
+.head .month{order:1;margin-right:auto;gap:0}
+.head .h-av{order:2;width:40px;height:40px;background:var(--card);box-shadow:0 0 0 .5px rgba(0,0,0,.08)}
+.h-back{order:-1;flex:0 0 100%;text-align:left;background:none;border:0;padding:6px 0 4px;color:var(--or-t);font:500 17px/1 inherit;font-family:inherit;cursor:pointer}
+.h-back[hidden]{display:none!important}
+.h-search{display:none!important}
+.month-label{font:800 34px/1.1 var(--ff-t)!important;letter-spacing:-.01em;padding:0 8px 0 0!important}
+.month .icon-btn.flat{width:30px;height:36px}
+.page-h h2,.dayh,#view h2:not(.sec):not(.eyebrow){font-family:var(--ff-t)}
+.page-h h2{font-size:34px;font-weight:800}.page-h p{display:none}
+.card{box-shadow:none!important;border:0!important;border-radius:18px}
+#txcard{background:none!important;padding:0!important;border-radius:0}
+/* barra de vidro */
+.gbar{position:fixed;left:14px;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:10px;max-width:520px;margin-inline:auto}
+.gbar[hidden]{display:none}
+.gb-s{flex:1;height:54px;border-radius:27px;border:0;display:flex;align-items:center;gap:10px;padding:0 18px;color:var(--muted);font:400 16px/1 inherit;font-family:inherit;background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 8px 24px rgba(31,27,22,.12);cursor:pointer}
+#gbar #addBtn{position:static!important;transform:none!important;width:54px;height:54px!important;padding:0!important;border-radius:50%!important;background:var(--or)!important;color:#fff!important;display:grid;place-items:center;box-shadow:0 8px 20px rgba(217,119,87,.4)!important;border:0!important;flex:none;transition:transform .2s var(--ease)}
+#gbar #addBtn:active{transform:scale(.92)!important}
+.gb-s:active{transform:scale(.98)}
+/* menu da inicial */
+.msheet-bg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.3);opacity:0;transition:opacity .25s}
+.sh-open .msheet-bg{opacity:1}
+.msheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:520px;margin-inline:auto;background:var(--bg);border-radius:28px 28px 0 0;padding:10px 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .38s var(--ease-out)}
+.sh-open .msheet{transform:none}
+.msheet[hidden],.msheet-bg[hidden]{display:none}
+.m-grab{width:38px;height:5px;border-radius:3px;background:rgba(0,0,0,.18);margin:0 auto 16px}
+.sh-prof{display:flex;align-items:center;gap:14px;margin:0 4px 18px}.sh-prof b{display:block;font:800 22px/1.1 var(--ff-t)}.sh-prof small{color:var(--muted);font-size:14px}
+.h-av.big{width:54px;height:54px;font-size:22px;background:var(--card);display:grid;place-items:center;border-radius:50%;font-weight:700}
+.sh-grp{background:var(--card);border-radius:16px;padding:0 14px;margin-bottom:16px}
+.sh-i{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;border:0;background:none;color:var(--text);font:400 16px/1 inherit;font-family:inherit;text-align:left;position:relative;cursor:pointer}
+.sh-i i{width:30px;height:30px;border-radius:8px;flex:none}.sh-i span{flex:1}.sh-i svg{color:var(--muted);opacity:.6}
+.sh-i+.sh-i:before{content:"";position:absolute;left:42px;right:0;top:0;height:.5px;background:var(--border)}
+/* cartão (Revolut) */
+.cardsel{display:flex;gap:4px;margin:16px 0 12px;background:rgba(60,40,10,.07);border-radius:11px;padding:3px}
+.cs{flex:1;height:34px;border:0;border-radius:9px;background:none;color:var(--muted);font:500 14px/1 inherit;font-family:inherit;cursor:pointer;transition:background .25s var(--ease),color .25s}
+.cs.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.bal.rcard{background:var(--or);color:#fff;border-radius:22px;padding:20px;margin-top:0;box-shadow:none;min-height:208px;display:flex;flex-direction:column;animation:card-in .45s var(--ease-out) both}
+@keyframes card-in{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+.rc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:auto;padding-bottom:22px}
+.rc-logo{font:800 21px/1 var(--ff-t);letter-spacing:.01em}
+.rc-chip{width:34px;height:25px;border-radius:6px;background:rgba(255,255,255,.28);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.rcard .bal-l,.rcard .bal-s{color:rgba(255,255,255,.82)}
+.rcard .bal-v.big{color:#fff;font-size:46px}
+.rcard .bal-bar{background:rgba(255,255,255,.3);margin:14px 0 0}.rcard .bal-bar i{background:#fff}
+.acts{display:flex;justify-content:space-around;margin:20px 0 6px}
+.act{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;color:var(--text);font:500 12.5px/1 inherit;font-family:inherit;cursor:pointer;width:72px}
+.act i{width:52px;height:52px;border-radius:50%;background:var(--card);display:grid;place-items:center;box-shadow:0 0 0 .5px rgba(0,0,0,.06);transition:transform .15s}
+.act:active i{transform:scale(.92)}.act svg{width:22px;height:22px}
+/* atenção e últimas: sem caixas coloridas */
+#view .att,#view .rec{background:none;padding:0;margin-top:22px}
+.hl,.hl.y,.hl.g{background:none!important;border-radius:0;padding:12px 0;box-shadow:inset 0 -.5px 0 var(--border)}
+.hl-i{display:none}
+.sec{font-size:13px!important;letter-spacing:0;text-transform:none;font-weight:600!important}
+.sec button{color:var(--or-t);font-size:14px}
+a,.linkbtn{color:var(--or-t)}
+
+.head .month{flex:0 1 auto;display:flex;align-items:center}
+.head .month .month-label{order:1}.head .month [data-act=prev]{order:2}.head .month [data-act=next]{order:3}
+.head .h-av{margin-left:auto}
+.rcard .bal-v,.rcard .bal-v *{color:#fff!important;opacity:1!important}
+#banner>*{background:none!important;border:0!important;color:var(--muted)!important;padding:0 0 4px!important;font-size:13px;box-shadow:none!important}

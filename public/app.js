@@ -62,13 +62,13 @@
 
   /* ---------- Estado ---------- */
   const defaultStore = TsumiStorage.defaultStore;
-  const state = { tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, open: {}, q: '', showAll: false, cal: { off: 0, sel: null, sort: 'date', anim: null }, sim: { valor: '2000', juros: '0', desc: '0', pay: 'card12' } };
+  const state = { card: 'all', tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, open: {}, q: '', showAll: false, cal: { off: 0, sel: null, sort: 'date', anim: null }, sim: { valor: '2000', juros: '0', desc: '0', pay: 'card12' } };
   let DATA = null, STORE = defaultStore(), TX = [], FIX = null, storeMode = 'local', saveTimer = null, offlineAt = null;
 
   /* ---------- Telas (entrar / problema / app) ---------- */
   let welcomeSeen = false;
   /* Luz do dia: a cor do topo acompanha a hora */
-  const SUNPAL = [[5, '#F5B731', '#1F1B16'], [11, '#FF8A3D', '#1F1B16'], [17, '#E5482D', '#FFF8F0'], [20, '#3A3F9E', '#FFF8F0']];
+  const SUNPAL = [[5, '#D97757', '#FFFFFF'], [11, '#D97757', '#FFFFFF'], [17, '#D97757', '#FFFFFF'], [20, '#D97757', '#FFFFFF']];
   function applySun() {
     const h = new Date().getHours();
     let c = SUNPAL[SUNPAL.length - 1];
@@ -523,12 +523,22 @@
     const dim = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
     const daysLeft = isCur ? Math.max(1, dim - nowD.getDate() + 1) : 0;
     const perDay = daysLeft && left > 0 ? left / daysLeft : 0;
-    const rbtn = (attr, svg, label) => '<button type="button" class="bal-b" ' + attr + '>' + svg + label + '</button>';
+    const rbtn = (attr, svg, label) => '<button type="button" class="act" ' + attr + '><i>' + svg + '</i><span>' + label + '</span></button>';
     const ico = (d) => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
-    const bal = '<section class="bal"><p class="bal-l">' + (left >= 0 ? 'Pode gastar em ' : 'Passou do combinado em ') + esc(mName(ym)) + '</p><div class="big bal-v" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</div>' +
-      '<p class="bal-s">' + (B > 0 ? 'de ' + BRL(B) + ' combinado' + (perDay ? ' · ' + BRL(perDay).replace(/,\d\d$/, '') + ' por dia' : '') : 'Defina o quanto quer gastar no mês') + '</p>' +
-      '<div class="bal-bar" role="img" aria-label="' + pct + '% do combinado usado"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
-      '<div class="bal-bs">' + rbtn('data-act="goto-uncat"', ico('<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/>'), 'Classificar') + rbtn('data-tab="fixos"', ico('<path d="M17 4l3 3-3 3M4 11V9a2 2 0 0 1 2-2h14M7 20l-3-3 3-3M20 13v2a2 2 0 0 1-2 2H4"/>'), 'Fixos') + rbtn('data-tab="invest"', ico('<path d="M3 17l6-6 4 4 8-8"/>'), 'Guardado') + '</div></section>';
+    const outs = list.filter((t) => t.kind !== 'income');
+    const GR = [['all', 'Mês', null], ['cartao', 'Cartão', ['Cartão', 'Débito', 'Parcelado']], ['pix', 'Pix', ['Pix', 'Transferência']], ['boleto', 'Boleto', ['Boleto']]];
+    const gSum = (m) => outs.filter((t) => m.includes(t.method)).reduce((a, t) => a + Math.abs(t.amount), 0);
+    const avail = GR.filter((g) => !g[2] || gSum(g[2]) > 0);
+    if (!avail.some((g) => g[0] === state.card)) state.card = 'all';
+    const cur = avail.find((g) => g[0] === state.card);
+    const tot = outs.reduce((a, t) => a + Math.abs(t.amount), 0);
+    let cL, cV, cS, cP;
+    if (cur[2]) { const v = gSum(cur[2]); cL = 'Gasto ' + ({ cartao: 'no cartão', pix: 'no Pix', boleto: 'no boleto' }[cur[0]]) + ' em ' + mName(ym); cV = v; cP = tot ? Math.round((v / tot) * 100) : 0; cS = cP + '% de tudo que saiu no mês'; }
+    else { cL = left >= 0 ? 'Pode gastar em ' + mName(ym) : 'Passou do combinado em ' + mName(ym); cV = Math.abs(left); cP = Math.min(100, pct); cS = B > 0 ? 'de ' + BRL(B) + ' combinado' + (perDay ? ' · ' + BRL(perDay).replace(/,\d\d$/, '') + ' por dia' : '') : 'Defina o quanto quer gastar no mês'; }
+    const sel = '<div class="cardsel" role="tablist" aria-label="Escolher cartão">' + avail.map((g) => '<button type="button" role="tab" class="cs' + (g[0] === state.card ? ' on' : '') + '" aria-selected="' + (g[0] === state.card) + '" data-act="setcard" data-id="' + g[0] + '">' + g[1] + '</button>').join('') + '</div>';
+    const bal = sel + '<section class="bal rcard"><div class="rc-top"><span class="rc-logo">Lumière</span><span class="rc-chip" aria-hidden="true"></span></div><p class="bal-l">' + esc(cL) + '</p><div class="big bal-v" data-tick="' + cV.toFixed(2) + '">' + money(cV) + '</div>' +
+      '<p class="bal-s">' + esc(cS) + '</p><div class="bal-bar" role="img" aria-label="' + cP + '%"><i style="width:' + cP + '%"></i></div></section>' +
+      '<div class="acts">' + rbtn('data-act="goto-uncat"', ico('<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/>'), 'Classificar') + rbtn('data-tab="fixos"', ico('<path d="M17 4l3 3-3 3M4 11V9a2 2 0 0 1 2-2h14M7 20l-3-3 3-3M20 13v2a2 2 0 0 1-2 2H4"/>'), 'Fixos') + rbtn('data-tab="invest"', ico('<path d="M3 17l6-6 4 4 8-8"/>'), 'Guardado') + rbtn('data-act="gsearch"', ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/>'), 'Buscar') + '</div>';
     const pcs0 = priceChanges(TX, CUR);
     const lastIn = inc.slice().sort((x, y) => String(y.date).localeCompare(String(x.date)))[0];
     const att = [];
@@ -1114,7 +1124,7 @@
     $('#monthLabel').textContent = state.month.slice(0, 4) === TODAY.slice(0, 4) ? mLong(state.month).replace(/ de \d{4}$/, '') : mLong(state.month);
     const mt = state.tab === 'inicio' || state.tab === 'gastos';
     document.querySelector('.month').hidden = !mt;
-    $('#addBtn').hidden = !mt;
+    document.querySelector('.h-back').hidden = state.tab === 'inicio'; $('#gbar').hidden = false;
     $('#subtitle').textContent = DATA.meta.demo ? 'Dados de exemplo' : 'Itaú';
     const views = { inicio: viewInicio, gastos: viewGastos, simular: viewSimular, fixos: viewFixos, invest: viewInvest, config: viewConfig };
     const vw = $('#view'); vw.innerHTML = views[state.tab]();
@@ -1265,6 +1275,10 @@
     'cal-day': (el) => { const d = Number(el.dataset.day); state.cal.sel = state.cal.sel === d ? null : d; render(); },
     'cal-clear': () => { state.cal.sel = null; render(); },
     'cal-sort': () => { state.cal.sort = state.cal.sort === 'date' ? 'amount' : 'date'; render(); },
+    sheet: () => { $('#sheetBg').hidden = false; $('#sheet').hidden = false; requestAnimationFrame(() => document.body.classList.add('sh-open')); },
+    'sheet-x': () => closeSheet(),
+    setcard: (el) => { state.card = el.dataset.id; render(); },
+    gsearch: () => { state.tab = 'gastos'; render(); $('#scroll').scrollTop = 0; const q = $('#q'); if (q) q.focus(); },
     'goto-sim': () => { state.tab = 'simular'; render(); $('#scroll').scrollTop = 0; },
     'goto-config': () => { state.tab = 'config'; render(); $('#scroll').scrollTop = 0; },
     pay: (el) => { state.sim.pay = el.dataset.id; render(); },
@@ -1355,9 +1369,11 @@
     logout: async () => { snapClear(); try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* ignorado */ } location.reload(); }
   };
 
+  function closeSheet() { document.body.classList.remove('sh-open'); $('#sheetBg').hidden = true; $('#sheet').hidden = true; }
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act],[data-tab]');
     if (!el) return;
+    if (el.closest('#sheet')) closeSheet();
     if (el.dataset.tab) { state.tab = el.dataset.tab; render(); $('#scroll').scrollTop = 0; return; }
     const fn = actions[el.dataset.act];
     if (fn) fn(el, e);
@@ -1582,6 +1598,7 @@
   document.addEventListener('pointerup', slEnd);
   document.addEventListener('pointercancel', slEnd);
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet();
     const k = e.target.closest && e.target.closest('.slide-k');
     if (k && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const fn = actions[k.parentElement.dataset.slide]; if (fn) fn({ dataset: { id: k.parentElement.dataset.id } }); }
   });

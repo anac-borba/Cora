@@ -3,6 +3,8 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
+### Alterado
+- Projeto renomeado de Tsumi para **Lumière**. Backups feitos com o nome antigo continuam sendo aceitos
 
 ## [1.4.0] - 2026-12-22
 ### Adicionado

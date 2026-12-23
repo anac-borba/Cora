@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Contas puras (testadas) ficam em calc.js.
-  const { sum, addM, diffM, parseNum, installment, detectFixed, priceChanges, projectPurchase, mRate, fv, monthsTo, overAverage, goalPace } = TsumiCalc;
+  const { sum, addM, diffM, parseNum, installment, detectFixed, priceChanges, projectPurchase, mRate, fv, monthsTo, overAverage, goalPace } = LumiereCalc;
 
   /* ---------- Constantes e utilidades ---------- */
   // Categorias: cada uma tem um id fixo (não muda ao renomear), um nome e uma cor.
@@ -61,7 +61,7 @@
   const SUN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>';
 
   /* ---------- Estado ---------- */
-  const defaultStore = TsumiStorage.defaultStore;
+  const defaultStore = LumiereStorage.defaultStore;
   const state = { tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, open: {}, q: '', showAll: false, sim: { valor: '2000', juros: '0', desc: '0', pay: 'card12' } };
   let DATA = null, STORE = defaultStore(), TX = [], FIX = null, storeMode = 'local', saveTimer = null, offlineAt = null;
 
@@ -111,7 +111,7 @@
   /* ---------- Dados e armazenamento ---------- */
   // Opcional (desligado por padrão): guarda a última leitura neste aparelho para ver sem internet.
   // Apagado ao sair da conta ou ao desligar a opção.
-  const off = TsumiExport.offline(localStorage);
+  const off = LumiereExport.offline(localStorage);
   const offlineOn = () => off.isOn();
   const snapSave = () => off.save(DATA);
   const snapClear = () => off.clear();
@@ -135,9 +135,9 @@
   }
   const saveFailed = () => { if (Date.now() - lastErrToast > 8000) { lastErrToast = Date.now(); toast({ title: 'Não consegui salvar na nuvem', message: 'Suas mudanças podem não aparecer nos outros aparelhos.', tone: 'error', duration: 5000 }); } };
   async function loadStore() {
-    const r = await TsumiStorage.load(fetch, localStorage);
+    const r = await LumiereStorage.load(fetch, localStorage);
     STORE = r.store; storeMode = r.mode;
-    if (r.migrate) TsumiStorage.put(fetch, STORE).catch(saveFailed);
+    if (r.migrate) LumiereStorage.put(fetch, STORE).catch(saveFailed);
   }
   /* ---------- Avisos (toast): entra "juntando", sai "dissolvendo" ---------- */
   const TOAST_MAX = 3;
@@ -194,9 +194,9 @@
     buildTx();
     if (storeMode === 'server') {
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(() => { TsumiStorage.put(fetch, STORE).catch(saveFailed); }, 400);
+      saveTimer = setTimeout(() => { LumiereStorage.put(fetch, STORE).catch(saveFailed); }, 400);
     } else {
-      TsumiStorage.writeLocal(localStorage, STORE);
+      LumiereStorage.writeLocal(localStorage, STORE);
     }
     render();
   }
@@ -265,7 +265,7 @@
     return m;
   }
   function budgetValue() {
-    return TsumiCalc.budgetValue(STORE.budget, avgTotal());
+    return LumiereCalc.budgetValue(STORE.budget, avgTotal());
   }
   function investTotals() {
     const inv = DATA.investments || [];
@@ -356,8 +356,8 @@
     body = BODIES.critter;
     mood = mood || 'idle';
     const v = body.vb, w = Math.round(size * v[2] / v[3]);
-    if (body.custom) return '<svg class="bit' + (float ? ' float' : '') + '" width="' + w + '" height="' + size + '" viewBox="' + v.join(' ') + '" role="img" aria-label="Mascote do Tsumi"><path class="b" d="M26 44 C22 30 24 16 30 15 C37 14 46 24 48 34 Z"/><path class="b" d="M74 44 C78 30 76 16 70 15 C63 14 54 24 52 34 Z"/><ellipse class="b" cx="50" cy="64" rx="42" ry="33"/>' + critterEyes(mood) + '</svg>';
-    return '<svg class="bit' + (float ? ' float' : '') + '" width="' + w + '" height="' + size + '" viewBox="' + v.join(' ') + '" role="img" aria-label="Bit, o robô do Tsumi">' + body.u + '<rect class="b" x="5" y="46" width="9" height="20" rx="4.5"/><rect class="b" x="86" y="46" width="9" height="20" rx="4.5"/><rect class="b" x="14" y="22" width="72" height="62" rx="22"/><rect class="s" x="22" y="31" width="56" height="42" rx="15"/>' + (bitFace(face, mood) || bitFace(face, 'idle')) + '</svg>';
+    if (body.custom) return '<svg class="bit' + (float ? ' float' : '') + '" width="' + w + '" height="' + size + '" viewBox="' + v.join(' ') + '" role="img" aria-label="Mascote do Lumière"><path class="b" d="M26 44 C22 30 24 16 30 15 C37 14 46 24 48 34 Z"/><path class="b" d="M74 44 C78 30 76 16 70 15 C63 14 54 24 52 34 Z"/><ellipse class="b" cx="50" cy="64" rx="42" ry="33"/>' + critterEyes(mood) + '</svg>';
+    return '<svg class="bit' + (float ? ' float' : '') + '" width="' + w + '" height="' + size + '" viewBox="' + v.join(' ') + '" role="img" aria-label="Bit, o robô do Lumière">' + body.u + '<rect class="b" x="5" y="46" width="9" height="20" rx="4.5"/><rect class="b" x="86" y="46" width="9" height="20" rx="4.5"/><rect class="b" x="14" y="22" width="72" height="62" rx="22"/><rect class="s" x="22" y="31" width="56" height="42" rx="15"/>' + (bitFace(face, mood) || bitFace(face, 'idle')) + '</svg>';
   }
   function applyLook() {
     const L = lookNow();
@@ -368,7 +368,7 @@
     const bb = document.getElementById('brandBit');
     if (bb) bb.innerHTML = bit('idle', 44, false);
   }
-  const ill = window.TsumiIll;
+  const ill = window.LumiereIll;
   const CHV = '<svg class="cv" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>';
   /* ---------- Ilustrações: cada coisa ganha o olhar do Bit ---------- */
 
@@ -1211,17 +1211,17 @@
       try { if (await fetchData(true)) { buildTx(); render(); toast({ title: 'Dados atualizados', tone: 'success', duration: 2200 }); } } catch (e) { el.textContent = 'Atualizar'; el.disabled = false; toast({ title: 'Sem conexão', message: 'Tente de novo em instantes.', tone: 'error' }); }
     },
     backup: () => {
-      const blob = new Blob([TsumiExport.backupFrom(STORE)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tsumi-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      const blob = new Blob([LumiereExport.backupFrom(STORE)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lumiere-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     },
     'restore-backup': () => { $('#backupFile').click(); },
     'export-csv': () => {
-      const blob = new Blob([TsumiExport.csvFrom(TX, isFixedTx)], { type: 'text/csv;charset=utf-8' });
+      const blob = new Blob([LumiereExport.csvFrom(TX, isFixedTx)], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = 'tsumi-transacoes.csv';
+      a.href = URL.createObjectURL(blob); a.download = 'lumiere-transacoes.csv';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast({ title: 'Exportei ' + TX.length + ' transações', message: 'tsumi-transacoes.csv', tone: 'success', duration: 2400 });
+      toast({ title: 'Exportei ' + TX.length + ' transações', message: 'lumiere-transacoes.csv', tone: 'success', duration: 2400 });
     },
     'toggle-offline': () => { if (offlineOn()) off.turnOff(); else off.turnOn(DATA); render(); },
     logout: async () => { snapClear(); try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* ignorado */ } location.reload(); }
@@ -1240,7 +1240,7 @@
       e.target.value = '';
       if (!f) return;
       f.text().then((txt) => {
-        const st = TsumiExport.parseBackup(txt);
+        const st = LumiereExport.parseBackup(txt);
         if (!confirm('Restaurar este backup? Os lançamentos, categorias e metas de agora serão substituídos pelos do arquivo.')) return;
         const before = JSON.stringify(STORE);
         STORE = Object.assign(defaultStore(), st); saveStore();

@@ -4,7 +4,7 @@
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.TsumiExport = api;
+  else root.LumiereExport = api;
 })(typeof self !== 'undefined' ? self : this, () => {
   const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
 
@@ -33,7 +33,8 @@
   }
 
   // Backup dos dados do usuário (lançamentos, categorias, metas, ajustes) em JSON. Não leva dados do banco.
-  const BACKUP_APP = 'tsumi';
+  const BACKUP_APP = 'lumiere';
+  const BACKUP_ANTIGOS = ['tsumi']; // nome anterior do app: backups já baixados continuam valendo
   function backupFrom(store, now) {
     return JSON.stringify({ app: BACKUP_APP, version: 1, exportedAt: new Date(now == null ? Date.now() : now).toISOString(), store }, null, 2);
   }
@@ -41,7 +42,7 @@
   function parseBackup(text) {
     let o;
     try { o = JSON.parse(String(text)); } catch (e) { throw new Error('O arquivo não é um backup válido (JSON ilegível).'); }
-    if (!o || o.app !== BACKUP_APP) throw new Error('Este arquivo não é um backup do Tsumi.');
+    if (!o || (o.app !== BACKUP_APP && !BACKUP_ANTIGOS.includes(o.app))) throw new Error('Este arquivo não é um backup do Lumière.');
     if (o.version !== 1) throw new Error('Versão de backup não suportada.');
     if (!o.store || typeof o.store !== 'object' || Array.isArray(o.store)) throw new Error('O backup está sem dados.');
     return o.store;

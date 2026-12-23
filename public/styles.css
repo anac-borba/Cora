@@ -705,3 +705,11 @@ body{font-size:13.5px}
   .auth-form #faceBtn[hidden] ~ .auth-note{margin-top:auto}
   .auth-panel{padding-top:20px;padding-bottom:max(20px,env(safe-area-inset-bottom))}
 }
+
+/* Notebook e janela média: as ilustrações não cobrem o texto e os nomes quebram linha em vez de serem cortados */
+.fxr .fx-n{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+@media (min-width:1000px) and (max-width:1279px){
+  .mini .ill.corner.sm{display:none}
+  .fx .ill.corner,.cardt .ill.corner{width:44px;height:44px}
+  .fx > div:nth-of-type(1){padding-right:52px}
+}

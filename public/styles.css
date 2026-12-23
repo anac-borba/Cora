@@ -1066,3 +1066,8 @@ a,.linkbtn{color:var(--or-t)}
 .head .h-av{margin-left:auto}
 .rcard .bal-v,.rcard .bal-v *{color:#fff!important;opacity:1!important}
 #banner>*{background:none!important;border:0!important;color:var(--muted)!important;padding:0 0 4px!important;font-size:13px;box-shadow:none!important}
+.head .month{width:auto!important;max-width:none!important;flex:0 1 auto!important;justify-content:flex-start!important;min-width:0}
+.head .month .month-label{flex:none;min-width:0!important}
+.head{flex-wrap:nowrap!important}.head .h-back{position:absolute;left:0;top:-30px}
+.head{position:relative}
+.head:has(.h-back:not([hidden])){margin-top:34px}

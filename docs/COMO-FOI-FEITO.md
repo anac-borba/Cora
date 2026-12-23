@@ -1,4 +1,4 @@
-# Como o Tsumi foi feito
+# Como o Lumière foi feito
 
 Três problemas deram mais trabalho do que eu esperava. Conto aqui o que tentei, o que decidi e o que ainda não está resolvido.
 

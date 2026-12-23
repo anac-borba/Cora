@@ -1287,16 +1287,16 @@
     },
     backup: () => {
       const blob = new Blob([TsumiExport.backupFrom(STORE)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tsumi-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lumiere-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     },
     'restore-backup': () => { $('#backupFile').click(); },
     'export-csv': () => {
       const blob = new Blob([TsumiExport.csvFrom(TX, isFixedTx)], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = 'tsumi-transacoes.csv';
+      a.href = URL.createObjectURL(blob); a.download = 'lumiere-transacoes.csv';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast({ title: 'Exportei ' + TX.length + ' transações', message: 'tsumi-transacoes.csv', tone: 'success', duration: 2400 });
+      toast({ title: 'Exportei ' + TX.length + ' transações', message: 'lumiere-transacoes.csv', tone: 'success', duration: 2400 });
     },
     'toggle-offline': () => { if (offlineOn()) off.turnOff(); else off.turnOn(DATA); render(); },
     logout: async () => { snapClear(); try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* ignorado */ } location.reload(); }

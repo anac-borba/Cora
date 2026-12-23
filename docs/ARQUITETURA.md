@@ -1,6 +1,6 @@
 # Arquitetura
 
-O Tsumi é um site estático (PWA) mais algumas funções serverless. Não há servidor próprio nem framework: tudo roda na Vercel.
+O Lumière é um site estático (PWA) mais algumas funções serverless. Não há servidor próprio nem framework: tudo roda na Vercel.
 
 ```mermaid
 flowchart LR

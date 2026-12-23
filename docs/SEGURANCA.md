@@ -1,6 +1,6 @@
-# Segurança do Tsumi
+# Segurança do Lumière
 
-O Tsumi é usado por uma pessoa só, mas lê dados bancários reais. Este documento registra o que precisa ser protegido, contra o quê, e o que ainda não está coberto.
+O Lumière é usado por uma pessoa só, mas lê dados bancários reais. Este documento registra o que precisa ser protegido, contra o quê, e o que ainda não está coberto.
 
 ## O que está em jogo
 

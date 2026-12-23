@@ -1,6 +1,6 @@
 # Como contribuir
 
-Obrigada pelo interesse! O Tsumi é um projeto pessoal de portfólio, mas ideias e correções são bem-vindas.
+Obrigada pelo interesse! O Lumière é um projeto pessoal de portfólio, mas ideias e correções são bem-vindas.
 
 ## Rodando localmente
 

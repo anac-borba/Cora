@@ -419,7 +419,16 @@
     '<div class="item"><div style="min-width:0;display:flex;align-items:center;gap:11px">' + (icon || '') + '<div style="min-width:0"><div class="nm">' + esc(nm) + (marked ? ' <span class="fxb">marcado por você</span>' : '') + '</div><div class="ds">' + ds + '</div></div></div>' +
     '<div style="display:flex;align-items:center;gap:8px;flex:none"><span class="vl">' + vl + '</span>' + (extra || '') + '</div></div>';
 
-  function txRow(t) {
+  function dayLabel(d) {
+    const dt = new Date(String(d).slice(0, 10) + 'T12:00:00'); const t0 = new Date(TODAY + 'T12:00:00');
+    const diff = Math.round((t0 - dt) / 86400000);
+    return diff === 0 ? 'Hoje' : diff === 1 ? 'Ontem' : dShort(d);
+  }
+  function groupRows(list) {
+    let last = '';
+    return list.map((t) => { const k = String(t.date).slice(0, 10); const h = k !== last ? '<div class="dayh">' + esc(dayLabel(k)) + '</div>' : ''; last = k; return h + txRow(t, true); }).join('');
+  }
+  function txRow(t, compact) {
     const income = t.kind === 'income';
     const col = income ? '#16A34A' : catColor(catOf(t));
     const cat = income ? 'Entrada' : (t.category ? esc(catName(t.category)) : '<span class="amber">Sem categoria</span>');
@@ -428,7 +437,7 @@
     const inner =
       '<span class="tx-ico" style="background:' + col + '26"><i style="background:' + col + '"></i>' + (income ? '' : logoImg(t.desc)) + '</span>' +
       '<span class="tx-main"><span class="tx-desc" style="display:block">' + esc(t.desc) + '</span>' +
-      '<span class="tx-meta">' + (isFixedTx(t) ? '<span class="fxb" title="Gasto fixo">fixo</span>' : '') + '<span>' + cat + '</span><span aria-hidden="true">·</span><span>' + esc(t.method) + inst + '</span><span aria-hidden="true">·</span><span>' + dShort(t.date) + '</span></span>' + note + '</span>' +
+      '<span class="tx-meta">' + (isFixedTx(t) ? '<span class="fxb" title="Gasto fixo">fixo</span>' : '') + '<span>' + cat + '</span>' + (compact ? (inst ? '<span aria-hidden="true">·</span><span>' + inst.slice(3) + '</span>' : '') : '<span aria-hidden="true">·</span><span>' + esc(t.method) + inst + '</span><span aria-hidden="true">·</span><span>' + dShort(t.date) + '</span>') + '</span>' + note + '</span>' +
       '<span class="tx-amt" style="color:' + (income ? 'var(--good)' : 'var(--text)') + '">' + (income ? '+ ' : '− ') + BRL(t.amount) + '</span>';
     return '<button type="button" class="tx" data-act="tx" data-id="' + esc(t.id) + '" aria-label="Abrir ' + esc(t.desc) + '">' + inner + '</button>';
   }
@@ -505,22 +514,32 @@
     else if (pct >= 90) { mood = 'surprised'; say = 'Quase no limite: faltam só ' + BRL(left) + '. Vale ir devagar.'; }
     else if (pct <= 60) { mood = 'happy'; say = 'Está sobrando! Que tal mandar um pouco para o Cofrinho?'; }
     else { mood = 'idle'; say = 'Tudo no lugar. Ainda dá para gastar ' + BRL(left) + '.'; }
-    const recent = list.filter((t) => t.kind !== 'income').slice().sort((x, y) => String(y.date).localeCompare(String(x.date))).slice(0, 3);
+    const recent = list.filter((t) => t.kind !== 'income').slice().sort((x, y) => String(y.date).localeCompare(String(x.date))).slice(0, 5);
     const uncN = list.filter((t) => !t.category && t.kind !== 'income').length;
     const topCats = cats.slice(0, 3);
     const catTints = ['#E8F1FF', '#FFF3D6', '#FDE7E4'];
-    const top = '<section class="rv"><div class="rv-bar"><span class="rv-av" aria-hidden="true">A</span><button type="button" class="rv-search" data-tab="gastos">Buscar</button><button type="button" class="rv-ib" data-tab="invest" aria-label="Guardado"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 18l5-6 4 3 7-9\"/></svg></button></div>' +
-      '<p class="rv-l">Pode gastar · ' + esc(mName(ym)) + '</p><div class="big rv-b" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</div><button type="button" class="rv-pill" data-tab="config">Contas</button>' +
-      '<div class="rv-acts">' + '<button type="button" class="rv-a" data-act="add"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Registrar</button>' + '<button type="button" class="rv-a" data-act="goto-uncat"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg></span>Classificar</button>' + '<button type="button" class="rv-a" data-tab="fixos"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg></span>Fixos</button>' + '<button type="button" class="rv-a" data-tab="config"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></span>Mais</button>' + '</div></section>' +
-      '<section class="rv-card">' + (uncN ? '<button type="button" class="rv-unc" data-act="goto-uncat"><span class="rv-uic">!</span><b>' + uncN + (uncN > 1 ? ' compras sem categoria' : ' compra sem categoria') + '</b><span class="rv-chev">›</span></button>' : '') + (recent.length ? '<div class="rv-tx">' + recent.map(txRow).join('') + '</div>' : '') + '</section>' +
-      '';
-
-    // Frase em vez de dado cru + barras ordenadas (uma cor só; só a maior ganha destaque)
     const nowD = new Date(TODAY + 'T12:00:00');
     const isCur = ym === TODAY.slice(0, 7);
     const dim = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
     const daysLeft = isCur ? Math.max(1, dim - nowD.getDate() + 1) : 0;
     const perDay = daysLeft && left > 0 ? left / daysLeft : 0;
+    const rbtn = (attr, svg, label) => '<button type="button" class="bal-b" ' + attr + '>' + svg + label + '</button>';
+    const ico = (d) => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+    const bal = '<section class="bal"><p class="bal-l">' + (left >= 0 ? 'Pode gastar em ' : 'Passou do combinado em ') + esc(mName(ym)) + '</p><div class="big bal-v" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</div>' +
+      '<p class="bal-s">' + (B > 0 ? 'de ' + BRL(B) + ' combinado' + (perDay ? ' · ' + BRL(perDay).replace(/,\d\d$/, '') + ' por dia' : '') : 'Defina o quanto quer gastar no mês') + '</p>' +
+      '<div class="bal-bar" role="img" aria-label="' + pct + '% do combinado usado"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
+      '<div class="bal-bs">' + rbtn('data-act="goto-uncat"', ico('<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/>'), 'Classificar') + rbtn('data-tab="fixos"', ico('<path d="M17 4l3 3-3 3M4 11V9a2 2 0 0 1 2-2h14M7 20l-3-3 3-3M20 13v2a2 2 0 0 1-2 2H4"/>'), 'Fixos') + rbtn('data-tab="invest"', ico('<path d="M3 17l6-6 4 4 8-8"/>'), 'Guardado') + '</div></section>';
+    const pcs0 = priceChanges(TX, CUR);
+    const lastIn = inc.slice().sort((x, y) => String(y.date).localeCompare(String(x.date)))[0];
+    const att = [];
+    if (uncN) att.push('<button type="button" class="hl y" data-act="goto-uncat"><span class="hl-i">!</span><span><b>' + uncN + (uncN > 1 ? ' compras sem categoria' : ' compra sem categoria') + '</b><small>Classifique uma vez e o app lembra</small></span><span class="rv-chev">›</span></button>');
+    pcs0.slice(0, 2).forEach((p) => att.push('<div class="hl y"><span class="hl-i">' + (p.to > p.from ? '↑' : '↓') + '</span><span><b>' + esc(p.desc) + ' ' + (p.to > p.from ? 'subiu ' : 'baixou ') + Math.abs(p.pct) + '%</b><small>de ' + BRL(p.from) + ' para ' + BRL(p.to) + '</small></span></div>'));
+    if (lastIn) att.push('<button type="button" class="hl g" data-act="goin"><span class="hl-i">+</span><span><b>' + esc(lastIn.desc) + ' · ' + BRL(lastIn.amount) + '</b><small>entrou ' + esc(dayLabel(lastIn.date).toLowerCase()) + '</small></span><span class="rv-chev">›</span></button>');
+    const attC = att.length ? '<section class="card att"><h2 class="sec">Atenção</h2>' + att.join('') + '</section>' : '';
+    const recC = recent.length ? '<section class="card rec"><h2 class="sec">Últimas compras<button type="button" data-tab="gastos">Ver tudo ›</button></h2>' + groupRows(recent) + '</section>' : '';
+    const top = bal + attC + recC;
+
+    // Frase em vez de dado cru + barras ordenadas (uma cor só; só a maior ganha destaque)
     const headline = B <= 0 ? 'Defina quanto quer gastar no mês para acompanhar aqui.'
       : left >= 0 ? 'Você usou <b>' + pct + '%</b> do combinado.' + (perDay ? ' Dá para gastar <b>' + BRL(perDay) + '</b> por dia até o fim do mês.' : '')
       : 'Passou <b>' + BRL(-left) + '</b> do combinado em ' + esc(mName(ym)) + '.';
@@ -586,7 +605,7 @@
       ? '<div class="callout warn" style="display:flex;flex-direction:column;gap:4px"><b>' + (over.length > 1 ? 'Acima da sua média' : 'Acima da sua média') + '</b>' +
         over.map((o) => '<span>' + esc(catLabel(o.c)) + ': ' + BRL(o.v) + ' neste mês, ' + BRL(o.extra) + ' a mais que o normal (' + o.pct + '% da média).</span>').join('') + '</div>'
       : '';
-    return top + warn + overHtml + price + '<div class="dash">' + hero + fixosCard(ym) + minis + cardHtml + '<div class="stk">' + payHtml + gatos + '</div></div>';
+    return top + warn + overHtml + '<div class="dash">' + hero + fixosCard(ym) + minis + cardHtml + '<div class="stk">' + payHtml + gatos + '</div></div>';
   }
 
 
@@ -629,7 +648,7 @@
     const head = '<div class="sum-line"><span>' + l.length + (l.length === 1 ? ' transação' : ' transações') + '</span><b class="num">' + (isIn ? '+ ' : '− ') + BRL(sum(l)) + '</b></div>';
     if (!l.length) return head + '<p class="muted" style="padding:16px 0">Nada encontrado com esses filtros neste mês.</p>';
     const shown = state.showAll ? l : l.slice(0, 30);
-    return head + shown.map(txRow).join('') + (l.length > shown.length ? '<button type="button" class="btn block soft" style="margin-top:8px" data-act="more">Ver mais ' + (l.length - shown.length) + '</button>' : '');
+    return head + groupRows(shown) + (l.length > shown.length ? '<button type="button" class="btn block soft" style="margin-top:8px" data-act="more">Ver mais ' + (l.length - shown.length) + '</button>' : '');
   }
   const FUNNEL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>';
 
@@ -1092,7 +1111,7 @@
     const shown = state.tab === 'simular' ? 'config' : state.tab;
     document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === shown ? 'page' : 'false'));
     moveInd();
-    $('#monthLabel').textContent = mLong(state.month);
+    $('#monthLabel').textContent = state.month.slice(0, 4) === TODAY.slice(0, 4) ? mLong(state.month).replace(/ de \d{4}$/, '') : mLong(state.month);
     const mt = state.tab === 'inicio' || state.tab === 'gastos';
     document.querySelector('.month').hidden = !mt;
     $('#addBtn').hidden = !mt;

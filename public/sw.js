@@ -1,7 +1,7 @@
 'use strict';
 // Service worker do Lumière: guarda só os arquivos do app (HTML, CSS, JS, ícones) para abrir rápido
 // e abrir mesmo sem internet. Nunca guarda respostas de /api/, que têm dados financeiros.
-const CACHE = 'lumiere-shell-v19';
+const CACHE = 'lumiere-shell-v20';
 const SHELL = ['./', 'index.html', 'styles.css', 'calc.js', 'exportar.js', 'armazenamento.js', 'servicos.js', 'ilustracoes.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'playfair.ttf'];
 
 self.addEventListener('install', (e) => {

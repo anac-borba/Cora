@@ -1,13 +1,13 @@
 :root{
-  --bg:#F5F4EE;--card:#FFFFFF;--border:#E7E4DA;--text:#1F1E1D;--muted:#6B6A65;--track:#EDEAE0;--line:#EEEBE2;
-  --soft:#F0EEE6;--good:#2F7D4F;--amber:#B45309;--warnbg:#FFF4E5;--warntext:#9A3412;--bar2:#D9D5C8;--pink:#BE185D;
-  --accent:#B8542F;--accent-fill:#B8542F;--accent-soft:rgba(184,84,47,.12);--shadow:0 0 0 .5px rgba(31,30,29,.05);color-scheme:light;
+  --bg:#F5F5F6;--card:#FFFFFF;--border:#E5E5E8;--text:#1D1D20;--muted:#6B6B72;--track:#E8E8EB;--line:#ECECEF;
+  --soft:#EFEFF1;--good:#2F7D4F;--amber:#B45309;--warnbg:#FFF4E5;--warntext:#9A3412;--bar2:#D6D6DA;--pink:#BE185D;
+  --accent:#2B2B30;--accent-fill:#2B2B30;--accent-soft:rgba(43,43,48,.08);--shadow:0 0 0 .5px rgba(31,30,29,.05);color-scheme:light;
   --bit:#14110F;--bit-screen:#2A2622;--serif:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",system-ui,sans-serif;
 }
 :root[data-theme="dark"]{
-  --bg:#1B1A18;--card:#262522;--border:#363430;--text:#F1EFE8;--muted:#A9A69C;--track:#363430;--line:#2F2D2A;
-  --soft:#2F2D2A;--good:#5FC08A;--amber:#F2B04C;--warnbg:#3A2C16;--warntext:#F6C27A;--bar2:#4A4740;--pink:#F472B6;
-  --accent:#E58A64;--accent-fill:#B8542F;--accent-soft:rgba(229,138,100,.18);--shadow:none;color-scheme:dark;
+  --bg:#18181A;--card:#242427;--border:#35353A;--text:#F2F2F4;--muted:#A8A8B0;--track:#35353A;--line:#2D2D31;
+  --soft:#2D2D31;--good:#5FC08A;--amber:#F2B04C;--warnbg:#3A2C16;--warntext:#F6C27A;--bar2:#48484E;--pink:#F472B6;
+  --accent:#E6E6EA;--accent-fill:#3C3C42;--accent-soft:rgba(230,230,234,.14);--shadow:none;color-scheme:dark;
   --bit:#EDEAE0;--bit-screen:#1B1A18;
 }
 *{box-sizing:border-box}
@@ -749,3 +749,14 @@ body{font-size:13.5px}
 .ci img.lg,.tx-ico img.lg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:12%;background:#fff;border-radius:inherit;box-sizing:border-box}
 .tx-ico{position:relative;overflow:hidden}
 .fxr .ci{margin-right:2px}
+
+/* Lumière: entrada centralizada, sem painel escuro */
+.auth{display:flex;background:var(--bg)}
+.auth-brand{display:none}
+.auth-panel{flex:1;min-height:100dvh;padding:32px 24px}
+.auth-form{max-width:360px;align-items:stretch}
+.auth-logo{width:84px;height:84px;border-radius:22px;margin:0 auto 22px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.auth-form h1{text-align:center;font-size:34px}
+.auth-form .lead{text-align:center}
+.auth-form .btn.primary{border-radius:999px;height:52px}
+.auth-note{justify-content:center}

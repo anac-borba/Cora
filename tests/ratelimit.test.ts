@@ -13,7 +13,6 @@ test('sem Redis: 5 erros bloqueiam o IP e acertar a senha libera', async () => {
   assert.equal(await lockedFor(ip), 0);
 });
 
-// Redis de mentira: entende só os comandos que o limitador usa.
 function fakeRedis() {
   const data = new Map<string, number>(); const ttl = new Map<string, number>();
   const calls: string[][] = [];

@@ -1,5 +1,3 @@
-// Servidor local só para testar no seu computador: npm run dev
-// Sem variáveis definidas, roda em modo DEMO com a senha "demo-1234".
 import http from 'http';
 import fs from 'fs';
 import path from 'path';

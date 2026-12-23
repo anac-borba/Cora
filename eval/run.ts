@@ -1,7 +1,3 @@
-// Mede a categorização automática em lançamentos fictícios rotulados à mão.
-// Uso: npm run eval            (mostra o resultado e os erros do grupo de ajuste)
-//      npm run eval -- --rules /caminho/normalize.js   (compara com outra versão das regras)
-//      npm run eval -- --min 85  (falha se o grupo de teste ficar abaixo de 85%)
 import fs from 'fs';
 import path from 'path';
 import * as current from '../lib/normalize';
@@ -13,7 +9,6 @@ const arg = (name: string) => { const i = process.argv.indexOf(name); return i >
 const rulesPath = arg('--rules');
 const rules: Rules = rulesPath ? require(path.resolve(rulesPath)) : current;
 
-// CSV simples: campos com vírgula vêm entre aspas.
 const cells = (l: string) => Array.from(l.matchAll(/(?:^|,)(?:"([^"]*)"|([^,]*))/g), (m) => m[1] ?? m[2] ?? '');
 const rows: Row[] = fs.readFileSync(path.join(__dirname, 'transacoes.csv'), 'utf8').trim().split('\n').slice(1).map((l) => {
   const [id, est, desc, pluggy, certa, grupo, vez] = cells(l) as [string, string, string, string, string, string, string];
@@ -24,8 +19,6 @@ const predict = (r: Row) => rules.categorize(r.desc, r.pluggy || null) || '';
 const pct = (ok: number, n: number) => (100 * ok / n).toFixed(1).replace('.', ',') + '% (' + ok + '/' + n + ')';
 const hits = (list: Row[], f: (r: Row) => string) => list.filter((r) => f(r) === r.certa).length;
 
-// Simula o uso real: na 1ª compra ela corrige o que veio errado; a correção vale
-// para as próximas compras com a mesma chave de estabelecimento, como no app.
 const learned: Record<string, string> = {};
 rows.filter((r) => r.vez === 1).forEach((r) => { if (predict(r) !== r.certa) learned[rules.merchantKey(r.desc, r.id)] = r.certa; });
 const withLearning = (r: Row) => learned[rules.merchantKey(r.desc, r.id)] ?? predict(r);

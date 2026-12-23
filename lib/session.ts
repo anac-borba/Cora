@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import type { Req } from './types';
 
 export const COOKIE = 'mg_session';
-const MAX_AGE_SEC = 60 * 60 * 24 * 30; // 30 dias
+const MAX_AGE_SEC = 60 * 60 * 24 * 30;
 
 export function configOk(): { ok: boolean; missing: string[] } {
   const missing: string[] = [];

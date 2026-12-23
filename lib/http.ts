@@ -1,6 +1,5 @@
 import type { Req, Res } from './types';
 
-// Respostas JSON sempre sem cache e sem indexação.
 export function send(res: Res, status: number, body?: unknown, headers?: Record<string, string>): void {
   res.statusCode = status;
   res.setHeader('Cache-Control', 'no-store');
@@ -27,7 +26,6 @@ export async function readJson(req: Req, limit?: number): Promise<any> {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || 'null'); } catch (e) { return null; }
 }
 
-// Bloqueia pedidos de outros sites (proteção extra além do cookie SameSite=Strict).
 export function sameOrigin(req: Req): boolean {
   const origin = req.headers.origin;
   if (origin) {

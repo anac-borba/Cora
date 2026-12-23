@@ -1,6 +1,4 @@
 'use strict';
-// Exportação em CSV e cópia offline opcional, sem tela: recebem dados e devolvem texto ou gravam
-// num armazenamento recebido como argumento. Separados do app.js para serem testados (tests/exportar.test.ts).
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -8,7 +6,6 @@
 })(typeof self !== 'undefined' ? self : this, () => {
   const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
 
-  // CSV que abre direto no Excel em português: BOM, ponto e vírgula e vírgula decimal.
   function csvFrom(txs, isFixed) {
     const rows = [['Data', 'Descrição', 'Valor', 'Tipo', 'Categoria', 'Forma', 'Parcela', 'Fixo']].concat(
       txs.slice().sort((a, b) => b.date.localeCompare(a.date)).map((t) => [
@@ -18,7 +15,6 @@
     return '\ufeff' + rows.map((r) => r.map(q).join(';')).join('\r\n');
   }
 
-  // Cópia offline opcional: desligada por padrão; só guarda quando a pessoa liga a opção.
   const FLAG = 'mg-offline', SNAP = 'mg-snap';
   function offline(storage) {
     const safe = (f, d) => { try { return f(); } catch (e) { return d; } };
@@ -32,13 +28,11 @@
     };
   }
 
-  // Backup dos dados do usuário (lançamentos, categorias, metas, ajustes) em JSON. Não leva dados do banco.
   const BACKUP_APP = 'cora';
-  const BACKUP_ANTIGOS = ['tsumi', 'lumiere']; // nomes anteriores do app: backups já baixados continuam valendo
+  const BACKUP_ANTIGOS = ['tsumi', 'lumiere'];
   function backupFrom(store, now) {
     return JSON.stringify({ app: BACKUP_APP, version: 1, exportedAt: new Date(now == null ? Date.now() : now).toISOString(), store }, null, 2);
   }
-  // Lê um backup e devolve o objeto de dados, ou lança um erro com mensagem em português.
   function parseBackup(text) {
     let o;
     try { o = JSON.parse(String(text)); } catch (e) { throw new Error('O arquivo não é um backup válido (JSON ilegível).'); }

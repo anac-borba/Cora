@@ -42,6 +42,6 @@ test('recusa outro aparelho e assinatura adulterada', () => {
 
 test('CBOR: lê os tipos usados e falha rápido em dados truncados', () => {
   assert.deepEqual(cborRead(Buffer.from('8301206161', 'hex'), 0)[0], [1, -1, 'a']);
-  assert.throws(() => cborRead(Buffer.from('9affffffff', 'hex'), 0), /cbor_truncated/); // lista que diz ter 4 bilhões de itens
+  assert.throws(() => cborRead(Buffer.from('9affffffff', 'hex'), 0), /cbor_truncated/);
   assert.throws(() => cborRead(Buffer.from('5820aa', 'hex'), 0), /cbor_truncated/);
 });

@@ -16,7 +16,6 @@ export function setEnv(): void {
 type Handler = (req: Req, res: Res) => Promise<void>;
 export interface Reply { status: number; json: any; cookies: string[]; headers: Record<string, unknown> }
 
-// Chama uma função da API como a Vercel chamaria, sem abrir porta de rede.
 export async function call(h: Handler, method: string, opts: { body?: unknown; headers?: Record<string, string>; url?: string } = {}): Promise<Reply> {
   const req = Readable.from(opts.body === undefined ? [] : [Buffer.from(JSON.stringify(opts.body))]) as unknown as Req;
   Object.assign(req, { method, url: opts.url || '/', headers: { host: HOST, origin: ORIGIN, 'x-forwarded-for': '10.0.0.1', ...opts.headers } });

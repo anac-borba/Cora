@@ -76,8 +76,6 @@ test('Face ID: cadastro e login completos, com desafio de uso único', async () 
   assert.equal((await call(webauthn, 'POST', { body, headers: { cookie } })).status, 401, 'repetir a mesma resposta não pode funcionar');
 });
 
-// Regressão: o token do desafio é entregue antes da biometria e tinha o mesmo formato
-// da sessão. Quem estivesse com o aparelho podia usá-lo como login e pular o Face ID.
 test('Face ID: o token do desafio não serve como sessão', async () => {
   const { cookie } = await enrolled();
   const o = await call(webauthn, 'POST', { body: { step: 'auth-options' }, headers: { cookie } });

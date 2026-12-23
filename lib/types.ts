@@ -1,6 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 
-// A Vercel pode entregar o corpo já lido em req.body.
 export type Req = IncomingMessage & { body?: unknown };
 export type Res = ServerResponse;
 
@@ -23,9 +22,9 @@ export interface Installment { n: number; total: number }
 export interface Tx {
   id: string;
   account: 'card' | 'bank';
-  date: string; // AAAA-MM-DD
+  date: string;
   desc: string;
-  amount: number; // sempre positivo; o sentido está em dir
+  amount: number;
   dir: 'in' | 'out';
   method: string;
   category: Category | null;

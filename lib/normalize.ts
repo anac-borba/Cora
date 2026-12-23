@@ -1,16 +1,11 @@
-// Converte os dados da Pluggy para o formato simples usado pelo app.
 import type {
   Account, AccountKind, Category, Investment, PluggyAccount, PluggyInvestment, PluggyTx, Tx, TxKind
 } from './types';
 
 const strip = (s: unknown): string => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-// Palavras que não identificam o estabelecimento.
 const GENERIC = new Set(['pix', 'enviado', 'enviada', 'recebido', 'recebida', 'transferencia', 'transf', 'transferido', 'pagamento', 'pagto', 'pgto', 'pag', 'pago', 'paga', 'compra', 'compras', 'boleto', 'debito', 'deb', 'credito', 'cartao', 'ted', 'doc', 'de', 'da', 'do', 'dos', 'das', 'para', 'por', 'via', 'em', 'com', 'no', 'na', 'saque', 'aut', 'autorizado', 'parc', 'parcela', 'cobranca', 'conta', 'qr', 'code', 'dinamico', 'estatico']);
 
-// Chave do estabelecimento: usada para lembrar categorias e detectar gastos fixos.
-// Ignora palavras genéricas ("Pix enviado", "Boleto"), para que um Pix para o Uber
-// não seja confundido com outro Pix qualquer. Sem nome útil => chave única da transação.
 export function merchantKey(desc: string, id?: string): string {
   const t = strip(desc)
     .replace(/[0-9]+/g, ' ')
@@ -25,8 +20,6 @@ const INTERNAL = [
   /cofrinho|aplicacao|resgate|rdb|cdb\b|poupanca|investimento|aplic\./
 ];
 
-// A ordem importa: a primeira regra que casar vence. Palavras curtas usam \b para não
-// casar no meio de outras ("posto" em "imposto", "raia" em "praia", "show" em "showroom").
 const RULES: Array<[Category, RegExp]> = [
   ['Compras', /mercado ?livre/],
   ['Gatos', /\bpet\b|agropet|petz|cobasi|petlove|racao|areia sanit|veterin|\bvet\b|petshop|pet shop|banho e tosa/],
@@ -122,7 +115,6 @@ export function normalizeTx(t: PluggyTx, acc: Pick<Account, 'kind'>): Tx {
   let inst = Number(meta.totalInstallments) > 1
     ? { n: Number(meta.installmentNumber) || 1, total: Number(meta.totalInstallments) }
     : null;
-  // Se o banco não mandar os dados de parcela, tenta ler "03/12" no fim da descrição (só cartão).
   if (!inst && isCard) {
     const m = desc.match(/(?:^|\s)(\d{1,2})\s*\/\s*(\d{1,2})\s*$/);
     if (m && Number(m[2]) >= 2 && Number(m[2]) <= 48 && Number(m[1]) >= 1 && Number(m[1]) <= Number(m[2])) {

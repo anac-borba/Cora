@@ -1,6 +1,3 @@
-// Limite de tentativas erradas de login por IP: 5 erros bloqueiam por 15 minutos.
-// Com Redis o contador sobrevive à troca de instância da função; sem Redis (ou se ele falhar),
-// usa a memória da instância, que é uma proteção de melhor esforço.
 import { kv, cmd } from './kv';
 
 export const MAX_FAILS = 5;

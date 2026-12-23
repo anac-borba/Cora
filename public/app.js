@@ -1,10 +1,8 @@
 'use strict';
 (() => {
-  // Contas puras (testadas) ficam em calc.js.
   const { sum, addM, diffM, parseNum, installment, detectFixed, priceChanges, projectPurchase, mRate, fv, monthsTo, overAverage, goalPace } = CoraCalc;
 
   /* ---------- Constantes e utilidades ---------- */
-  // Categorias: cada uma tem um id fixo (não muda ao renomear), um nome e uma cor.
   const DEFAULT_CATS = [
     { id: 'Gatos', name: 'Gatos', color: '#EC4899' },
     { id: 'Alimentação', name: 'Alimentação', color: '#F59E0B' },
@@ -132,8 +130,6 @@
   }
 
   /* ---------- Dados e armazenamento ---------- */
-  // Opcional (desligado por padrão): guarda a última leitura neste aparelho para ver sem internet.
-  // Apagado ao sair da conta ou ao desligar a opção.
   const off = CoraExport.offline(localStorage);
   const offlineOn = () => off.isOn();
   const snapSave = () => off.save(DATA);
@@ -309,7 +305,6 @@
       });
     });
     list.forEach((t) => { if (t.kind === 'expense' && !t.manual && rules[t.key]) t.category = rules[t.key]; });
-    // Categoria apagada (ou desconhecida) vira "Sem categoria".
     list.forEach((t) => { if (t.kind !== 'internal' && t.category && !CATMAP[t.category]) t.category = null; });
     list.sort((a, b) => b.date.localeCompare(a.date));
     TX = list;
@@ -464,7 +459,6 @@
   const logosOn = () => { try { return localStorage.getItem('mg-logos') !== '0'; } catch (e) { return true; } };
   const calIcon = (x, size) => '<span class="ci" style="width:' + size + 'px;height:' + size + 'px;background:' + calColor(x.desc) + ';font-size:' + Math.round(size * 0.46) + 'px" aria-hidden="true">' +
     esc((x.desc.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').charAt(0) || '?').toUpperCase()) + logoImg(x.desc) + '</span>';
-  // Logo do serviço sobre um bloco de reserva (inicial ou cor da categoria). Se o logo não existir ou falhar, o bloco aparece.
   const svcLogo = (desc) => (logosOn() ? TsumiServices.iconUrl(TsumiServices.domainFor(desc)) : null);
   const logoImg = (desc) => { const u = svcLogo(desc); return u ? '<img class="lg" src="' + u + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : ''; };
 
@@ -668,7 +662,6 @@
     const cats = byCat(list);
     const inc = incomeIn(ym), incT = sum(inc), saldo = incT - total;
 
-    // Humor do Bit conforme o mês
     let mood = 'idle', say;
     if (total === 0 && !inc.length) { mood = 'sleepy'; say = 'Nenhum lançamento em ' + esc(mName(ym)) + ' ainda. Estou até cochilando.'; }
     else if (pct > 100) { mood = 'sad'; say = 'Passou ' + BRL(-left) + ' do combinado. Acontece. A gente ajusta.'; }
@@ -710,7 +703,6 @@
     const recC = recent.length ? '<section class="card rec"><h2 class="sec">Últimas compras<button type="button" data-tab="gastos">Ver tudo ›</button></h2>' + groupRows(recent) + '</section>' : '';
     const top = bal + attC + recC;
 
-    // Frase em vez de dado cru + barras ordenadas (uma cor só; só a maior ganha destaque)
     const headline = B <= 0 ? 'Defina quanto quer gastar no mês para acompanhar aqui.'
       : left >= 0 ? 'Você usou <b>' + pct + '%</b> do combinado.' + (perDay ? ' Dá para gastar <b>' + BRL(perDay) + '</b> por dia até o fim do mês.' : '')
       : 'Passou <b>' + BRL(-left) + '</b> do combinado em ' + esc(mName(ym)) + '.';
@@ -729,7 +721,6 @@
       ? '<div class="callout warn" style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between"><span>' + uncat + (uncat > 1 ? ' compras sem categoria' : ' compra sem categoria') + '. Classifique uma vez e o app lembra.</span><button type="button" class="btn" data-act="goto-uncat">Classificar</button></div>'
       : '';
 
-    // Cartão
     const card = (DATA.accounts || []).find((a) => a.kind === 'card');
     const hasCard = card || TX.some((t) => t.account === 'card');
     let cardHtml = '';
@@ -752,7 +743,6 @@
         '<div class="fats">' + cols.map((c, i) => '<div class="fat' + (i === 0 ? ' on' : '') + '"><span class="fat-m">' + esc(mShort(c.m)) + (i === 0 ? ' <em>atual</em>' : '') + '</span><i style="height:' + Math.max(6, Math.round((c.v / mx) * 56)) + 'px"></i><b class="num">' + BRL(c.v).replace(/,\d\d$/, '') + '</b></div>').join('') + '</div></section>';
     }
 
-    // Como paguei
     const grp = { 'Cartão': 0, 'Pix': 0, 'Boleto': 0, 'Dinheiro': 0, 'Outros': 0 };
     list.forEach((t) => { const k = t.method in grp ? t.method : 'Outros'; grp[k] += t.amount; });
     const gcol = { 'Cartão': 'var(--accent)', 'Pix': '#0D9488', 'Boleto': '#8B5CF6', 'Dinheiro': '#D97706', 'Outros': '#94A3B8' };
@@ -760,7 +750,6 @@
       '<section class="card tile pay"><div><h2>Como eu paguei</h2><p class="sub">Por forma de pagamento</p></div><div class="list" style="gap:12px">' +
       Object.entries(grp).filter(([, v]) => v > 0 || total === 0).map(([k, v]) => barRow(k, BRL(v), total ? (v / total) * 100 : 0, gcol[k], total ? Math.round((v / total) * 100) + '%' : '', 'data-act="gomethod" data-id="' + k + '"')).join('') + '</div>' + (list.length ? '<div class="hr"><div class="upper">Onde mais gastei</div><div class="tops">' + topMerchants(list).map((m) => '<div class="topr"><span>' + esc(m.d.slice(0, 26)) + '<small>' + m.n + (m.n > 1 ? ' compras' : ' compra') + '</small></span><b class="num">' + BRL(m.v) + '</b></div>').join('') + '</div></div>' : '') + '</section>';
 
-    // Gatos
     const gc = CATMAP.Gatos ? list.filter((t) => t.category === 'Gatos') : [];
     const gatos = CATMAP.Gatos
       ? '<button type="button" class="card tile gatos" data-act="gocat" data-cat="Gatos">' + ill('cat', 58, 'corner') + '<span class="ml">Gatos</span><b class="mv num">' + BRL(sum(gc)) + '</b><span class="ms">' + (gc.length ? gc.length + (gc.length > 1 ? ' compras' : ' compra') + ' · ' + Math.round(total ? (sum(gc) / total) * 100 : 0) + '% do mês' : 'nada neste mês') + '</span></button>'
@@ -778,7 +767,6 @@
       : '';
     return top + warn + overHtml + '<div class="dash">' + hero + fixosCard(ym) + minis + cardHtml + '<div class="stk">' + payHtml + gatos + '</div></div>';
   }
-
 
   /* ---------- Gastos ---------- */
   const QUICK_OUT = [['all', 'Todas'], ['Cartão', 'Cartão'], ['Pix', 'Pix'], ['Boleto', 'Boletos'], ['parc', 'Parcelas'], ['Dinheiro', 'Dinheiro'], ['Outros', 'Outros'], ['uncat', 'Sem categoria']];
@@ -967,7 +955,6 @@
 
     return '<div class="page-h"><h2>Fixos</h2><p>Contas que se repetem todo mês e parcelas em andamento</p></div>' + fixedCalendar(fx) + head + '<div class="row-wrap top"><div class="stack" style="flex:2 1 420px">' + ['inst', 'sub', 'bill', 'other'].map(section).join('') + '</div><div class="stack" style="flex:1 1 300px">' + side + '</div></div>';
   }
-
 
   /* ---------- Calendário de fixos (tela Fixos) ---------- */
   function calItems(fx, off) {
@@ -1181,7 +1168,6 @@
         : '<div class="callout">Defina um aporte mensal ou informe o saldo do Cofrinho para ver a previsão.</div>') +
       '</section>';
 
-    // Reserva de emergência
     const base = avgTotal() || sum(expenseIn(CUR));
     const target = base * 6;
     const cover = base > 0 ? B0 / base : null;
@@ -1194,7 +1180,6 @@
           '<p class="note" style="margin-top:8px">Hoje cobre ' + (cover >= 10 ? Math.round(cover) : cover.toFixed(1).replace('.', ',')) + ' meses de gastos (média de ' + BRL(base) + '/mês). ' + (rp >= 100 ? 'Meta atingida.' : 'Com o aporte e o rendimento atuais, você chega lá em ' + monthsLabel(toGo) + '.') + '</p></div>'
         : '<p class="muted">Preciso de alguns meses de gastos para calcular.</p>') + '</section>';
 
-    // Indicações
     const tips = [];
     const tip = (tone, title, text) => tips.push('<div class="tip ' + tone + '"><div class="tip-t">' + esc(title) + '</div><div class="tip-x">' + esc(text) + '</div></div>');
     if (cover != null) {
@@ -1225,7 +1210,6 @@
       '<section class="card"><div><h2>Indicações</h2><p class="sub">Calculadas com os seus números</p></div><div class="tips">' + tips.join('') + '</div>' +
       '<p class="note">Estimativas simples, com o rendimento que você definiu. O rendimento real varia, e há imposto de renda sobre investimentos. Isto não é recomendação de investimento.</p></section>';
 
-    // Metas
     const goals = STORE.goals || [];
     const goalRows = goals.length
       ? goals.map((g) => {
@@ -1799,7 +1783,6 @@
     } catch (err) { msg.textContent = 'Sem conexão. Tente de novo.'; msg.hidden = false; }
     btn.disabled = false;
   });
-
 
   /* ---------- Gestos: deslizar p/ apagar, puxar p/ atualizar, deslizar p/ confirmar ---------- */
   let sw = null;

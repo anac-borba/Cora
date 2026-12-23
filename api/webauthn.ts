@@ -7,9 +7,9 @@ import { parseRegistration, verifyAssertion, type StoredKey } from '../lib/webau
 import type { Req, Res } from '../lib/types';
 
 const PK_COOKIE = 'mg_pk';
-const PK_MAX_AGE = 60 * 60 * 24 * 365; // 1 ano
+const PK_MAX_AGE = 60 * 60 * 24 * 365;
 const CH_TTL_MS = 5 * 60 * 1000;
-const used = new Map<string, number>();   // desafios já usados (plano B, na memória da instância)
+const used = new Map<string, number>();
 
 const secret = () => process.env.SESSION_SECRET!;
 const isLocal = (req: Req) => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '');
@@ -17,8 +17,6 @@ const hostOf = (req: Req) => String(req.headers['x-forwarded-host'] || req.heade
 const rpIdOf = (req: Req) => hostOf(req).replace(/:\d+$/, '');
 const originOf = (req: Req) => (isLocal(req) ? 'http://' : 'https://') + hostOf(req);
 
-// Cada tipo de token assina com um prefixo próprio. Sem isso, o token do desafio
-// (entregue antes da biometria) tinha o mesmo formato da sessão e servia como login.
 type Purpose = '' | 'challenge:';
 
 function packSigned(obj: unknown, purpose: Purpose): string {
@@ -36,8 +34,6 @@ function newChallenge(kind: 'reg' | 'auth') {
   const c = crypto.randomBytes(32).toString('base64url');
   return { challenge: c, token: packSigned({ k: kind, c, exp: Date.now() + CH_TTL_MS }, 'challenge:') };
 }
-// Cada desafio vale uma vez só. Com Redis, SET NX garante isso entre instâncias da função;
-// sem Redis (ou se ele falhar), vale só dentro da instância, como antes.
 async function takeChallenge(token: unknown, kind: 'reg' | 'auth'): Promise<string | null> {
   const o = unpackSigned(token, 'challenge:');
   if (!o || o.k !== kind || !(o.exp > Date.now())) return null;
@@ -67,7 +63,6 @@ export default async function handler(req: Req, res: Res): Promise<void> {
   const cfg = configOk();
   if (!cfg.ok) return send(res, 500, { error: 'config' });
 
-  // Este aparelho já tem Face ID ativado?
   if (req.method === 'GET') return send(res, 200, { enabled: !!storedKey(req) });
   if (req.method !== 'POST') return send(res, 405, { error: 'method' });
   if (!sameOrigin(req)) return send(res, 403, { error: 'origin' });

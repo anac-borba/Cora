@@ -1,5 +1,3 @@
-// Teste ponta a ponta: sobe o servidor local em modo demo e usa um navegador de verdade (Playwright).
-// Roda no CI (job "e2e"). Local: npm i --no-save playwright && npx playwright install chromium && npm run e2e
 import { spawn } from 'child_process';
 
 const PORT = 3791;
@@ -21,7 +19,7 @@ async function main(): Promise<void> {
   const srv = spawn(process.execPath, ['--import', 'tsx', 'scripts/dev-server.ts'], { env: { ...process.env, PORT: String(PORT), DEMO: '1', APP_PASSWORD: 'demo-1234' }, stdio: 'ignore' });
   try {
     await waitUp();
-    const mod = 'playwright'; // nome em variável: o typecheck não exige o pacote instalado
+    const mod = 'playwright';
     const { chromium } = await import(mod);
     const browser = await chromium.launch();
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })).newPage();

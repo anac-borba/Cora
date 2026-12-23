@@ -1,4 +1,3 @@
-// Dados fictícios (DEMO=1) para ver o app funcionando sem o banco.
 import { merchantKey, categorize } from './normalize';
 import type { AppData, Category, Installment, Tx, TxKind } from './types';
 
@@ -62,43 +61,34 @@ export function demoData(): AppData {
     const card = (d: number, desc: string, v: number, extra: AddOpts = {}) => { if (past(d)) add(iso(y, m, day(d)), desc, v, { account: 'card', status: st, ...extra }); };
     const bank = (d: number, desc: string, v: number, extra: AddOpts = {}) => { if (past(d)) add(iso(y, m, day(d)), desc, v, extra); };
 
-    // Gatos
     card(10, 'Ração premium gatos', 389.9);
     card(14, 'Areia sanitária Petz', 94.4);
     if (m % 2 === 0) bank(6, 'Clínica veterinária', 210, { method: 'Pix' });
     card(18, 'Brinquedos Cobasi', 20 + Math.round(r() * 30));
 
-    // Alimentação
     for (let k = 0; k < 4; k++) card(3 + k * 7, 'Mercado Bairro', 80 + r() * 90);
     for (let k = 0; k < 3; k++) card(5 + k * 9, 'iFood', 35 + r() * 30);
     for (let k = 0; k < 4; k++) bank(2 + k * 7, 'Padaria Pão Quente', 12 + r() * 15, { method: 'Pix' });
 
-    // Transporte
     for (let k = 0; k < 4; k++) card(4 + k * 6, 'Uber', 14 + r() * 22);
 
-    // Lazer
     card(5, 'Cinema Cinemark', 46);
     if (r() > 0.5) card(20, 'Steam jogos', 59.9);
 
-    // Faculdade
     if (r() > 0.4) card(12, 'Livraria Cultura', 60 + r() * 50);
 
-    // Assinaturas
-    card(8, 'Netflix', back === 0 ? 44.9 : 39.9); // reajuste no mês atual, para a demo mostrar o aviso
+    card(8, 'Netflix', back === 0 ? 44.9 : 39.9);
     card(12, 'Spotify', 21.9);
     card(3, 'iCloud', 14.9);
     card(20, 'Duolingo', 13);
 
-    // Plano de celular
     bank(15, 'Claro plano celular', 54.9, { method: 'Boleto' });
 
-    // Parcelas: notebook (12x, hoje na 9ª) e curso (6x, hoje na 5ª)
     const noteN = 9 - back;
     if (noteN >= 1) card(9, 'Notebook parcelado', 348.9, { inst: { n: noteN, total: 12 }, purchaseDate: '2026-03-09', category: 'Compras' });
     const cursoN = 5 - back;
     if (cursoN >= 1) card(16, 'Curso online', 264, { inst: { n: cursoN, total: 6 }, purchaseDate: '2026-07-16' });
 
-    // Entradas e movimentos internos
     bank(5, 'Pix recebido mesada', 300, { dir: 'in' });
     bank(8, 'Pix recebido Cliente Marcia', 180, { dir: 'in' });
     bank(10, 'Pix enviado Uber do Brasil', 23.4, { method: 'Pix' });
@@ -106,11 +96,9 @@ export function demoData(): AppData {
     bank(5, 'Pagamento de fatura cartão', 1500, { internal: true, method: 'Débito' });
     bank(1, 'Aplicação Cofrinho', 300, { internal: true, method: 'Débito' });
 
-    // Uma compra sem categoria no mês atual
     if (cur) card(3, 'LOJA 4471 SP', 57.3, { category: null });
   }
 
-  // Parcelas futuras já lançadas na fatura
   const futures: Array<[string, number, number, number, number]> = [
     ['Notebook parcelado', 348.9, 10, 12, 1], ['Notebook parcelado', 348.9, 11, 12, 2], ['Notebook parcelado', 348.9, 12, 12, 3],
     ['Curso online', 264, 6, 6, 1]

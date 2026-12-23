@@ -1,4 +1,3 @@
-// Cliente mínimo do Upstash Redis (API REST). Sem as variáveis, kv() devolve null.
 export interface Kv { url: string; token: string }
 
 export function kv(): Kv | null {

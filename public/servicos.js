@@ -1,12 +1,9 @@
 'use strict';
-// Liga a descrição de um gasto fixo ao site do serviço (ex.: "NETFLIX.COM" -> netflix.com) e monta o endereço
-// do ícone oficial. Só o domínio sai do aparelho, nunca valores nem datas. Separado do app.js para ser testado.
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.TsumiServices = api;
 })(typeof self !== 'undefined' ? self : this, () => {
-  // [padrão na descrição do banco, domínio, nome para mostrar]
   const TABLE = [
     [/netflix/i, 'netflix.com', 'Netflix'], [/spotify/i, 'spotify.com', 'Spotify'], [/disney/i, 'disneyplus.com', 'Disney+'],
     [/\bhbo\b|\bmax\b/i, 'max.com', 'Max'], [/prime ?video|amazon ?prime|amzn/i, 'primevideo.com', 'Prime Video'],
@@ -37,7 +34,6 @@
     return null;
   }
   function domainFor(desc) { const r = lookup(desc); return r ? r[1] : null; }
-  // Nome para mostrar: o do serviço, se reconhecido; senão a descrição sem prefixo de maquininha ("EBN*", "DM *") e com maiúsculas só no começo.
   function nameFor(desc) {
     const r = lookup(desc);
     if (r) return r[2];
@@ -46,7 +42,6 @@
     return d || String(desc || '');
   }
 
-  // Serviço de ícones do Google (favicon em 128 px). O app precisa liberar este endereço no CSP de imagens.
   const ICON_HOST = 'https://t3.gstatic.com/faviconV2';
   function iconUrl(domain) {
     if (!domain || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) return null;

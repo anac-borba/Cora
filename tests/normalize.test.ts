@@ -8,8 +8,8 @@ const tx = (o: Partial<PluggyTx>): PluggyTx => ({ id: 't1', description: 'LOJA X
 
 test('sentido: usa o tipo do banco e, sem ele, o sinal do valor', () => {
   assert.equal(normalizeTx(tx({ type: 'CREDIT', amount: -5 }), bank).dir, 'in');
-  assert.equal(normalizeTx(tx({ amount: -5 }), bank).dir, 'out'); // conta: negativo sai
-  assert.equal(normalizeTx(tx({ amount: 5 }), card).dir, 'out'); // cartão: positivo é compra
+  assert.equal(normalizeTx(tx({ amount: -5 }), bank).dir, 'out');
+  assert.equal(normalizeTx(tx({ amount: 5 }), card).dir, 'out');
   assert.equal(normalizeTx(tx({ amount: -5 }), card).amount, 5);
 });
 
@@ -49,11 +49,11 @@ test('chave do estabelecimento ignora números e palavras genéricas', () => {
 });
 
 test('categorias: palavras curtas não casam no meio de outras', () => {
-  assert.equal(categorize('IMPOSTO IPTU'), 'Contas e planos'); // não é "posto"
+  assert.equal(categorize('IMPOSTO IPTU'), 'Contas e planos');
   assert.equal(categorize('AUTO POSTO BUENO'), 'Transporte');
-  assert.equal(categorize('MERCADO LIVRE'), 'Compras'); // não é supermercado
+  assert.equal(categorize('MERCADO LIVRE'), 'Compras');
   assert.equal(categorize('MINIMERCADO SOL'), 'Alimentação');
-  assert.equal(categorize('LOJA PRAIA'), null); // não é Droga Raia
+  assert.equal(categorize('LOJA PRAIA'), null);
 });
 
 test('categorias: a do banco só entra quando nenhuma regra casa', () => {

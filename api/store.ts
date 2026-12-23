@@ -1,6 +1,3 @@
-// Guarda lançamentos em dinheiro, categorias, metas e orçamento.
-// Com Upstash Redis (grátis, pelo Marketplace da Vercel) sincroniza entre celular e Mac.
-// Sem ele, responde { mode: 'local' } e o app guarda tudo só no navegador do aparelho.
 import { send, readJson, sameOrigin } from '../lib/http';
 import { isAuthed } from '../lib/session';
 import { kv, cmd } from '../lib/kv';

@@ -1,11 +1,8 @@
-// Face ID / Touch ID via WebAuthn (passkey), sem dependências.
-// O app guarda só a chave PÚBLICA do aparelho, num cookie assinado pelo servidor.
 import crypto from 'crypto';
 
 export interface StoredKey { id: string; jwk: { kty: 'EC'; crv: 'P-256'; x: string; y: string } }
 export interface Assertion { id: string; clientDataJSON: string; authenticatorData: string; signature: string }
 
-// Leitor mínimo de CBOR (o suficiente para o attestationObject e a chave COSE).
 export function cborRead(buf: Buffer, off: number): [any, number] {
   if (off >= buf.length) throw new Error('cbor_truncated');
   const ib = buf.readUInt8(off);
@@ -50,7 +47,6 @@ function parseAuthData(ad: Buffer) {
   return { rpIdHash: ad.subarray(0, 32), flags: ad.readUInt8(32), counter: ad.readUInt32BE(33), rest: ad.subarray(37) };
 }
 
-// Confere o que o navegador assinou: tipo, desafio, site de origem.
 function checkClientData(clientDataB64: string, type: string, challenge: string, origin: string): Buffer {
   const raw = Buffer.from(clientDataB64, 'base64url');
   const cd = JSON.parse(raw.toString('utf8'));
@@ -60,7 +56,6 @@ function checkClientData(clientDataB64: string, type: string, challenge: string,
   return raw;
 }
 
-// Cadastro: extrai o id e a chave pública (ES256) do attestationObject.
 export function parseRegistration(attB64: string, clientDataB64: string, challenge: string, origin: string, rpId: string): StoredKey {
   checkClientData(clientDataB64, 'webauthn.create', challenge, origin);
   const [att] = cborRead(Buffer.from(attB64, 'base64url'), 0);
@@ -77,13 +72,12 @@ export function parseRegistration(attB64: string, clientDataB64: string, challen
   return { id: credId.toString('base64url'), jwk: { kty: 'EC', crv: 'P-256', x: x.toString('base64url'), y: y.toString('base64url') } };
 }
 
-// Login: confere a assinatura feita pelo Face ID com a chave pública guardada.
 export function verifyAssertion(a: Assertion, stored: StoredKey, challenge: string, origin: string, rpId: string): true {
   const cdRaw = checkClientData(a.clientDataJSON, 'webauthn.get', challenge, origin);
   const authData = Buffer.from(a.authenticatorData, 'base64url');
   const ad = parseAuthData(authData);
   if (!ad.rpIdHash.equals(sha256(Buffer.from(rpId)))) throw new Error('rpid');
-  if (!(ad.flags & 0x01) || !(ad.flags & 0x04)) throw new Error('flags'); // presença + verificação biométrica
+  if (!(ad.flags & 0x01) || !(ad.flags & 0x04)) throw new Error('flags');
   if (a.id !== stored.id) throw new Error('credential');
   const key = crypto.createPublicKey({ key: stored.jwk, format: 'jwk' });
   const ok = crypto.verify('sha256', Buffer.concat([authData, sha256(cdRaw)]), key, Buffer.from(a.signature, 'base64url'));

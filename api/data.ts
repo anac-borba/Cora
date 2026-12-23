@@ -56,7 +56,6 @@ async function loadAll(c: pluggy.Creds): Promise<AppData> {
   };
 }
 
-// Atualização sob demanda: pede ao banco (via Pluggy) dados novos e acompanha até terminar.
 async function syncItems(req: Req, res: Res, c: pluggy.Creds): Promise<void> {
   if (req.method === 'POST') {
     if (!sameOrigin(req)) return send(res, 403, { error: 'origin' });
@@ -97,7 +96,6 @@ export default async function handler(req: Req, res: Res): Promise<void> {
     cache = { at: Date.now(), data };
     send(res, 200, data);
   } catch (e) {
-    // Não devolve detalhes (nem do erro nem das chaves), só o código HTTP da Pluggy.
     const p = e instanceof pluggy.PluggyError ? e : null;
     send(res, 502, { error: 'pluggy', status: p ? p.status : null, step: p ? p.step : null });
   }

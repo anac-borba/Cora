@@ -1,6 +1,4 @@
 'use strict';
-// Contas do app, sem tela e sem estado: recebem dados e devolvem números.
-// Ficam separadas para poderem ser testadas (tests/calc.test.ts).
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -9,11 +7,9 @@
   const pad = (n) => String(n).padStart(2, '0');
   const sum = (a) => a.reduce((s, t) => s + t.amount, 0);
 
-  // Meses no formato "AAAA-MM".
   const addM = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
   const diffM = (a, b) => { const [ya, ma] = a.split('-').map(Number); const [yb, mb] = b.split('-').map(Number); return (yb - ya) * 12 + (mb - ma); };
 
-  // Lê valores digitados: "R$ 1.234,56", "1234,56", "12.50".
   function parseNum(s) {
     s = String(s == null ? '' : s).trim().replace(/[R$\s]/g, '');
     if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '');
@@ -22,14 +18,11 @@
     return isFinite(v) && v >= 0 ? v : 0;
   }
 
-  // Orçamento: o definido por ela ou a média recente + 10%, arredondada para cima em R$ 100.
   function budgetValue(manual, avg) {
     if (manual > 0) return manual;
     return avg > 0 ? Math.max(500, Math.ceil((avg * 1.1) / 100) * 100) : 3000;
   }
 
-  // Reajustes: assinatura ou conta que vinha com o mesmo valor e mudou no último mês.
-  // Só olha quem tem pelo menos 3 meses de histórico estável (variação de até 2% antes da mudança).
   function priceChanges(txs, cur) {
     const from = addM(cur, -6);
     const groups = {};
@@ -54,10 +47,8 @@
     return out.sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from));
   }
 
-  // Parcela pela tabela Price (juros ao mês, em fração). Sem juros, divide igual.
   const installment = (P, rate, n) => (rate > 0 ? (P * rate) / (1 - Math.pow(1 + rate, -n)) : P / n);
 
-  // Gastos fixos: parcelas em andamento + o que se repete todo mês com valor parecido.
   function detectFixed(txs, cur, opts) {
     const hidden = (opts && opts.hidden) || {};
     const marked = (opts && opts.marked) || {};
@@ -109,11 +100,9 @@
       if (!latest) return;
       items.push({ type: typeOf(latest.category), key: k, desc: latest.desc, amount: latest.amount, day: Number(latest.date.slice(8, 10)), method: latest.method, marked: true });
     });
-    // at(i): total de gastos fixos daqui a i meses (parcelas saem quando acabam).
     return { items, at: (i) => items.reduce((s, x) => (x.type === 'inst' && i > x.endOffset ? s : s + x.amount), 0) };
   }
 
-  // Encaixa uma compra nos próximos 13 meses e acha o mês mais apertado.
   function projectPurchase(sc, variable, fixed, budget) {
     const totals = Array.from({ length: 13 }, (_, i) => variable + fixed.at(i) + (i >= sc.start && i < sc.start + sc.n ? sc.parcela : 0));
     let worst = 0;
@@ -121,7 +110,6 @@
     return { totals, worst, gap: budget - totals[worst] };
   }
 
-  // Juros compostos: taxa anual (%) para mensal, saldo futuro e meses até a meta.
   const mRate = (aa) => Math.pow(1 + aa / 100, 1 / 12) - 1;
   function fv(b, p, aa, n) {
     const i = mRate(aa);
@@ -135,8 +123,6 @@
     return null;
   }
 
-  // Categorias que já passaram da média dos últimos meses. Ignora diferenças pequenas (piso em R$) e médias zeradas.
-  // cats: [[categoria, valor]], avg: { categoria: média }. Devolve as piores primeiro.
   function overAverage(cats, avg, minExtra) {
     const min = minExtra == null ? 30 : minExtra;
     return cats
@@ -146,8 +132,6 @@
       .sort((x, y) => y.extra - x.extra);
   }
 
-  // Meta com prazo ("AAAA-MM"): quanto guardar por mês para chegar lá e se o ritmo atual dá conta.
-  // Não conta rendimento, então é uma conta conservadora.
   function goalPace(g, cur) {
     if (!g || !g.until || !/^\d{4}-\d{2}$/.test(g.until)) return null;
     const missing = Math.max(0, g.target - g.saved);

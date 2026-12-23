@@ -1303,3 +1303,5 @@ html,body{overscroll-behavior:none}
   .hacts{margin-top:clamp(12px,3dvh,24px);gap:16px}
   .hact i{width:48px;height:48px}
 }
+#sheetB .ccard{margin:0 0 12px}
+#sheetB .lim{margin:0 0 14px}

@@ -1364,7 +1364,7 @@
     const mt = state.tab === 'gastos';
     document.querySelector('.month').hidden = !mt;
     const dockT = state.tab === 'inicio' || state.tab === 'penny' || state.tab === 'gastos';
-    document.querySelector('.h-back').hidden = dockT; $('#dock').hidden = false; $('#sky').hidden = state.tab !== 'inicio';
+    document.querySelector('.h-back').hidden = dockT; { const gs = document.querySelector('#dock [data-act="gsearch"]'); if (gs) gs.hidden = state.tab === 'gastos'; } $('#dock').hidden = false; $('#sky').hidden = state.tab !== 'inicio';
     document.body.classList.toggle('on-home', state.tab === 'inicio'); document.body.classList.toggle('on-penny', state.tab === 'penny');
     document.querySelectorAll('#dock [data-tab]').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === shown ? 'page' : 'false'));
     $('#pnIn').hidden = state.tab !== 'penny';
@@ -1512,7 +1512,7 @@
     },
     'fl-clear': () => { state.fl = { methods: [], cats: [], days: [] }; state.showAll = false; render(); if (dlg().open) openFilter(true); },
     gocat: (el) => { goList(() => { state.dir = 'out'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [el.dataset.cat], days: [] }; }); },
-    gomethod: (el) => { goList(() => { state.dir = 'out'; state.filter = el.dataset.id; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
+    gomethod: (el) => { closeSheet(); goList(() => { state.dir = 'out'; state.filter = el.dataset.id; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
     goin: () => { goList(() => { state.dir = 'in'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
     'goto-uncat': () => { goList(() => { state.dir = 'out'; state.filter = 'uncat'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
     'toggle-logos': () => { try { localStorage.setItem('mg-logos', logosOn() ? '0' : '1'); } catch (e) { /* ignorado */ } render(); },
@@ -1536,10 +1536,26 @@
       openB('<h3 class="sh-t">Avisos</h3>' + (rows.join('') || '<p class="muted" style="padding:8px 4px 16px">Tudo em dia.</p>'));
     },
     'cards-sheet': () => {
-      const outs = expenseIn(state.month), tot = sum(outs) || 1;
-      const G = [['Cartão', ['Cartão', 'Débito', 'Parcelado']], ['Pix', ['Pix', 'Transferência']], ['Boleto', ['Boleto']], ['Dinheiro', ['Dinheiro']]];
-      const rows = G.map(([n, ms]) => { const v = outs.filter((t) => ms.includes(t.method)).reduce((a, t) => a + t.amount, 0); return v > 0 ? '<button type="button" class="bl2" data-act="gomethod" data-id="' + ms[0] + '"><span><b>' + n + '</b><small>' + Math.round((v / tot) * 100) + '% do mês</small></span><em>' + BRL(v) + '</em><i style="--w:' + Math.round((v / tot) * 100) + '%"></i></button>' : ''; }).join('');
-      openB('<h3 class="sh-t">Por onde saiu em ' + esc(mName(state.month)) + '</h3>' + (rows || '<p class="muted" style="padding:8px 4px 16px">Nenhum gasto neste mês.</p>'));
+      const ym = state.month;
+      const cards = (DATA.accounts || []).filter((a) => a.kind === 'card');
+      const cardTx = (m) => expenseIn(m).filter((t) => t.account === 'card');
+      if (!cards.length && !TX.some((t) => t.account === 'card')) { openB('<h3 class="sh-t">Cartões</h3><p class="muted" style="padding:8px 4px 16px">Nenhum cartão conectado.</p>'); return; }
+      const cols = [0, 1, 2, 3].map((i) => { const m = addM(ym, i); return { m, v: sum(cardTx(m)) }; });
+      const mx = Math.max.apply(null, cols.map((c) => c.v).concat([1]));
+      const visual = (card) => {
+        const cr = card && card.credit, lim = cr && cr.limit > 0 && cr.available != null ? cr : null;
+        const nm = (card && card.name) || 'Cartão';
+        const used = lim ? Math.round(((lim.limit - lim.available) / lim.limit) * 100) : 0;
+        return '<div class="ccard ' + cardTone(nm) + '"><div class="cc-top"><b>' + esc(nm) + '</b></div><div class="cc-mid">' + CHIP + '</div>' +
+          '<div class="cc-bot"><div><small>VENCE</small><b>' + (cr && cr.dueDate ? cr.dueDate.slice(8, 10) + '/' + cr.dueDate.slice(5, 7) : '—') + '</b></div><div class="r"><small>LIMITE LIVRE</small><b>' + (lim ? BRL(lim.available) : '—') + '</b></div></div></div>' +
+          (lim ? '<div class="lim"><span>' + used + '% do limite usado</span><div class="bar"><i style="width:' + used + '%"></i></div></div>' : '');
+      };
+      const first = cards[0] && cards[0].credit;
+      openB('<h3 class="sh-t">Cartões</h3><p class="sh-s">Fatura de ' + esc(mName(ym)) + (first && first.closeDate ? ' · fecha dia ' + first.closeDate.slice(8, 10) : '') + '</p>' +
+        '<div class="big2 num" style="margin:4px 0 12px">' + money(cols[0].v) + '</div>' +
+        (cards.length ? cards.map(visual).join('') : visual(null)) +
+        '<div class="fats">' + cols.map((c, i) => '<div class="fat' + (i === 0 ? ' on' : '') + '"><span class="fat-m">' + esc(mShort(c.m)) + (i === 0 ? ' <em>atual</em>' : '') + '</span><i style="height:' + Math.max(6, Math.round((c.v / mx) * 56)) + 'px"></i><b class="num">' + BRL(c.v).replace(/,\d\d$/, '') + '</b></div>').join('') + '</div>' +
+        '<button type="button" class="btn primary" data-act="gomethod" data-id="Cartão" style="width:100%;margin-top:14px">Ver compras no cartão</button>');
     },
     'subs-sheet': () => {
       const sb = subsOf(CUR);

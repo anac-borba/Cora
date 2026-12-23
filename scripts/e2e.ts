@@ -37,7 +37,7 @@ async function main(): Promise<void> {
     await page.click('#loginBtn');
     await page.waitForSelector('.dash');
     const inicio = await page.locator('.dash').innerText();
-    check(/Pode gastar/.test(inicio), 'Início mostra quanto pode gastar');
+    check(/pode gastar/i.test(inicio), 'Início mostra quanto pode gastar');
     await page.click('.h-bell'); await page.waitForSelector('#sheetB:not([hidden])');
     check(/subiu \d+%/.test(await page.locator('#sheetB').innerText()), 'Avisos mostram o reajuste da assinatura');
     await page.keyboard.press('Escape');
@@ -56,7 +56,7 @@ async function main(): Promise<void> {
     await page.waitForSelector('.tx');
     check(await page.locator('.tx .amber').count() > 0, 'botão Classificar abre as compras sem categoria');
 
-    await page.click('.h-av'); await page.click('.sh-i[data-tab=fixos]');
+    await page.click('.dock [data-tab=calendario]');
     await page.waitForSelector('.fcal .cd');
     await page.click('[data-act=cal-next]');
     check(/A pagar em/.test(await page.locator('.fcal .ftot').innerText()), 'calendário de fixos avança o mês');

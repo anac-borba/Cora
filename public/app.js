@@ -673,10 +673,24 @@
     const I = (d) => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
     const act = (attr, svg, label) => '<button type="button" class="hact" ' + attr + '><i>' + I(svg) + '</i><span>' + label + '</span></button>';
     const ch = (d) => '<button class="icon-btn flat" type="button" data-act="' + d[0] + '" aria-label="' + d[1] + '">' + I(d[2]) + '</button>';
-    return '<div class="dash hh"><div class="hh-l"><div class="hh-bub" id="bub" aria-live="polite"></div>' + mascot(168, 'idle', 'fl') + '<div class="mq-sh" aria-hidden="true"></div></div><div class="hh-r">' +
+    const spent = sum(expenseIn(ym)), td = Number(TODAY.slice(8, 10));
+    const dimN = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+    const used = B > 0 ? Math.min(1, spent / B) : 0, over = B > 0 && spent > B;
+    const C = 2 * Math.PI * 68;
+    const todayTx = isCur ? expenseIn(CUR).filter((t) => t.date === TODAY) : [];
+    const nxt = isCur ? calItems(fixed(), 0).filter((x) => !x.paid && x.d >= td)[0] : null;
+    const when = nxt ? (nxt.d === td ? 'hoje' : nxt.d === td + 1 ? 'amanhã' : 'dia ' + nxt.d) : '';
+    const cap = isCur ? 'dia ' + td + ' de ' + dimN + (B > 0 ? ' · ' + Math.round((spent / B) * 100) + '% do combinado' : '') : 'mês encerrado';
+    const rw = (a, b, c) => '<div class="hh-rw"><span>' + a + '<small>' + b + '</small></span><b class="num">' + c + '</b></div>';
+    const rows = '<div class="hh-rows">' +
+      (isCur ? rw('Hoje', todayTx.length ? esc(todayTx.slice(0, 2).map((t) => TsumiServices.nameFor(t.desc)).join(', ')) : 'Nada gasto ainda', todayTx.length ? '− ' + BRL(sum(todayTx)) : BRL(0)) : '') +
+      (nxt ? rw('Vence ' + when, esc(TsumiServices.nameFor(nxt.desc)), BRL(nxt.amount)) : '') + '</div>';
+    const ring = '<div class="hh-ring"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="68" class="rg-t"/><circle cx="75" cy="75" r="68" class="rg-v' + (over ? ' over' : '') + '" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - used)).toFixed(1) + '"/></svg>' + mascot(84, 'idle', 'fl') + '</div>';
+    return '<div class="dash hh"><div class="hh-l"><div class="hh-bub" id="bub" aria-live="polite"></div>' + ring + '</div><div class="hh-r">' +
       '<div class="hh-m">' + ch(['prev', 'Mês anterior', '<path d="m15 6-6 6 6 6"/>']) + '<span>' + esc(mName(ym)) + '</span>' + ch(['next', 'Próximo mês', '<path d="m9 6 6 6-6 6"/>']) + '</div>' +
-      '<p class="hh-k">' + (left >= 0 ? 'Pode gastar' : 'Passou do combinado') + '</p><div class="big hh-v" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</div><p class="hh-s">' + esc(sub) + '</p>' +
-      '<button type="button" class="hh-sync' + (syncing ? ' spin' : '') + '" data-act="sync"' + (syncing ? ' disabled' : '') + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5M20 20v-4h-4"/></svg><span>' + esc(syncing ? 'Buscando no banco…' : agoText()) + '</span></button>' +
+      '<p class="hh-k">' + esc(cap) + '</p>' +
+      '<div class="big hh-v" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</div><p class="hh-s">' + (left >= 0 ? 'ainda pode gastar' : 'acima do combinado') + (perDay ? ' · ' + BRL(perDay).replace(/,\d\d$/, '') + ' por dia' : '') + '</p>' +
+      rows + '<button type="button" class="hh-sync' + (syncing ? ' spin' : '') + '" data-act="sync"' + (syncing ? ' disabled' : '') + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5M20 20v-4h-4"/></svg><span>' + esc(syncing ? 'Buscando no banco…' : agoText()) + '</span></button>' +
       '<div class="hacts">' + act('data-act="add"', '<path d="M12 5v14M5 12h14"/>', 'Registrar') + act('data-tab="fixos"', '<path d="M17 4l3 3-3 3M4 11V9a2 2 0 0 1 2-2h14M7 20l-3-3 3-3M20 13v2a2 2 0 0 1-2 2H4"/>', 'Fixos') + act('data-tab="invest"', '<path d="M3 17l6-6 4 4 8-8"/>', 'Guardado') + '</div></div></div>';
   }
   function viewInicioFix() { return ''; }
@@ -939,6 +953,9 @@
   }
 
   /* ---------- Fixos ---------- */
+  function viewCalendario() {
+    return '<div class="page-h"><h2>Calendário</h2><p>Quando cada conta e assinatura vence</p></div>' + pennyNote('fixos') + fixedCalendar(fixed());
+  }
   function viewFixos() {
     const fx = fixed();
     const now = fx.at(0);
@@ -982,7 +999,7 @@
       '<p class="note">O app marca como fixo o que se repete todo mês com valor parecido, e as parcelas em andamento. Se algo não for fixo, toque em “Não é fixo”.</p>' +
       (hiddenN ? '<button type="button" class="btn small" data-act="restore-fixed">Mostrar os ' + hiddenN + ' ocultos de novo</button>' : '') + '</section>';
 
-    return '<div class="page-h"><h2>Fixos</h2><p>Contas que se repetem todo mês e parcelas em andamento</p></div>' + pennyNote('fixos') + fixedCalendar(fx) + head + '<div class="row-wrap top"><div class="stack" style="flex:2 1 420px">' + ['inst', 'sub', 'bill', 'other'].map(section).join('') + '</div><div class="stack" style="flex:1 1 300px">' + side + '</div></div>';
+    return '<div class="page-h"><h2>Fixos</h2><p>Contas que se repetem todo mês e parcelas em andamento</p></div>' + head + '<div class="row-wrap top"><div class="stack" style="flex:2 1 420px">' + ['inst', 'sub', 'bill', 'other'].map(section).join('') + '</div><div class="stack" style="flex:1 1 300px">' + side + '</div></div>';
   }
 
   /* ---------- Calendário de fixos (tela Fixos) ---------- */
@@ -1376,15 +1393,15 @@
     $('#monthLabel').textContent = state.month.slice(0, 4) === TODAY.slice(0, 4) ? mLong(state.month).replace(/ de \d{4}$/, '') : mLong(state.month);
     const mt = state.tab === 'gastos';
     document.querySelector('.month').hidden = !mt;
-    const dockT = state.tab === 'inicio' || state.tab === 'penny' || state.tab === 'gastos';
-    document.querySelector('.h-back').hidden = dockT; $('#dock').hidden = false; $('#sky').hidden = state.tab !== 'inicio';
+    const dockT = state.tab === 'inicio' || state.tab === 'penny' || state.tab === 'gastos' || state.tab === 'calendario';
+    document.querySelector('.h-back').hidden = dockT; $('#dock').hidden = false; $('#sky').hidden = true;
     document.body.classList.toggle('on-home', state.tab === 'inicio'); document.body.classList.toggle('on-penny', state.tab === 'penny');
     document.querySelectorAll('#dock [data-tab]').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === shown ? 'page' : 'false'));
     $('#pnIn').hidden = state.tab !== 'penny';
     $('#pnChips').innerHTML = PQ.map((q) => '<button type="button" class="chip-q" data-act="ask" data-id="' + q[0] + '">' + q[1] + '</button>').join('');
     { const un = expenseIn(CUR).filter((t) => !t.category).length; $('#bellDot').hidden = !un; }
     $('#subtitle').textContent = DATA.meta.demo ? 'Dados de exemplo' : 'Itaú';
-    const views = { inicio: viewInicio, gastos: viewGastos, simular: viewSimular, penny: viewPenny, fixos: viewFixos, invest: viewInvest, config: viewConfig };
+    const views = { inicio: viewInicio, gastos: viewGastos, simular: viewSimular, penny: viewPenny, fixos: viewFixos, calendario: viewCalendario, invest: viewInvest, config: viewConfig };
     const vw = $('#view'); vw.innerHTML = views[state.tab]();
     tickNumbers(vw);
     if (state.tab !== lastTab) { vw.classList.remove('go'); void vw.offsetWidth; vw.classList.add('go'); lastTab = state.tab; }

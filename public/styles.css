@@ -785,3 +785,22 @@ body{font-size:13.5px}
 .w-btn{width:100%;max-width:380px;height:54px;border-radius:999px;border:2px solid #1D1D20;background:#1D1D20;color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:10px}
 .w-btn.out{background:#fff;color:#1D1D20}
 @media (prefers-reduced-motion:reduce){.ob,.coin{animation:none}}
+
+/* Início estilo Revolut */
+.rv{background:#25252A;color:#fff;border-radius:28px;padding:22px 20px 20px;margin:0 0 14px;text-align:center}
+.rv-g{margin:0;font-size:14px;color:#B9B9C2}
+.rv-l{margin:18px 0 0;font-size:13px;color:#B9B9C2}
+.rv .big.rv-b{color:#fff;font-size:clamp(44px,13vw,60px);margin:2px 0 4px}
+.rv-s{margin:0 auto;font-size:13px;color:#B9B9C2;max-width:420px}
+.rv-acts{display:flex;justify-content:center;gap:clamp(14px,5vw,30px);margin-top:22px}
+.rv-a{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;color:#E8E8EE;font:inherit;font-size:12px;cursor:pointer}
+.rv-a span{width:52px;height:52px;border-radius:50%;background:#fff;color:#25252A;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.rv-a:active span{transform:scale(.93)}
+.top{display:block}
+@media (min-width:1000px){
+  .tabs{left:0;right:0;top:0;bottom:auto;width:auto;height:60px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:var(--card);padding:0 24px;box-shadow:none}
+  .tabs-in{flex-direction:row;height:100%;max-width:1180px;margin:0 auto;gap:6px;align-items:center}
+  .tabs-in::before{display:none}
+  .tab{height:38px;padding:0 14px}
+  .scroll{padding:84px 28px 40px}
+}

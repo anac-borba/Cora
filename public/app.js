@@ -513,23 +513,26 @@
       '<p class="rv-l">Pode gastar · ' + esc(mName(ym)) + '</p><div class="big rv-b" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</div><button type="button" class="rv-pill" data-tab="config">Contas</button>' +
       '<div class="rv-acts">' + '<button type="button" class="rv-a" data-act="add"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Registrar</button>' + '<button type="button" class="rv-a" data-act="goto-uncat"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg></span>Classificar</button>' + '<button type="button" class="rv-a" data-tab="fixos"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg></span>Fixos</button>' + '<button type="button" class="rv-a" data-tab="config"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></span>Mais</button>' + '</div></section>' +
       '<section class="rv-card">' + (uncN ? '<button type="button" class="rv-unc" data-act="goto-uncat"><span class="rv-uic">!</span><b>' + uncN + (uncN > 1 ? ' compras sem categoria' : ' compra sem categoria') + '</b><span class="rv-chev">›</span></button>' : '') + (recent.length ? '<div class="rv-tx">' + recent.map(txRow).join('') + '</div>' : '') + '</section>' +
-      (topCats.length ? '<section class="rv-card"><button type="button" class="rv-h" data-tab="gastos">Categorias <span class="rv-chev">›</span></button><div class="rv-chips">' + topCats.map(([c, v], i) => '<button type="button" class="rv-chip" style="background:' + catTints[i] + '" data-act="gocat" data-cat="' + esc(c) + '"><span>' + esc(catLabel(c)) + '</span><b>' + Math.round(v) + '</b></button>').join('') + '</div></section>' : '');
+      '';
 
-    const stack = cats.length
-      ? '<div class="stack-bar" role="img" aria-label="' + esc('Gastos por categoria: ' + cats.map(([c, v]) => catLabel(c) + ' ' + Math.round((v / total) * 100) + '%').join(', ')) + '">' + cats.map(([c, v]) => '<div style="flex:' + v + ' 1 0;background:' + catColor(c) + '"></div>').join('') + '</div>'
-      : '<p class="muted small">Nenhum gasto neste mês ainda.</p>';
-    const legend = cats.length
-      ? '<div class="lg2">' + cats.map(([c, v]) => '<button type="button" class="lgi" data-act="gocat" data-cat="' + esc(c) + '" aria-label="' + esc('Ver compras de ' + catLabel(c)) + '"><span class="dot" style="background:' + catColor(c) + '"></span><span class="lgt">' + esc(catLabel(c)) + '<small>' + Math.round((v / total) * 100) + '%</small></span><b class="num">' + BRL(v) + '</b></button>').join('') + '</div>'
-      : '';
+    // Frase em vez de dado cru + barras ordenadas (uma cor só; só a maior ganha destaque)
+    const nowD = new Date(TODAY + 'T12:00:00');
+    const isCur = ym === TODAY.slice(0, 7);
+    const dim = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+    const daysLeft = isCur ? Math.max(1, dim - nowD.getDate() + 1) : 0;
+    const perDay = daysLeft && left > 0 ? left / daysLeft : 0;
+    const headline = B <= 0 ? 'Defina quanto quer gastar no mês para acompanhar aqui.'
+      : left >= 0 ? 'Você usou <b>' + pct + '%</b> do combinado.' + (perDay ? ' Dá para gastar <b>' + BRL(perDay) + '</b> por dia até o fim do mês.' : '')
+      : 'Passou <b>' + BRL(-left) + '</b> do combinado em ' + esc(mName(ym)) + '.';
+    const mxc = cats.length ? cats[0][1] : 1;
+    const ranks = cats.slice(0, 6).map(([c, v], i) => '<button type="button" class="rk' + (i === 0 ? ' top' : '') + '" data-act="gocat" data-cat="' + esc(c) + '" aria-label="' + esc('Ver compras de ' + catLabel(c)) + '"><span class="rk-n">' + esc(catLabel(c)) + '</span><span class="rk-t"><i style="width:' + Math.max(4, Math.round((v / mxc) * 100)) + '%;--i:' + i + '"></i></span><b class="num rk-v">' + BRL(v).replace(/,\d\d$/, '') + '</b></button>').join('');
     const hero =
-      '<section class="card hero tile h"><div class="h-top"><div><h2 class="eyebrow">Gastos do mês</h2><p class="sub" style="margin:2px 0 0">' + BRL(total) + ' de ' + BRL(B) + ' · <b>' + pct + '%</b></p></div></div>' +
-      '<div class="bar lg"><i style="width:' + Math.min(100, pct) + '%;background:' + (pct > 100 ? 'var(--amber)' : 'var(--accent)') + '"></i></div>' + stack + legend + spark(list, B, ym) + '</section>';
+      '<section class="card hero tile h"><h2 class="eyebrow">Para onde foi</h2><p class="rk-say">' + headline + '</p>' +
+      (cats.length ? '<div class="rks">' + ranks + '</div>' : '<p class="muted small">Nenhum gasto neste mês ainda.</p>') + spark(list, B, ym) + '</section>';
 
-    const mini = (label, v, sub, cls, act, extra) => '<' + (act ? 'button type="button"' : 'div') + ' class="card tile mini"' + (act ? ' ' + act : '') + '>' + (extra || '') + '<span class="ml">' + label + '</span><b class="mv num ' + (cls || '') + '">' + v + '</b><span class="ms">' + sub + '</span></' + (act ? 'button' : 'div') + '>';
-    const minis = '<div class="minis">' +
-      mini('Entrou em ' + esc(mShort(ym)), BRL(incT), inc.length ? inc.length + (inc.length > 1 ? ' entradas' : ' entrada') : 'nenhuma ainda', 'good', 'data-act="goin"') +
-      mini('Saldo do mês', (saldo < 0 ? '−' : '') + BRL(Math.abs(saldo)), saldo >= 0 ? 'entrou mais do que saiu' : 'saiu mais do que entrou', saldo >= 0 ? 'good' : 'amber') +
-      mini('Guardado', BRL(holdings()), 'cofrinho e investimentos', '', 'data-tab="invest"', ill('piggy', 46, 'corner sm')) + '</div>';
+    const minis = '<section class="card tile sumc"><button type="button" class="sc-g" data-tab="invest"><i class="ob coin gold sc-coin" aria-hidden="true"><b>R$</b></i><span><small>Guardado</small><b class="num">' + BRL(holdings()) + '</b></span><span class="rv-chev">›</span></button>' +
+      '<button type="button" class="sc-r" data-act="goin"><span>Entrou em ' + esc(mShort(ym)) + '</span><b class="num good">+ ' + BRL(incT) + '</b></button>' +
+      '<div class="sc-r"><span>Saldo do mês</span><b class="num ' + (saldo >= 0 ? 'good' : 'amber') + '">' + (saldo < 0 ? '− ' : '') + BRL(Math.abs(saldo)) + '</b></div></section>';
 
     const uncat = list.filter((t) => !t.category).length;
     const warn = false

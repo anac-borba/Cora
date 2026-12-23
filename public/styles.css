@@ -1320,3 +1320,7 @@ html,body{overscroll-behavior:none}
 /* v13: campos de texto sem contorno ao focar (o cursor já indica o foco) */
 .input:focus,.input:focus-visible,#fAdd .input:focus,#fAdd .input:focus-visible,#fAdd .amt-in input:focus-visible,.dlg .input:focus-visible,.pn-in input:focus-visible,#q:focus-visible{outline:0!important;box-shadow:none!important}
 #fAdd .amt-in:focus-within{border-bottom-color:var(--border)}
+
+/* v14: botão Voltar discreto */
+.h-back{color:var(--muted)!important;font-size:15px!important;font-weight:500!important;padding:6px 8px 4px 0!important;opacity:.9}
+.h-back:hover{color:var(--text)!important}

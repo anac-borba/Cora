@@ -1,8 +1,8 @@
 'use strict';
-// Service worker do Cora: guarda só os arquivos do app (HTML, CSS, JS, ícones) para abrir rápido
+// Service worker da Cora: guarda só os arquivos do app (HTML, CSS, JS, ícones) para abrir rápido
 // e abrir mesmo sem internet. Nunca guarda respostas de /api/, que têm dados financeiros.
-const CACHE = 'cora-shell-v7';
-const SHELL = ['./', 'index.html', 'styles.css', 'calc.js', 'exportar.js', 'armazenamento.js', 'ilustracoes.js', 'app.js', 'manifest.webmanifest', 'mascote-192.png'];
+const CACHE = 'cora-shell-v27';
+const SHELL = ['./', 'index.html', 'styles.css', 'calc.js', 'exportar.js', 'armazenamento.js', 'servicos.js', 'ilustracoes.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'playfair.ttf'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

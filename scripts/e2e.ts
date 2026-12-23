@@ -29,6 +29,7 @@ async function main(): Promise<void> {
     page.on('pageerror', (e: Error) => erros.push(e.message));
 
     await page.goto(BASE);
+    await page.click('#welcomeGo2');
     await page.fill('#pw', 'wrong-password');
     await page.click('#loginBtn');
     await page.waitForTimeout(500);
@@ -38,10 +39,12 @@ async function main(): Promise<void> {
     await page.click('#loginBtn');
     await page.waitForSelector('.dash');
     const inicio = await page.locator('.dash').innerText();
-    check(/Fixos do mês/.test(inicio), 'Início mostra os fixos do mês');
-    check(/Reajuste neste mês/.test(await page.locator('body').innerText()), 'Início avisa o reajuste da assinatura');
+    check(/Pode gastar/.test(inicio), 'Início mostra quanto pode gastar');
+    await page.click('.h-bell'); await page.waitForSelector('#sheetB:not([hidden])');
+    check(/subiu \d+%/.test(await page.locator('#sheetB').innerText()), 'Avisos mostram o reajuste da assinatura');
+    await page.keyboard.press('Escape');
 
-    await page.click('[data-tab=gastos]');
+    await page.click('.dock [data-tab=gastos]');
     await page.waitForSelector('button.tx');
     await page.locator('button.tx').filter({ hasText: /Mercado|Uber|Ração/ }).first().click();
     const sw = page.locator('button.sw[data-act=toggle-fixed]');
@@ -50,7 +53,21 @@ async function main(): Promise<void> {
     check(await sw.getAttribute('aria-checked') === 'true', 'marcar compra como gasto fixo');
     await page.keyboard.press('Escape');
 
-    await page.click('[data-tab=config]');
+    await page.click('.dock [data-tab=inicio]');
+    await page.click('.h-bell'); await page.click('#sheetB [data-act=goto-uncat]');
+    await page.waitForSelector('.tx');
+    check(await page.locator('.tx .amber').count() > 0, 'botão Classificar abre as compras sem categoria');
+
+    await page.click('.h-av'); await page.click('.sh-i[data-tab=fixos]');
+    await page.waitForSelector('.fcal .cd');
+    await page.click('[data-act=cal-next]');
+    check(/A pagar em/.test(await page.locator('.fcal .ftot').innerText()), 'calendário de fixos avança o mês');
+    await page.click('.fcal .cd.has');
+    check(await page.locator('.fcal .cd.sel').count() === 1, 'calendário seleciona o dia tocado');
+    await page.click('[data-act=cal-prev]');
+    check(/Restante neste mês/.test(await page.locator('.fcal .ftot').innerText()), 'calendário volta ao mês atual');
+
+    await page.click('.h-av'); await page.click('.sh-i[data-tab=config]');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=export-csv]')]);
     check(/\.csv$/.test(dl.suggestedFilename()), 'exporta CSV');
 
@@ -58,9 +75,9 @@ async function main(): Promise<void> {
     check(/^cora-backup-.*\.json$/.test(bk.suggestedFilename()), 'faz backup em JSON');
     const bkPath = await bk.path();
     const bkTxt = require('fs').readFileSync(bkPath, 'utf8');
-    check(JSON.parse(bkTxt).app === 'cora', 'o backup é do Cora');
+    check(JSON.parse(bkTxt).app === 'cora', 'o backup é da Cora');
 
-    await page.click('[data-tab=invest]');
+    await page.click('.h-av'); await page.click('.sh-i[data-tab=invest]');
     await page.click('[data-act=goal]');
     await page.fill('#g-name', 'Viagem');
     await page.fill('#g-target', '3000');
@@ -70,7 +87,7 @@ async function main(): Promise<void> {
     await page.click('#fGoal button[type=submit]');
     await page.waitForFunction(() => /guarde R\$/.test(document.body.innerText));
     check(/guarde R\$/.test(await page.locator('body').innerText()), 'meta com prazo mostra quanto guardar por mês');
-    await page.click('[data-tab=config]');
+    await page.click('.h-av'); await page.click('.sh-i[data-tab=config]');
 
     await page.click('[data-act=toggle-offline]');
     check(await page.evaluate(() => !!localStorage.getItem('mg-snap')), 'ver sem internet guarda a cópia ao ligar');

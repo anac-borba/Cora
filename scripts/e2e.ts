@@ -39,10 +39,12 @@ async function main(): Promise<void> {
     await page.click('#loginBtn');
     await page.waitForSelector('.dash');
     const inicio = await page.locator('.dash').innerText();
-    check(/Fixos do mês/.test(inicio), 'Início mostra os fixos do mês');
-    check(/subiu \d+%/.test(await page.locator('body').innerText()), 'Início avisa o reajuste da assinatura');
+    check(/Pode gastar/.test(inicio), 'Início mostra quanto pode gastar');
+    await page.click('.h-bell'); await page.waitForSelector('#sheetB:not([hidden])');
+    check(/subiu \d+%/.test(await page.locator('#sheetB').innerText()), 'Avisos mostram o reajuste da assinatura');
+    await page.keyboard.press('Escape');
 
-    await page.click('.gb-s');
+    await page.click('.dock [data-tab=gastos]');
     await page.waitForSelector('button.tx');
     await page.locator('button.tx').filter({ hasText: /Mercado|Uber|Ração/ }).first().click();
     const sw = page.locator('button.sw[data-act=toggle-fixed]');
@@ -51,8 +53,8 @@ async function main(): Promise<void> {
     check(await sw.getAttribute('aria-checked') === 'true', 'marcar compra como gasto fixo');
     await page.keyboard.press('Escape');
 
-    await page.click('.h-back');
-    await page.click('[data-act=goto-uncat]');
+    await page.click('.dock [data-tab=inicio]');
+    await page.click('.h-bell'); await page.click('#sheetB [data-act=goto-uncat]');
     await page.waitForSelector('.tx');
     check(await page.locator('.tx .amber').count() > 0, 'botão Classificar abre as compras sem categoria');
 

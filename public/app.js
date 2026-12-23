@@ -1364,7 +1364,7 @@
     const mt = state.tab === 'gastos';
     document.querySelector('.month').hidden = !mt;
     const dockT = state.tab === 'inicio' || state.tab === 'penny' || state.tab === 'gastos';
-    document.querySelector('.h-back').hidden = dockT; { const gs = document.querySelector('#dock [data-act="gsearch"]'); if (gs) gs.hidden = state.tab === 'gastos'; } $('#dock').hidden = false; $('#sky').hidden = state.tab !== 'inicio';
+    document.querySelector('.h-back').hidden = dockT; $('#dock').hidden = false; $('#sky').hidden = state.tab !== 'inicio';
     document.body.classList.toggle('on-home', state.tab === 'inicio'); document.body.classList.toggle('on-penny', state.tab === 'penny');
     document.querySelectorAll('#dock [data-tab]').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === shown ? 'page' : 'false'));
     $('#pnIn').hidden = state.tab !== 'penny';
@@ -1525,7 +1525,6 @@
     sheet: () => { $('#sheetBg').hidden = false; $('#sheet').hidden = false; requestAnimationFrame(() => document.body.classList.add('sh-open')); },
     'sheet-x': () => closeSheet(),
     setcard: (el) => { state.card = el.dataset.id; render(); },
-    gsearch: () => { state.tab = 'gastos'; render(); $('#scroll').scrollTop = 0; const q = $('#q'); if (q) q.focus(); },
     ask: (el) => askPenny(el.dataset.id, (PQ.find((q) => q[0] === el.dataset.id) || [0, ''])[1]),
     bells: () => {
       const unc = expenseIn(CUR).filter((t) => !t.category).length, pcs = priceChanges(TX, CUR);

@@ -542,8 +542,9 @@
     if (id === 'subs') {
       const sb = subsOf(CUR);
       if (!sb.items.length) return { say: 'Não achei assinaturas neste mês.', card: '' };
-      const ser = ms.map((m) => subsOf(m).total);
-      return { say: 'Assinaturas costumam ir crescendo sem a gente perceber.', card: '<div class="pc"><div class="pc-k"><i style="background:#E5484D"></i>Assinaturas</div><div class="pc-v">' + money(sb.total) + '</div><div class="pc-s" style="color:#E5484D">por mês · ' + sb.items.length + (sb.items.length > 1 ? ' serviços' : ' serviço') + '</div>' + dotChart(ser, '#E5484D', labs) + '<div class="pc-r2"><span>' + sb.items.length + (sb.items.length > 1 ? ' assinaturas' : ' assinatura') + ' neste mês</span><button type="button" class="pill-b" data-act="subs-sheet">Revisar</button></div></div>' };
+      const mxv = Math.max.apply(null, sb.items.map((x) => x.v).concat([1]));
+      const rows = sb.items.map((x) => '<div class="sb-r"><span>' + esc(x.d) + '</span><b>' + BRL(x.v) + '</b><i style="--w:' + Math.round((x.v / mxv) * 100) + '%"></i></div>').join('');
+      return { say: 'Estas são as assinaturas deste mês.', card: '<div class="pc"><div class="pc-k"><i style="background:#12A8FF"></i>Assinaturas</div><div class="pc-v">' + money(sb.total) + '</div><div class="pc-s" style="color:#0A8FDB">por mês · ' + sb.items.length + (sb.items.length > 1 ? ' serviços' : ' serviço') + '</div>' + rows + '</div>' };
     }
     if (id === 'day') {
       const di = daysInfo();

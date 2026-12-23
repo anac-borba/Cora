@@ -1171,3 +1171,26 @@ body{background-image:none!important}
 .bl2 i{position:absolute;left:0;bottom:0;height:3px;width:var(--w);background:var(--blue);border-radius:0 3px 0 0}
 .bl2.s{cursor:default}.sq{width:34px;height:34px;border-radius:9px;color:#fff;display:grid;place-items:center;font-weight:700;flex:none!important}
 .mq-sh{margin:-22px 0 16px!important}.dots{gap:2px}.dc{gap:2px}
+
+/* ===== v7b: demais abas no estilo do vídeo ===== */
+.sb-r{position:relative;display:flex;justify-content:space-between;gap:10px;padding:12px 0 14px;font-size:15px;border-top:.5px solid var(--border)}
+.sb-r:first-of-type{margin-top:6px}.sb-r span{font-weight:500}.sb-r b{font-weight:600;font-variant-numeric:tabular-nums}
+.sb-r i{position:absolute;left:0;bottom:6px;height:2px;width:var(--w);background:var(--blue);border-radius:2px;opacity:.55}
+/* números em sans, títulos em serifa */
+#view .big,.card .big{font-family:inherit!important;font-weight:700;letter-spacing:-.025em}
+.page-h{margin:8px 0 14px}.page-h h2{font-size:34px}
+.head .h-av,.head .h-bell{box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 4px 14px rgba(20,24,40,.08)}
+.h-back{font-size:17px!important;margin-bottom:2px}
+/* Gastos */
+#txcard .split{margin-bottom:12px}#txcard h2{font:800 22px/1.1 var(--ff-t)}#txcard .sub{display:none}
+.seg{background:#EEF0F4;border-radius:11px;padding:3px}.seg button{border-radius:9px;font-weight:600}.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#txcard input[type=search],#txcard input[type=text]{background:#F0F1F4;border:0;border-radius:14px;height:46px}
+.chips .chip,.fchips button,#txcard .chip{border:0;background:#F0F1F4;border-radius:18px}
+.tx{padding:12px 0!important}.tx-amt{font-weight:600;font-variant-numeric:tabular-nums}
+/* Fixos, Investimentos, Configurações: cartões suaves, linhas finas */
+.card{border-radius:24px;padding:18px}
+.card h2,.card h3{letter-spacing:-.01em}
+.card .sub,.card p.sub{color:var(--muted)}
+.btn{border-radius:22px;font-weight:600}.btn.primary{background:#16161c;color:#fff;border:0}
+.set-row,.row-link{border-radius:0;border-bottom:.5px solid var(--border)}
+#txcard [aria-pressed=true]:not(.seg button),#txcard .on,#txcard [aria-current=true]{background:#16161c!important;color:#fff!important}

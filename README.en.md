@@ -1,12 +1,15 @@
 # Tsumi
 
 [![Tests](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml/badge.svg)](https://github.com/anac-borba/Tsumi/actions/workflows/ci.yml)
+![Coverage 87%](https://img.shields.io/badge/coverage-87%25-2ea44f)
 
 *Leia em português: [README.md](README.md)*
 
 A personal finance dashboard that reads my Itaú bank account through **Open Finance** (read-only) and shows where the money is going, with no manual spreadsheet. It runs as an installable PWA on iPhone and Mac.
 
 **[Open the live demo](https://anac-borba.github.io/Tsumi/)** · fictional data, no login
+
+![The demo: home screen, card, fixed costs and investments](docs/demo.gif)
 
 <p align="center">
   <img src="docs/inicio-claro.png" width="100%" alt="Home screen on desktop, light theme: monthly budget, fixed costs, card and spending by category">

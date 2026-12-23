@@ -804,3 +804,27 @@ body{font-size:13.5px}
   .tab{height:38px;padding:0 14px}
   .scroll{padding:84px 28px 40px}
 }
+
+/* Início v2 (estrutura Revolut) */
+.rv{background:#0A84FF;color:#fff;border-radius:28px;padding:16px 16px 20px;margin:0 0 12px}
+.rv-bar{display:flex;gap:10px;align-items:center}
+.rv-av{width:38px;height:38px;border-radius:50%;background:#fff;color:#0A84FF;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.rv-search{flex:1;height:38px;border-radius:999px;border:0;background:rgba(255,255,255,.22);color:rgba(255,255,255,.85);text-align:left;padding:0 16px;font:inherit;font-size:14px;cursor:pointer}
+.rv-ib{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.rv-ib svg{width:18px;height:18px}
+.rv-l,.rv-g,.rv-s{color:rgba(255,255,255,.85)}
+.rv-l{margin:26px 0 0}
+.rv .big.rv-b{color:#fff}
+.rv .big.rv-b *{color:inherit}
+.rv-pill{display:block;margin:10px auto 0;border:0;border-radius:999px;background:#fff;color:#1D1D20;font:inherit;font-weight:600;font-size:14px;padding:8px 22px;cursor:pointer}
+.rv-a{color:#fff}
+.rv-card{background:var(--card);border-radius:24px;padding:8px 14px;margin:0 0 12px;box-shadow:var(--shadow)}
+.rv-unc{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;font:inherit;font-size:15px;color:var(--text);padding:12px 0;cursor:pointer;text-align:left;border-bottom:1px solid var(--line)}
+.rv-unc b{flex:1;font-weight:600}
+.rv-uic{width:34px;height:34px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.rv-chev{color:var(--muted);font-size:20px}
+.rv-h{display:flex;gap:6px;align-items:center;border:0;background:none;font:inherit;font-size:16px;font-weight:600;color:var(--text);padding:10px 0 4px;cursor:pointer}
+.rv-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 0 10px}
+.rv-chip{border:0;border-radius:14px;padding:10px 12px;text-align:left;font:inherit;font-size:13px;color:#1D1D20;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.rv-chip b{font-size:15px}
+.rv-tx .tx{border-bottom:1px solid var(--line)}

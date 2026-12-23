@@ -1413,7 +1413,7 @@
     if (!faceSupported()) return;
     try { const r = await fetch('/api/webauthn', { credentials: 'same-origin' }); const j = await r.json(); faceOn = !!j.enabled; } catch (e) { /* sem Face ID */ }
   }
-  $('#welcomeGo').addEventListener('click', () => { welcomeSeen = true; $('#welcome').hidden = true; const f = $('#pw'); if (f) f.focus(); });
+  ['#welcomeGo', '#welcomeGo2'].forEach((q) => $(q).addEventListener('click', () => { welcomeSeen = true; $('#welcome').hidden = true; const f = $('#pw'); if (f) f.focus(); }));
   function setFaceUi() {
     $('#faceBtn').hidden = !faceOn;
     $('#faceOr').hidden = !faceOn;

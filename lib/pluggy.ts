@@ -80,3 +80,18 @@ export async function listTransactions(accountId: string, dateFrom: string, date
   }
   return out;
 }
+
+// Pede à Pluggy para buscar dados novos no banco (PATCH no item). Devolve só o status HTTP.
+export async function patchItem(itemId: string): Promise<number> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const key = await getApiKey(attempt > 0);
+    const r = await fetch(BASE + '/items/' + encodeURIComponent(itemId), {
+      method: 'PATCH',
+      headers: { 'X-API-KEY': key, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: '{}'
+    });
+    if ((r.status === 401 || r.status === 403) && attempt === 0) continue;
+    return r.status;
+  }
+  return 401;
+}

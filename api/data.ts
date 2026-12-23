@@ -1,4 +1,4 @@
-import { send } from '../lib/http';
+import { send, sameOrigin } from '../lib/http';
 import { isAuthed } from '../lib/session';
 import * as pluggy from '../lib/pluggy';
 import { normalizeAccount, normalizeTx, normalizeInvestment } from '../lib/normalize';
@@ -21,10 +21,12 @@ async function loadAll(c: pluggy.Creds): Promise<AppData> {
   const transactions: Tx[] = [];
   const investments: Investment[] = [];
   let consentExpiresAt: string | null = null;
+  let itemUpdatedAt: string | null = null;
 
   for (const itemId of c.items) {
     try {
-      const item = await pluggy.get<{ consentExpiresAt?: string | null }>('/items/' + encodeURIComponent(itemId));
+      const item = await pluggy.get<{ consentExpiresAt?: string | null; lastUpdatedAt?: string | null }>('/items/' + encodeURIComponent(itemId));
+      if (item && item.lastUpdatedAt && (!itemUpdatedAt || item.lastUpdatedAt < itemUpdatedAt)) itemUpdatedAt = item.lastUpdatedAt;
       if (item && item.consentExpiresAt) {
         const d = String(item.consentExpiresAt).slice(0, 10);
         if (!consentExpiresAt || d < consentExpiresAt) consentExpiresAt = d;
@@ -47,21 +49,45 @@ async function loadAll(c: pluggy.Creds): Promise<AppData> {
   }
 
   return {
-    meta: { demo: false, generatedAt: new Date().toISOString(), consentExpiresAt },
+    meta: { demo: false, generatedAt: new Date().toISOString(), consentExpiresAt, itemUpdatedAt },
     accounts,
     transactions,
     investments
   };
 }
 
+// Atualização sob demanda: pede ao banco (via Pluggy) dados novos e acompanha até terminar.
+async function syncItems(req: Req, res: Res, c: pluggy.Creds): Promise<void> {
+  if (req.method === 'POST') {
+    if (!sameOrigin(req)) return send(res, 403, { error: 'origin' });
+    const codes: number[] = [];
+    for (const id of c.items) { try { codes.push(await pluggy.patchItem(id)); } catch (e) { codes.push(0); } }
+    return send(res, 200, { started: codes.some((x) => x >= 200 && x < 300), busy: codes.some((x) => x === 409 || x === 429) });
+  }
+  let status = 'UPDATED';
+  let updatedAt: string | null = null;
+  for (const id of c.items) {
+    try {
+      const it = await pluggy.get<{ status?: string; lastUpdatedAt?: string | null }>('/items/' + encodeURIComponent(id));
+      const s = String((it && it.status) || 'UPDATED');
+      if (s === 'UPDATING' || s === 'WAITING_USER_INPUT' || s === 'LOGIN_ERROR' || s === 'OUTDATED') status = s;
+      if (it && it.lastUpdatedAt && (!updatedAt || it.lastUpdatedAt < updatedAt)) updatedAt = it.lastUpdatedAt;
+    } catch (e) { status = 'UNKNOWN'; }
+  }
+  return send(res, 200, { status, updatedAt });
+}
+
 export default async function handler(req: Req, res: Res): Promise<void> {
-  if (req.method !== 'GET') return send(res, 405, { error: 'method' });
+  const sync = /(^|[?&])sync=(start|status)/.test(req.url || '');
+  if (req.method !== 'GET' && !(sync && req.method === 'POST')) return send(res, 405, { error: 'method' });
   if (!isAuthed(req)) return send(res, 401, { error: 'auth' });
 
-  if (process.env.DEMO === '1') return send(res, 200, demoData());
+  if (process.env.DEMO === '1') return send(res, 200, sync ? { started: true, status: 'UPDATED', updatedAt: new Date().toISOString() } : demoData());
 
   const c = pluggy.creds();
   if (c.missing.length) return send(res, 500, { error: 'config', missing: c.missing });
+
+  if (sync) return syncItems(req, res, c);
 
   const refresh = /(^|[?&])refresh=1/.test(req.url || '');
   if (!refresh && cache && Date.now() - cache.at < CACHE_MS) return send(res, 200, cache.data);

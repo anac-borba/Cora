@@ -138,6 +138,59 @@
   const offlineOn = () => off.isOn();
   const snapSave = () => off.save(DATA);
   const snapClear = () => off.clear();
+
+  /* ---------- Atualizar agora: pede ao banco dados novos (via Pluggy) e recarrega ---------- */
+  let syncing = false, lastAutoSync = 0;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  function agoText() {
+    const m = DATA && DATA.meta; if (!m) return '';
+    if (m.demo) return 'Dados de demonstração';
+    const t = Date.parse(m.itemUpdatedAt || m.generatedAt); if (!t) return '';
+    const min = Math.max(0, Math.round((Date.now() - t) / 60000));
+    return 'Atualizado ' + (min < 1 ? 'agora' : min < 60 ? 'há ' + min + ' min' : min < 1440 ? 'há ' + Math.round(min / 60) + ' h' : 'há ' + Math.round(min / 1440) + ' d');
+  }
+  function syncUI() {
+    const b = document.querySelector('.hh-sync'); if (!b) return;
+    b.classList.toggle('spin', syncing);
+    b.querySelector('span').textContent = syncing ? 'Buscando no banco…' : agoText();
+    b.disabled = syncing;
+  }
+  async function syncNow(silent) {
+    if (syncing || !DATA) return;
+    syncing = true; syncUI();
+    const before = DATA.transactions.length;
+    try {
+      let r = await fetch('/api/data?sync=start', { method: 'POST', credentials: 'same-origin' });
+      if (r.status === 401) { show('login'); return; }
+      let status = 'UPDATED';
+      if (r.ok) {
+        const t0 = Date.now();
+        await wait(3000);
+        while (Date.now() - t0 < 70000) {
+          const s = await (await fetch('/api/data?sync=status', { credentials: 'same-origin' })).json();
+          status = s.status || 'UPDATED';
+          if (status !== 'UPDATING') break;
+          await wait(3000);
+        }
+      }
+      if (await fetchData(true)) {
+        buildTx(); render();
+        const n = DATA.transactions.length - before;
+        if (status === 'LOGIN_ERROR' || status === 'WAITING_USER_INPUT') toast({ title: 'O banco pediu autorização', message: 'Entre no Meu Pluggy e autorize o Itaú de novo.', tone: 'error' });
+        else if (n > 0) toast({ title: n === 1 ? '1 transação nova' : n + ' transações novas', tone: 'success', duration: 2600 });
+        else if (!silent) toast({ title: 'Tudo em dia', message: 'Nenhuma transação nova.', tone: 'success', duration: 2200 });
+      }
+    } catch (e) {
+      if (!silent) toast({ title: 'Sem conexão', message: 'Tente de novo em instantes.', tone: 'error' });
+    } finally { syncing = false; syncUI(); }
+  }
+  function autoSync() {
+    if (!DATA || DATA.meta.demo || syncing || Date.now() - lastAutoSync < 10 * 60000) return;
+    const t = Date.parse(DATA.meta.itemUpdatedAt || DATA.meta.generatedAt) || 0;
+    if (Date.now() - t < 20 * 60000) return;
+    lastAutoSync = Date.now(); syncNow(true);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#scroll')) autoSync(); });
   async function fetchData(refresh) {
     let r;
     try { r = await fetch('/api/data' + (refresh ? '?refresh=1' : ''), { credentials: 'same-origin' }); } catch (e) {
@@ -600,6 +653,7 @@
     return '<div class="dash hh"><div class="hh-bub" id="bub" aria-live="polite"></div>' + mascot(168, 'idle', 'fl') + '<div class="mq-sh" aria-hidden="true"></div>' +
       '<div class="hh-m">' + ch(['prev', 'Mês anterior', '<path d="m15 6-6 6 6 6"/>']) + '<span>' + esc(mName(ym)) + '</span>' + ch(['next', 'Próximo mês', '<path d="m9 6 6 6-6 6"/>']) + '</div>' +
       '<p class="hh-k">' + (left >= 0 ? 'Pode gastar' : 'Passou do combinado') + '</p><div class="big hh-v" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</div><p class="hh-s">' + esc(sub) + '</p>' +
+      '<button type="button" class="hh-sync' + (syncing ? ' spin' : '') + '" data-act="sync"' + (syncing ? ' disabled' : '') + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5M20 20v-4h-4"/></svg><span>' + esc(syncing ? 'Buscando no banco…' : agoText()) + '</span></button>' +
       '<div class="hacts">' + act('data-act="add"', '<path d="M12 5v14M5 12h14"/>', 'Registrar') + act('data-tab="fixos"', '<path d="M17 4l3 3-3 3M4 11V9a2 2 0 0 1 2-2h14M7 20l-3-3 3-3M20 13v2a2 2 0 0 1-2 2H4"/>', 'Fixos') + act('data-tab="invest"', '<path d="M3 17l6-6 4 4 8-8"/>', 'Guardado') + act('data-act="cards-sheet"', '<rect x="3" y="6" width="18" height="13" rx="2.500"/><path d="M3 10.500h18"/>', 'Cartões') + '</div></div>';
   }
   function viewInicioFix() { return ''; }
@@ -1482,9 +1536,10 @@
     budget: () => openValue('fBudget', 'Orçamento mensal', 'Quanto você quer gastar por mês, no máximo.', STORE.budget > 0 ? STORE.budget : budgetValue(), '<button type="button" class="btn" data-act="budget-auto">Automático</button>'),
     'budget-auto': () => { STORE.budget = null; closeDlg(); saveStore(); },
     cofrinho: () => openValue('fCof', 'Saldo do Cofrinho', 'Informe o saldo atual do seu Cofrinho no app do Itaú.', STORE.cofrinho),
+    sync: () => { syncNow(false); },
     refresh: async (el) => {
       el.disabled = true; el.textContent = 'Atualizando...';
-      try { if (await fetchData(true)) { buildTx(); render(); toast({ title: 'Dados atualizados', tone: 'success', duration: 2200 }); } } catch (e) { el.textContent = 'Atualizar'; el.disabled = false; toast({ title: 'Sem conexão', message: 'Tente de novo em instantes.', tone: 'error' }); }
+      await syncNow(false);
     },
     backup: () => {
       const blob = new Blob([CoraExport.backupFrom(STORE)], { type: 'application/json' });
@@ -1752,8 +1807,8 @@
     if (ptrBusy) return; ptrBusy = true;
     const n = ptrNode(); n.classList.add('spin');
     try {
-      if (await fetchData(true)) { buildTx(); render(); toast({ title: 'Dados atualizados', tone: 'success', duration: 2000 }); }
-    } catch (e) { toast({ title: 'Sem conexão', message: 'Tente de novo em instantes.', tone: 'error' }); }
+      await syncNow(false);
+    } catch (e) { /* tratado em syncNow */ }
     n.classList.remove('spin'); ptrSet(0); ptrBusy = false;
   }
   const scEl = $('#scroll');
@@ -1774,6 +1829,7 @@
     buildTx();
     show('app');
     render();
+    autoSync();
   }
   initTheme();
   boot().catch(() => showProblem(0, null));

@@ -48,7 +48,7 @@ export interface Investment {
 }
 
 export interface AppData {
-  meta: { demo: boolean; generatedAt: string; consentExpiresAt: string | null };
+  meta: { demo: boolean; generatedAt: string; consentExpiresAt: string | null; itemUpdatedAt?: string | null };
   accounts: Account[];
   transactions: Tx[];
   investments: Investment[];

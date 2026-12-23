@@ -1229,3 +1229,28 @@ h1,h2,h3,.page-h h2,.dayh,.month-label,.sh-t,.sh-prof b,#txcard h2,.pn-empty h2,
 :root[data-theme="dark"] .hh-m,:root[data-theme="dark"] .hh-m .icon-btn{color:rgba(242,242,244,.85)}
 :root[data-theme="dark"] .hh-k,:root[data-theme="dark"] .hh-s{color:rgba(242,242,244,.7)}
 :root[data-theme="dark"] .hh-v.big{color:#fff}
+/* v8: início cabe na tela, sem rolar; sem "elástico" da página */
+html,body{overscroll-behavior:none}
+.hh{padding-top:0}
+.hh .mq{--s:clamp(104px,19dvh,168px)!important}
+.hh .mq-sh{margin:2px 0 clamp(6px,2dvh,20px)}
+.hh-bub{min-height:36px}
+.hh-k{margin-top:clamp(2px,1dvh,6px)}
+.hh .hh-v.big{font-size:clamp(38px,6.4dvh,46px)}
+.hacts{margin-top:clamp(14px,3.4dvh,34px)}
+.scroll:has(.hh){padding-bottom:calc(112px + env(safe-area-inset-bottom))!important;overflow-y:auto}
+.hh-sync{display:inline-flex;align-items:center;gap:6px;margin-top:clamp(6px,1.4dvh,12px);padding:6px 12px;border:0;border-radius:999px;background:rgba(255,255,255,.55);color:#4A5568;font:500 12.5px/1 inherit;font-family:inherit;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.hh-sync:active{transform:scale(.96)}.hh-sync:disabled{cursor:default}
+.hh-sync.spin svg{animation:sync-spin 1s linear infinite}
+@keyframes sync-spin{to{transform:rotate(360deg)}}
+:root[data-theme="dark"] .hh-sync{background:rgba(255,255,255,.12);color:rgba(242,242,244,.85)}
+/* v8b: compacta o início para caber em telas baixas (Safari com barras) */
+.hh .mq{--s:clamp(78px,14dvh,160px)!important;margin-top:clamp(-22px,-2.6dvh,-8px)}
+.hh-bub{min-height:34px;padding:8px 14px}
+.hh .mq-sh{height:8px;margin:0 0 clamp(2px,1dvh,14px)}
+.hh-m{height:34px}.hh-m .icon-btn{height:30px}
+.hh-k{margin-top:0;font-size:13px}
+.hh-sync{padding:5px 11px;font-size:12px;margin-top:clamp(4px,1dvh,10px)}
+.hacts{margin-top:clamp(10px,2.2dvh,28px);gap:16px}
+.hact{gap:6px;font-size:12px}.hact i{width:50px;height:50px}
+@media (max-height:700px){.hh .mq{--s:68px!important}.hh .mq-sh{display:none}.hh-v.big{font-size:36px!important}.hacts{margin-top:8px}.hact i{width:44px;height:44px}.hh-m{height:28px}}

@@ -1,13 +1,13 @@
 :root{
   --bg:#F5F5F6;--card:#FFFFFF;--border:#E5E5E8;--text:#1D1D20;--muted:#6B6B72;--track:#E8E8EB;--line:#ECECEF;
   --soft:#EFEFF1;--good:#2F7D4F;--amber:#B45309;--warnbg:#FFF4E5;--warntext:#9A3412;--bar2:#D6D6DA;--pink:#BE185D;
-  --accent:#0A84FF;--accent-fill:#0A84FF;--accent-soft:rgba(10,132,255,.12);--shadow:0 0 0 .5px rgba(31,30,29,.05);color-scheme:light;
+  --accent:#2B2B30;--accent-fill:#2B2B30;--accent-soft:rgba(43,43,48,.08);--shadow:0 0 0 .5px rgba(31,30,29,.05);color-scheme:light;
   --bit:#14110F;--bit-screen:#2A2622;--serif:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",system-ui,sans-serif;
 }
 :root[data-theme="dark"]{
   --bg:#18181A;--card:#242427;--border:#35353A;--text:#F2F2F4;--muted:#A8A8B0;--track:#35353A;--line:#2D2D31;
   --soft:#2D2D31;--good:#5FC08A;--amber:#F2B04C;--warnbg:#3A2C16;--warntext:#F6C27A;--bar2:#48484E;--pink:#F472B6;
-  --accent:#4DA3FF;--accent-fill:#0A84FF;--accent-soft:rgba(77,163,255,.18);--shadow:none;color-scheme:dark;
+  --accent:#E6E6EA;--accent-fill:#3C3C42;--accent-soft:rgba(230,230,234,.14);--shadow:none;color-scheme:dark;
   --bit:#EDEAE0;--bit-screen:#1B1A18;
 }
 *{box-sizing:border-box}
@@ -806,9 +806,9 @@ body{font-size:13.5px}
 }
 
 /* Início v2 (estrutura Revolut) */
-.rv{background:#0A84FF;color:#fff;border-radius:28px;padding:16px 16px 20px;margin:0 0 12px}
+.rv{background:#25252A;color:#fff;border-radius:28px;padding:16px 16px 20px;margin:0 0 12px}
 .rv-bar{display:flex;gap:10px;align-items:center}
-.rv-av{width:38px;height:38px;border-radius:50%;background:#fff;color:#0A84FF;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.rv-av{width:38px;height:38px;border-radius:50%;background:#fff;color:#25252A;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
 .rv-search{flex:1;height:38px;border-radius:999px;border:0;background:rgba(255,255,255,.22);color:rgba(255,255,255,.85);text-align:left;padding:0 16px;font:inherit;font-size:14px;cursor:pointer}
 .rv-ib{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .rv-ib svg{width:18px;height:18px}

@@ -986,7 +986,9 @@
     const items = calItems(fx, off);
     const todayD = Number(TODAY.slice(8, 10));
     const upcoming = off === 0 ? items.filter((x) => !x.paid && x.d >= todayD) : items;
-    const total = upcoming.reduce((a, x) => a + x.amount, 0);
+    const inSel = (d) => !!c.sel && d >= c.sel.a && d <= c.sel.b;
+    const chosen = c.sel ? items.filter((x) => inSel(x.d)) : null;
+    const total = (chosen || upcoming).reduce((a, x) => a + x.amount, 0);
     const first = new Date(y, m - 1, 1), dim = new Date(y, m, 0).getDate();
     const lead = (first.getDay() + 6) % 7;
     const prevDim = new Date(y, m - 1, 0).getDate();
@@ -997,22 +999,24 @@
     const cell = (k) => {
       if (k.out) return '<div class="cd out"><span>' + k.d + '</span></div>';
       const its = items.filter((x) => x.d === k.d);
-      const isToday = off === 0 && k.d === todayD, sel = c.sel === k.d;
-      const cls = 'cd' + (isToday ? ' today' : '') + (sel ? ' sel' : '') + (its.length ? ' has' : '');
+      const isToday = off === 0 && k.d === todayD, sel = inSel(k.d);
+      const paidAll = its.length > 0 && its.every((x) => x.paid);
+      const tab = c.sel ? (c.sel.a === k.d ? 0 : -1) : ((isToday || (off !== 0 && k.d === 1)) ? 0 : -1);
+      const cls = 'cd' + (isToday ? ' today' : '') + (sel ? ' sel' : '') + (its.length ? ' has' : '') + (paidAll ? ' paid' : '');
       const inner = its.length
-        ? '<span class="cw">' + calIcon(its.find((x) => TsumiServices.domainFor(x.desc)) || its[0], 30) + '<small>' + (its.length > 1 ? '+' + its.length : k.d) + '</small></span>'
+        ? '<span class="cw">' + calIcon(its.find((x) => TsumiServices.domainFor(x.desc)) || its[0], 30) + '<small>' + (paidAll ? '&#10003;' : its.length > 1 ? '+' + its.length : k.d) + '</small></span>'
         : '<span>' + k.d + '</span>';
-      return '<button type="button" class="' + cls + '" data-act="cal-day" data-day="' + k.d + '" aria-label="' + k.d + ' de ' + mName(ym) + (its.length ? ', ' + its.map((x) => TsumiServices.nameFor(x.desc) + ' ' + BRL(x.amount)).join(', ') : ', sem vencimentos') + '"' + (sel ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + inner + '</button>';
+      return '<button type="button" class="' + cls + '" tabindex="' + tab + '" data-act="cal-day" data-day="' + k.d + '" aria-label="' + k.d + ' de ' + mName(ym) + (its.length ? ', ' + its.map((x) => TsumiServices.nameFor(x.desc) + ' ' + BRL(x.amount)).join(', ') : ', sem vencimentos') + '"' + (sel ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + inner + '</button>';
     };
     const wk = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
     const rings = Array.from({ length: 12 }, () => '<i></i>').join('');
-    let list = c.sel ? items.filter((x) => x.d === c.sel) : upcoming.slice();
+    let list = c.sel ? items.filter((x) => inSel(x.d)) : upcoming.slice();
     if (c.sort === 'amount') list.sort((a, b) => b.amount - a.amount);
     const wd = (x) => new Date(y, m - 1, x.d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '');
     const rows = list.length
       ? list.map((x) => '<div class="cu">' + calIcon(x, 38) + '<div class="cn"><b>' + esc(TsumiServices.nameFor(x.desc)) + '</b><span>' + esc(wd(x)) + (x.type === 'inst' ? ' · parcela ' + (x.n + off) + ' de ' + x.total : '') + '</span></div><b class="num">' + BRL(x.amount) + '</b></div>').join('')
-      : '<p class="muted small" style="padding:12px 0">' + (c.sel ? 'Nada vence neste dia.' : 'Nada mais vence neste mês.') + '</p>';
-    const label = off === 0 ? 'Restante neste mês' : 'A pagar em ' + mName(ym);
+      : '<p class="muted small" style="padding:12px 0">' + (c.sel ? 'Nada vence neste período.' : 'Nada mais vence neste mês.') + '</p>';
+    const label = c.sel ? (c.sel.a === c.sel.b ? 'Vence em ' + c.sel.a + ' de ' + mName(ym) : 'Vence de ' + c.sel.a + ' a ' + c.sel.b + ' de ' + mName(ym)) : off === 0 ? 'Restante neste mês' : 'A pagar em ' + mName(ym);
     return '<section class="fcal" aria-label="Calendário de fixos"><div class="ftot"><div class="num big">' + BRL(total) + '</div><p>' + label + '</p></div>' +
       '<div class="sheet' + (c.anim ? ' ' + c.anim : '') + '"><div class="rings" aria-hidden="true">' + rings + '</div>' +
       '<div class="ch"><h3>' + esc(mName(ym).replace(/^./, (a) => a.toUpperCase())) + ' <span>' + y + '</span></h3><div><button type="button" class="cnav" data-act="cal-prev" aria-label="Mês anterior"' + (off <= 0 ? ' disabled' : '') + '>&#8249;</button><button type="button" class="cnav" data-act="cal-next" aria-label="Próximo mês"' + (off >= 11 ? ' disabled' : '') + '>&#8250;</button></div></div>' +
@@ -1020,12 +1024,86 @@
       '<div class="cup"><div class="between"><h3>Próximos</h3><button type="button" class="csort" data-act="cal-sort">' + (c.sort === 'amount' ? 'Por valor' : 'Por data') + ' &#8964;</button></div>' +
       (c.sel ? '<button type="button" class="btn small" data-act="cal-clear" style="align-self:flex-start">Mostrar todos</button>' : '') + rows + '</div></section>';
   }
+  function refreshCal(focusDay) {
+    const el = document.querySelector('.fcal');
+    if (!el) { render(); return; }
+    const t = document.createElement('template');
+    t.innerHTML = fixedCalendar(fixed());
+    el.replaceWith(t.content.firstElementChild);
+    if (focusDay) { const b = document.querySelector('.fcal .cd[data-day="' + focusDay + '"]'); if (b) b.focus({ preventScroll: true }); }
+  }
+  const reduceMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   function calGo(delta) {
     const c = state.cal, n = Math.min(11, Math.max(0, c.off + delta));
-    if (n === c.off) return;
-    c.off = n; c.sel = null; c.anim = delta > 0 ? 'next' : 'prev';
-    render();
-    setTimeout(() => { c.anim = null; }, 600);
+    if (n === c.off) return false;
+    c.off = n; c.sel = null; c.anim = reduceMotion() ? null : (delta > 0 ? 'next' : 'prev');
+    refreshCal();
+    const sh = document.querySelector('.fcal .sheet');
+    if (sh && c.anim) sh.addEventListener('animationend', () => { c.anim = null; sh.classList.remove('next', 'prev'); }, { once: true });
+    return true;
+  }
+  function calPick(d, extend) {
+    const c = state.cal;
+    if (extend && c.sel) c.sel = { a: Math.min(c.sel.a, d), b: Math.max(c.sel.b, d), anchor: c.sel.anchor || c.sel.a };
+    else if (c.sel && c.sel.a === d && c.sel.b === d) c.sel = null;
+    else c.sel = { a: d, b: d, anchor: d };
+    refreshCal(d);
+  }
+  function calKey(e) {
+    const c = state.cal;
+    if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); calGo(e.key === 'PageDown' ? 1 : -1); const nb = document.querySelector('.fcal .cd[tabindex="0"]'); if (nb) nb.focus({ preventScroll: true }); return; }
+    if (e.key === 'Escape') { if (c.sel) { e.preventDefault(); const f = c.sel.a; c.sel = null; refreshCal(f); } return; }
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    const cur = e.target.closest && e.target.closest('.cd[data-day]');
+    if (!step || !cur) return;
+    e.preventDefault();
+    const [y, m] = addM(CUR, c.off).split('-').map(Number), dim = new Date(y, m, 0).getDate();
+    const next = Math.min(dim, Math.max(1, Number(cur.dataset.day) + step));
+    if (e.shiftKey) {
+      const an = c.sel ? (c.sel.anchor || c.sel.a) : Number(cur.dataset.day);
+      c.sel = { a: Math.min(an, next), b: Math.max(an, next), anchor: an };
+      refreshCal(next);
+    } else {
+      document.querySelectorAll('.fcal .cd[tabindex="0"]').forEach((b) => { b.tabIndex = -1; });
+      const b = document.querySelector('.fcal .cd[data-day="' + next + '"]');
+      if (b) { b.tabIndex = 0; b.focus(); }
+    }
+  }
+  /* Arrastar a página para virar o mês: só transform (compositor), sem re-render durante o gesto */
+  function calDrag() {
+    let st = null, moved = false;
+    const root = document.getElementById('scroll') || document;
+    root.addEventListener('pointerdown', (e) => {
+      const sh = e.target.closest && e.target.closest('.fcal .sheet');
+      if (!sh || e.button > 0 || reduceMotion() || e.target.closest('.cnav')) return;
+      st = { sh, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, dx: 0, w: sh.offsetWidth };
+    });
+    root.addEventListener('pointermove', (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!st.on) {
+        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) { if (Math.abs(dy) > 10) st = null; return; }
+        st.on = true; try { st.sh.setPointerCapture(e.pointerId); } catch (x) { /* ignorado */ }
+        st.sh.style.willChange = 'transform'; st.sh.style.transition = 'none';
+      }
+      const c = state.cal, blocked = (dx < 0 && c.off >= 11) || (dx > 0 && c.off <= 0);
+      const t = dx * (blocked ? 0.18 : 1);
+      st.dx = dx;
+      st.sh.style.transform = 'translate3d(' + t + 'px,0,0) rotate(' + (t / st.w * 7).toFixed(2) + 'deg)';
+    });
+    const end = () => {
+      if (!st) return;
+      const sh = st.sh, on = st.on, dx = st.dx, w = st.w; st = null;
+      if (!on) return;
+      moved = true; setTimeout(() => { moved = false; }, 60);
+      sh.style.willChange = '';
+      if (Math.abs(dx) > w * 0.1 && calGo(dx < 0 ? 1 : -1)) return;
+      sh.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1)'; sh.style.transform = '';
+      sh.addEventListener('transitionend', () => { sh.style.transition = ''; }, { once: true });
+    };
+    root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
+    document.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+    document.addEventListener('keydown', (e) => { if (e.target.closest && e.target.closest('.fcal')) calKey(e); });
   }
 
   /* ---------- Investimentos ---------- */
@@ -1440,9 +1518,9 @@
     'toggle-logos': () => { try { localStorage.setItem('mg-logos', logosOn() ? '0' : '1'); } catch (e) { /* ignorado */ } render(); },
     'cal-prev': () => calGo(-1),
     'cal-next': () => calGo(1),
-    'cal-day': (el) => { const d = Number(el.dataset.day); state.cal.sel = state.cal.sel === d ? null : d; render(); },
-    'cal-clear': () => { state.cal.sel = null; render(); },
-    'cal-sort': () => { state.cal.sort = state.cal.sort === 'date' ? 'amount' : 'date'; render(); },
+    'cal-day': (el) => { calPick(Number(el.dataset.day), !!(window.event && window.event.shiftKey)); },
+    'cal-clear': () => { state.cal.sel = null; refreshCal(); },
+    'cal-sort': () => { state.cal.sort = state.cal.sort === 'date' ? 'amount' : 'date'; refreshCal(); },
     sheet: () => { $('#sheetBg').hidden = false; $('#sheet').hidden = false; requestAnimationFrame(() => document.body.classList.add('sh-open')); },
     'sheet-x': () => closeSheet(),
     setcard: (el) => { state.card = el.dataset.id; render(); },
@@ -1830,6 +1908,7 @@
     show('app');
     render();
     autoSync();
+    calDrag();
   }
   initTheme();
   boot().catch(() => showProblem(0, null));

@@ -1287,3 +1287,19 @@ html,body{overscroll-behavior:none}
 .fcal .cd.paid .cw small{background:var(--good);color:#fff;box-shadow:none}
 .fcal .cd:focus-visible,.fcal .cnav:focus-visible,.fcal .csort:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fcal .sheet.next,.fcal .sheet.prev{will-change:transform,opacity}
+
+/* v11: Início compacto no desktop — mascote à esquerda, valores à direita */
+.hh-l,.hh-r{display:contents}
+@media (min-width:900px){
+  .hh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;column-gap:clamp(24px,5vw,72px);max-width:880px;margin:0 auto;padding-top:clamp(8px,4dvh,48px)}
+  .hh-l,.hh-r{display:flex;flex-direction:column;align-items:center;min-width:0}
+  .hh-l{justify-self:end}
+  .hh-r{justify-self:start}
+  .hh .mq{--s:clamp(96px,22dvh,180px)!important;margin-top:0}
+  .hh .mq-sh{display:block;margin:2px 0 0}
+  .hh-bub{margin-bottom:12px}
+  .hh .hh-v.big{font-size:clamp(38px,7dvh,52px)}
+  .hh-k{margin-top:clamp(4px,1dvh,8px)}
+  .hacts{margin-top:clamp(12px,3dvh,24px);gap:16px}
+  .hact i{width:48px;height:48px}
+}

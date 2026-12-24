@@ -8,6 +8,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 - O app passa a se chamar Cora (antes Lumière, e antes disso Tsumi). Backups feitos com os nomes antigos continuam sendo aceitos.
 ## [Não lançado]
 ### Alterado
+- Páginas mais compactas no celular: menos espaço vazio em todas as abas, e o Início cabe inteiro na tela, sem a barra de navegação cobrir os botões
 - Projeto renomeado de Tsumi para **Lumière**. Backups feitos com o nome antigo continuam sendo aceitos
 
 ## [1.4.0] - 2026-12-22

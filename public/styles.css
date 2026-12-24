@@ -1377,3 +1377,8 @@ html,body{overscroll-behavior:none}
 .fcal .cd.today>span:not(.cw){width:27px;height:27px;font-size:14px}
 .fcal .cw small{font-size:9.5px;height:14px;min-width:14px;right:-6px;bottom:-4px;padding:0 3px;border-radius:7px}
 .fcal .cup{margin-top:26px}
+
+.hh-bub{display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;width:260px;max-width:100%;height:58px;min-height:0;padding:6px 16px;line-height:1.3}
+.hh-bub>span{opacity:0;transition:opacity .2s linear}
+.hh-bub>span.on{opacity:1}
+@media (max-height:700px){.hh-bub{height:48px;padding:4px 14px;font-size:13px}}

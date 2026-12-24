@@ -662,7 +662,8 @@
     if (sb.total > 0) msgs.push('Você paga ' + BRL(sb.total) + ' por mês em assinaturas.');
     if (unc) msgs.push(unc + (unc > 1 ? ' compras estão sem categoria.' : ' compra está sem categoria.'));
     let i = 0;
-    const show = () => { el.classList.remove('on'); setTimeout(() => { if (!el.isConnected) return; el.textContent = msgs[i % msgs.length]; el.classList.add('on'); i++; }, 220); };
+    el.innerHTML = '<span></span>'; const tx = el.firstChild; el.classList.add('on');
+    const show = () => { tx.classList.remove('on'); setTimeout(() => { if (!el.isConnected) return; tx.textContent = msgs[i % msgs.length]; tx.classList.add('on'); i++; }, 200); };
     show(); if (msgs.length > 1) bubT = setInterval(show, 4200);
   }
   function openB(html) { $('#sheetBin').innerHTML = html; $('#sheetBg').hidden = false; $('#sheetB').hidden = false; requestAnimationFrame(() => document.body.classList.add('shb-open')); }

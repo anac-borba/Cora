@@ -3,13 +3,29 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
 
-## 1.5.0 — 23/12/2026
-
-- O app passa a se chamar Cora (antes Lumière, e antes disso Tsumi). Backups feitos com os nomes antigos continuam sendo aceitos.
-## [Não lançado]
+## [1.6.0] - 2026-12-24
+### Adicionado
+- A Penny entende texto livre: "gastei 89 na shein" registra, "cabe um tênis de 200?" calcula e "quanto gastei com ifood?" soma. Tudo por regras, no aparelho, em português e em inglês
+- App em inglês (Configurações → Idioma)
+- O calendário mostra todas as compras do mês, inclusive dos meses anteriores, e o que ainda vence. Tocar em um dia abre um balão com os gastos dele
+- Logos de mais de 150 marcas e desenhos por tipo de gasto (padaria, farmácia, mercado) quando não há marca
+- Foto do cupom ou do comprovante de Pix na Penny: o texto é lido no aparelho e nada é registrado sem confirmar
+- A Penny entende valores por extenso ("deu dezoito no Uber")
+- Saldo de cada banco conectado no Início, com o total
+- Categoria sugerida ao lançar um gasto, pelo histórico e pelo nome
+- Um lançamento feito à mão (fora dinheiro) é substituído pela transação do banco quando ela chega, sem contar duas vezes
 ### Alterado
+- As abas Gastos e Calendário viraram uma só. A busca, os filtros e as entradas ficam em "Todas as transações"
+- No calendário, a página fica parada e só a lista de compras rola. No computador, o calendário fica à esquerda e a lista à direita, e a página enrola ao virar o mês
+- Logos ocupam o quadrado inteiro, sem borda branca. Parte deles agora vem do próprio app, sem consulta externa
+- Configurações refeitas: uma lista só, em quatro grupos, sem textos explicativos
+### Removido
+- Código sem uso da antiga tela de resumo
+
+## [1.5.0] - 2026-12-23
+### Alterado
+- O app passa a se chamar Cora (antes Lumière, e antes disso Tsumi). Backups feitos com os nomes antigos continuam sendo aceitos
 - Páginas mais compactas no celular: menos espaço vazio em todas as abas, e o Início cabe inteiro na tela, sem a barra de navegação cobrir os botões
-- Projeto renomeado de Tsumi para **Lumière**. Backups feitos com o nome antigo continuam sendo aceitos
 
 ## [1.4.0] - 2026-12-22
 ### Adicionado

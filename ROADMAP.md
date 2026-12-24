@@ -19,6 +19,9 @@
 - [x] Aviso de categoria acima da média no Início
 - [x] Meta com prazo e quanto guardar por mês
 - [x] Backup e restauração dos dados em JSON
+- [x] Registrar e perguntar em texto livre
+- [x] App em inglês
+- [x] Calendário com todas as compras
 
 ## Próximos passos
 - [ ] Continuar separando o `app.js` em módulos (feito: `calc.js`, `exportar.js`, `armazenamento.js`; faltam telas e ações) e migrar o front para TypeScript

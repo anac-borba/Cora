@@ -1,7 +1,7 @@
 import { send, sameOrigin } from '../lib/http';
 import { isAuthed } from '../lib/session';
 import * as pluggy from '../lib/pluggy';
-import { normalizeAccount, normalizeTx, normalizeInvestment } from '../lib/normalize';
+import { bankOf, normalizeAccount, normalizeTx, normalizeInvestment } from '../lib/normalize';
 import { demoData } from '../lib/demo';
 import type { Account, AppData, Investment, Page, PluggyAccount, PluggyInvestment, Req, Res, Tx } from '../lib/types';
 
@@ -24,8 +24,10 @@ async function loadAll(c: pluggy.Creds): Promise<AppData> {
   let itemUpdatedAt: string | null = null;
 
   for (const itemId of c.items) {
+    let connector: string | null = null;
     try {
-      const item = await pluggy.get<{ consentExpiresAt?: string | null; lastUpdatedAt?: string | null }>('/items/' + encodeURIComponent(itemId));
+      const item = await pluggy.get<{ connector?: { name?: string | null } | null; consentExpiresAt?: string | null; lastUpdatedAt?: string | null }>('/items/' + encodeURIComponent(itemId));
+      connector = (item && item.connector && item.connector.name) || null;
       if (item && item.lastUpdatedAt && (!itemUpdatedAt || item.lastUpdatedAt < itemUpdatedAt)) itemUpdatedAt = item.lastUpdatedAt;
       if (item && item.consentExpiresAt) {
         const d = String(item.consentExpiresAt).slice(0, 10);
@@ -34,7 +36,8 @@ async function loadAll(c: pluggy.Creds): Promise<AppData> {
     } catch (e) { /* opcional */ }
 
     const accRes = await pluggy.get<Page<PluggyAccount>>('/accounts', { itemId });
-    const accs = ((accRes && accRes.results) || []).map(normalizeAccount);
+    const raw = (accRes && accRes.results) || [], bank = bankOf(connector, raw);
+    const accs = raw.map((a) => normalizeAccount(a, bank));
     accounts.push(...accs);
 
     for (const acc of accs) {

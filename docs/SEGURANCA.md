@@ -48,6 +48,7 @@ A mesma revisão limitou a leitura de CBOR truncado, que podia prender o servido
 - **WebAuthn próprio.** Foi escrito para aprender e cobre só o necessário (ES256, sem atestado). Em um produto com usuários, o certo é usar uma biblioteca auditada.
 - **`style-src 'unsafe-inline'`.** As telas usam estilos embutidos. Scripts embutidos continuam bloqueados.
 - **Confiança em terceiros.** Vercel, Pluggy e Upstash processam os dados.
+- **Foto do cupom.** A imagem é lida no navegador pelo Tesseract, servido pelo próprio app, e não sai do aparelho nem fica guardada. Para isso, a política de conteúdo libera WebAssembly (`wasm-unsafe-eval`), mas não `eval`.
 
 ## Se uma chave vazar
 

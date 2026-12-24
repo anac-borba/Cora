@@ -114,9 +114,10 @@ export function demoData(): AppData {
   return {
     meta: { demo: true, generatedAt: now.toISOString(), consentExpiresAt: null },
     accounts: [
-      { id: 'demo-cc', kind: 'checking', name: 'Conta corrente', balance: 1840.35, credit: null },
+      { id: 'demo-cc', kind: 'checking', name: 'Conta corrente', balance: 1840.35, bank: 'Itaú', credit: null },
+      { id: 'demo-nu', kind: 'checking', name: 'Conta Nubank', balance: 312.6, bank: 'Nubank', credit: null },
       {
-        id: 'demo-card', kind: 'card', name: 'Cartão Itaú', balance: null,
+        id: 'demo-card', kind: 'card', name: 'Cartão Itaú', balance: null, bank: 'Itaú',
         credit: {
           limit: 8000, available: 6673.6,
           dueDate: iso(nextDue.getFullYear(), nextDue.getMonth(), nextDue.getDate()),

@@ -42,7 +42,7 @@ async function main(): Promise<void> {
     check(/subiu \d+%/.test(await page.locator('#sheetB').innerText()), 'Avisos mostram o reajuste da assinatura');
     await page.keyboard.press('Escape');
 
-    await page.click('.dock [data-tab=gastos]');
+    await page.click('.dock [data-tab=calendario]'); await page.click('.cal-top [data-act=all-tx]');
     await page.waitForSelector('button.tx');
     await page.locator('button.tx').filter({ hasText: /Mercado|Uber|Ração/ }).first().click();
     const sw = page.locator('button.sw[data-act=toggle-fixed]');
@@ -59,13 +59,45 @@ async function main(): Promise<void> {
     await page.click('.dock [data-tab=calendario]');
     await page.waitForSelector('.fcal .cd');
     await page.click('[data-act=cal-next]');
-    check(/A pagar em/.test(await page.locator('.fcal .ftot').innerText()), 'calendário de fixos avança o mês');
+    check(/conta/.test(await page.locator('.fcal .ftot').innerText()), 'calendário avança o mês e mostra o que vence');
     await page.click('.fcal .cd.has');
-    check(await page.locator('.fcal .cd.sel').count() === 1, 'calendário seleciona o dia tocado');
+    await page.waitForSelector('.cpop.on');
+    check(/R\$/.test(await page.locator('.cp-l').innerText()), 'calendário abre o balão do dia tocado');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.cpop', { state: 'detached' });
     await page.click('[data-act=cal-prev]');
-    check(/Restante neste mês/.test(await page.locator('.fcal .ftot').innerText()), 'calendário volta ao mês atual');
+    check(/compra/.test(await page.locator('.fcal .ftot').innerText()), 'calendário volta ao mês atual com os gastos');
+    const rola = await page.evaluate(() => { const l = document.querySelector('.cup-l') as HTMLElement, s = document.querySelector('#scroll') as HTMLElement; l.scrollTop = 200; s.scrollTop = 200; return [l.scrollTop, s.scrollTop]; });
+    check(rola[0]! > 0 && rola[1] === 0, 'só a lista de compras rola, a página fica parada');
+
+    await page.click('.dock [data-tab=penny]');
+    await page.fill('#pnq', 'gastei 89 na shein');
+    await page.press('#pnq', 'Enter');
+    await page.waitForSelector('[data-act=undo-entry]');
+    const resposta = await page.locator('.pn-msgs').innerText();
+    check(/Shein/.test(resposta) && /Compras/.test(resposta), 'Penny registra um gasto escrito em texto livre');
+    await page.click('[data-act=undo-entry]');
+    check(/Lançamento desfeito/.test(await page.locator('.pn-msgs').innerText()), 'lançamento da Penny pode ser desfeito');
+
+    const cupom = await page.evaluate(() => {
+      const c = document.createElement('canvas'); c.width = 620; c.height = 560;
+      const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 620, 560); g.fillStyle = '#111'; g.font = '30px monospace';
+      ['PADARIA PAO QUENTE', 'CNPJ 12.345.678/0001-90', 'CUPOM FISCAL', 'CAFE COM LEITE       6,50', 'PAO NA CHAPA         7,50', 'TOTAL R$            14,00', 'CARTAO DE DEBITO    14,00'].forEach((l, i) => g.fillText(l, 40, 70 + i * 66));
+      return c.toDataURL('image/png').split(',')[1]!;
+    });
+    await page.setInputFiles('#receiptFile', { name: 'cupom.png', mimeType: 'image/png', buffer: Buffer.from(cupom, 'base64') });
+    await page.waitForSelector('[data-act=rc-yes]', { timeout: 60000 });
+    const lido = await page.locator('.pn-msgs').innerText();
+    check(/Padaria/i.test(lido) && /14,00/.test(lido), 'foto do cupom é lida no aparelho');
+    await page.click('[data-act=rc-yes]');
+    check(await page.locator('[data-act=undo-entry]').count() === 1, 'cupom confirmado vira lançamento');
+    await page.click('[data-act=undo-entry]');
 
     await page.click('.h-av'); await page.click('.sh-i[data-tab=config]');
+    await page.click('[data-act=set-lang][data-id=en]');
+    check(/Settings[\s\S]*Monthly budget/.test(await page.locator('#view').innerText()), 'app troca para inglês');
+    await page.click('[data-act=set-lang][data-id=pt]');
+    check(/Configurações[\s\S]*Orçamento mensal/.test(await page.locator('#view').innerText()), 'e volta para português');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=export-csv]')]);
     check(/\.csv$/.test(dl.suggestedFilename()), 'exporta CSV');
 

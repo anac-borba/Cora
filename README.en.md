@@ -9,10 +9,10 @@ A personal finance dashboard that reads my Itaú bank account through **Open Fin
 
 **[Open the live demo](https://anac-borba.github.io/Cora/)** · fictional data, no login
 
-![The demo: home screen, card, fixed costs and investments](docs/demo.gif)
+![The demo: home screen, spending calendar, Penny and settings](docs/demo.gif)
 
 <p align="center">
-  <img src="docs/inicio-claro.png" width="100%" alt="Home screen on desktop, light theme: monthly budget, fixed costs, card and spending by category">
+  <img src="docs/inicio-claro.png" width="100%" alt="Home screen on desktop, light theme: how much is left to spend this month">
 </p>
 
 ## Why
@@ -28,6 +28,11 @@ I tracked my spending in a spreadsheet, but it was all manual and I forgot to lo
 - **Simulates a purchase** over the next 13 months (Pix, upfront or installments)
 - Tracks **investments** and **goals**
 - Signs in with **Face ID / Touch ID** or a password
+- **Calendar** with every purchase of the month and what is still due
+- Reads a **receipt photo** on the device, without uploading it
+- Shows the **balance of each connected bank**
+- **Free-text chat**: "spent 30 at the bakery", "can I afford 200 shoes?", "how much did I spend on ifood?"
+- Available in **Portuguese and English**
 - **Exports** all transactions to CSV
 - Opens without internet (app files only). Optionally keeps the last reading on the device, off by default
 

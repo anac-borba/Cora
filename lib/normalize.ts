@@ -81,13 +81,35 @@ function num(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export function normalizeAccount(a: PluggyAccount): Account {
+const BANK_CODES: Record<string, string> = {
+  '001': 'Banco do Brasil', '033': 'Santander', '077': 'Inter', '104': 'Caixa', '237': 'Bradesco', '260': 'Nubank', '290': 'PagBank', '323': 'Mercado Pago', '336': 'C6 Bank', '341': 'Itaú', '380': 'PicPay', '748': 'Sicredi', '756': 'Sicoob'
+};
+const BANK_NAMES: Array<[string, RegExp]> = [
+  ['Itaú', /\bitau\b/], ['Nubank', /nubank|\bnu\b/], ['Inter', /\binter\b/], ['C6 Bank', /\bc6\b/], ['Santander', /santander/], ['Bradesco', /bradesco/], ['Banco do Brasil', /banco do brasil|ourocard/],
+  ['Caixa', /\bcaixa\b/], ['Mercado Pago', /mercado ?pago/], ['PicPay', /picpay/], ['PagBank', /pagbank|pagseguro/], ['Sicredi', /sicredi/], ['Sicoob', /sicoob/]
+];
+
+export function bankOf(connector: string | null | undefined, accounts: PluggyAccount[]): string | null {
+  const find = (s: unknown) => { const t = strip(s), hit = BANK_NAMES.find(([, re]) => re.test(t)); return hit ? hit[0] : null; };
+  const named = find(connector);
+  if (named) return named;
+  for (const a of accounts) {
+    const m = /^(\d{3})\//.exec(String((a.bankData && a.bankData.transferNumber) || ''));
+    if (m && BANK_CODES[m[1]!]) return BANK_CODES[m[1]!]!;
+  }
+  for (const a of accounts) { const n = find(a.marketingName) || find(a.name); if (n) return n; }
+  const c = String(connector || '').trim();
+  return c && !/pluggy/i.test(c) ? c.slice(0, 30) : null;
+}
+
+export function normalizeAccount(a: PluggyAccount, bank: string | null = null): Account {
   const cd = a.creditData || {};
   return {
     id: a.id,
     kind: accountKind(a),
     name: a.marketingName || a.name || 'Conta',
     balance: num(a.balance),
+    bank,
     credit: accountKind(a) === 'card'
       ? {
           limit: num(cd.creditLimit),

@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { categorize } from '../lib/normalize';
+const chat = require('../public/conversa.js');
+const p = (s: string) => chat.parseMessage(s);
+
+test('mensagem: registra gasto', () => {
+  assert.deepEqual(p('gastei 89 na shein'), { type: 'add', amount: 89, desc: 'Shein', method: null, ago: 0 });
+  assert.deepEqual(p('Paguei R$ 1.250,90 de Condomínio no boleto ontem'), { type: 'add', amount: 1250.9, desc: 'Condomínio', method: 'Boleto', ago: 1 });
+  assert.deepEqual(p('comprei 2 cafés por 15 no pix'), { type: 'add', amount: 15, desc: '2 cafés', method: 'Pix', ago: 0 });
+  assert.deepEqual(p('gastei 20 no 99'), { type: 'add', amount: 20, desc: '99', method: null, ago: 0 });
+  assert.deepEqual(p('padaria 12,50 em dinheiro'), { type: 'add', amount: 12.5, desc: 'Padaria', method: 'Dinheiro', ago: 0 });
+  assert.equal(p('gastei 2 mil no notebook').amount, 2000);
+  assert.equal(p('gastei 30').desc, 'Gasto');
+});
+
+test('valor falado por extenso', () => {
+  assert.equal(chat.spoken('gastei cento e vinte e três'), 'gastei 123');
+  assert.equal(chat.spoken('dois mil e quinhentos'), '2500');
+  assert.equal(chat.spoken('um café e uma água'), 'um café e uma água');
+  assert.deepEqual(p('deu dezoito no Uber'), { type: 'add', amount: 18, desc: 'Uber', method: null, ago: 0 });
+  assert.equal(p('gastei dezoito e cinquenta na padaria').amount, 18.5);
+  assert.equal(p('gastei vinte e cinco reais e noventa centavos na farmácia').amount, 25.9);
+  assert.equal(p('spent thirty-five at the bakery').amount, 35);
+});
+
+test('mensagem em inglês: registra, calcula e soma', () => {
+  assert.deepEqual(p('I spent 30 at the bakery'), { type: 'add', amount: 30, desc: 'Bakery', method: null, ago: 0 });
+  assert.deepEqual(p('paid 1,200.50 for college in cash yesterday'), { type: 'add', amount: 1200.5, desc: 'College', method: 'Dinheiro', ago: 1 });
+  assert.deepEqual(p('can I afford 200 shoes?'), { type: 'fit', amount: 200, desc: 'shoes' });
+  assert.deepEqual(p('how much did I spend on iFood this month?'), { type: 'sum', term: 'ifood' });
+  assert.equal(p("I didn't spend 50"), null);
+});
+
+test('mensagem: não registra o que não é um gasto', () => {
+  for (const s of ['não gastei 50 hoje', 'gastei 50 com o quê?', 'quanto gastei em 2026', 'recebi 200 da minha mãe', 'gastei muito?', 'oi', '50', 'dia 24', 'meta 3000', 'meu maior gasto']) {
+    const r = p(s);
+    assert.notEqual(r && r.type, 'add', s);
+  }
+  assert.equal(p('comprei um tênis de 300 em 3x').type, 'installments');
+});
+
+test('mensagem: pergunta se cabe e quanto foi', () => {
+  assert.deepEqual(p('cabe um tênis de 200?'), { type: 'fit', amount: 200, desc: 'tênis' });
+  assert.equal(p('posso gastar 1.200 hoje?').amount, 1200);
+  assert.deepEqual(p('quanto gastei com iFood esse mês?'), { type: 'sum', term: 'ifood' });
+  assert.equal(p('quanto posso gastar por dia?'), null);
+  assert.equal(chat.matchQuestion('quanto posso gastar por dia?'), 'day');
+  assert.equal(chat.matchQuestion('What is due this week?'), 'week');
+});
+
+test('categoria sugerida: o histórico vence a regra', () => {
+  const txs = [{ kind: 'expense', desc: 'PADARIA DO ZE', category: 'Lazer', date: '2026-05-01' }];
+  assert.equal(chat.suggestCategory('padaria', txs), 'Lazer');
+  assert.equal(chat.suggestCategory('padaria', []), 'Alimentação');
+  assert.equal(chat.suggestCategory('padaria', [], () => false), null);
+  assert.equal(chat.suggestCategory('xyz', txs), null);
+});
+
+test('categoria sugerida: não contradiz as regras do servidor', () => {
+  const lines = fs.readFileSync(path.join(__dirname, '../eval/transacoes.csv'), 'utf8').trim().split('\n').slice(1);
+  const bad = lines.map((l) => l.split(',')[2] || '').filter((d) => { const a = chat.suggestCategory(d, []), b = categorize(d); return a && b && a !== b; });
+  assert.deepEqual(bad, []);
+});
+
+test('lançamento à mão some quando o mesmo gasto chega do banco', () => {
+  const m = { id: 'm1', amount: 89, date: '2026-05-10', kind: 'expense', wait: true, seen: ['velho'] };
+  const t = (id: string, date: string, amount = 89) => ({ id, date, amount, kind: 'expense' });
+  assert.deepEqual(chat.reconcile([m], [t('velho', '2026-05-10'), t('b1', '2026-05-12')]), { m1: 'b1' });
+  assert.deepEqual(chat.reconcile([m], [t('velho', '2026-05-10')]), {});
+  assert.deepEqual(chat.reconcile([m], [t('b1', '2026-05-20'), t('b2', '2026-05-10', 90)]), {});
+  assert.deepEqual(chat.reconcile([{ ...m, wait: false }], [t('b1', '2026-05-10')]), {});
+  assert.deepEqual(chat.reconcile([m, { ...m, id: 'm2' }], [t('b1', '2026-05-10')]), { m1: 'b1' });
+});

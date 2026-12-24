@@ -14,6 +14,7 @@ export interface Account {
   kind: AccountKind;
   name: string;
   balance: number | null;
+  bank: string | null;
   credit: { limit: number | null; available: number | null; dueDate: string | null; closeDate: string | null } | null;
 }
 
@@ -62,6 +63,7 @@ export interface PluggyAccount {
   name?: string | null;
   marketingName?: string | null;
   balance?: number | null;
+  bankData?: { transferNumber?: string | null } | null;
   creditData?: {
     creditLimit?: number | null;
     availableCreditLimit?: number | null;

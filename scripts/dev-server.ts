@@ -10,12 +10,14 @@ process.env.SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32
 const root = path.join(__dirname, '..');
 const pub = path.join(root, 'public');
 const port = Number(process.env.PORT) || 3000;
+const headers: Array<{ key: string; value: string }> = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')).headers[0].headers;
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json'
 };
 
 http.createServer(async (req, res) => {
+  headers.forEach((h) => res.setHeader(h.key, h.value));
   const url = new URL(req.url || '/', 'http://localhost');
   if (url.pathname.startsWith('/api/')) {
     const name = url.pathname.slice(5).replace(/[^a-z]/g, '');

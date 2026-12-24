@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { categorize, merchantKey, normalizeAccount, normalizeTx } from '../lib/normalize';
+import { bankOf, categorize, merchantKey, normalizeAccount, normalizeTx } from '../lib/normalize';
 import type { PluggyTx } from '../lib/types';
 
 const card = { kind: 'card' as const }, bank = { kind: 'checking' as const };
@@ -60,4 +60,11 @@ test('categorias: a do banco só entra quando nenhuma regra casa', () => {
   assert.equal(categorize('OUTBACK', 'Restaurants'), 'Alimentação');
   assert.equal(categorize('PETZ', 'Shopping'), 'Gatos');
   assert.equal(categorize('LOJA 4471', null), null);
+});
+
+test('banco da conta: conector, código do banco ou nome da conta', () => {
+  assert.equal(bankOf('Itaú Personnalité', []), 'Itaú');
+  assert.equal(bankOf('MeuPluggy', [{ id: 'a', bankData: { transferNumber: '260/0001/123-4' } }]), 'Nubank');
+  assert.equal(bankOf('MeuPluggy', [{ id: 'a', name: 'CONTA CORRENTE' }]), null);
+  assert.equal(bankOf(null, [{ id: 'a', marketingName: 'Banco Inter Conta' }]), 'Inter');
 });

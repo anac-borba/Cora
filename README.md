@@ -14,10 +14,10 @@ Painel pessoal de finanças que lê minha conta do Itaú pelo **Open Finance** e
 
 **[Abrir a demonstração](https://anac-borba.github.io/Cora/)** · dados fictícios, sem login
 
-![A demonstração: tela inicial, cartão, gastos fixos e investimentos](docs/demo.gif)
+![A demonstração: tela inicial, calendário de gastos, Penny e configurações](docs/demo.gif)
 
 <p align="center">
-  <img src="docs/inicio-claro.png" width="100%" alt="Tela inicial no computador, tema claro: orçamento do mês, fixos, cartão e gastos por categoria">
+  <img src="docs/inicio-claro.png" width="100%" alt="Tela inicial no computador, tema claro: quanto ainda dá para gastar no mês">
 </p>
 <p align="center">
   <img src="docs/inicio-escuro.png" width="49%" alt="Tela inicial no tema escuro">
@@ -27,7 +27,7 @@ Painel pessoal de finanças que lê minha conta do Itaú pelo **Open Finance** e
 <p align="center">
   <img src="docs/celular-inicio.png" width="32%" alt="Início no celular">
   <img src="docs/celular-gastos.png" width="32%" alt="Gastos no celular">
-  <img src="docs/celular-fixos.png" width="32%" alt="Fixos no celular">
+  <img src="docs/celular-calendario.png" width="32%" alt="Calendário de gastos no celular">
 </p>
 
 <sub>Layout do computador, no modo demonstração, com valores fictícios. Nas imagens do celular, o menu vira uma barra de ícones. Veja ao vivo na demonstração.</sub>
@@ -45,6 +45,11 @@ Eu controlava meus gastos numa planilha do Excel, mas era tudo manual e eu esque
 - **Simula uma compra** nos próximos 13 meses (Pix, à vista ou parcelado)
 - Acompanha **investimentos** e **metas**
 - Entra com **Face ID / Touch ID** ou senha
+- Lê a **foto do cupom** no próprio aparelho, sem enviar a imagem
+- Mostra o **saldo de cada banco** conectado
+- Conversa em **texto livre**: "gastei 89 na shein", "cabe um tênis de 200?", "quanto gastei com ifood?"
+- Funciona em **português e inglês**
+- **Calendário** com todas as compras do mês e o que ainda vence
 - **Exporta** todas as transações em CSV, que abre direto no Excel, e faz **backup** dos seus dados em JSON
 - Avisa quando uma categoria passa da **sua média** e calcula **quanto guardar por mês** para cada meta com prazo
 
@@ -78,7 +83,7 @@ A avaliação revelou erros que passavam despercebidos: "im**posto**" virava Tra
 
 | Decisão | Motivo | Custo |
 |---|---|---|
-| Sem dependências em produção | Menos código de terceiros perto de dados bancários | Mais código para manter e testar |
+| Sem dependências em produção, fora o leitor de cupom | Menos código de terceiros perto de dados bancários | Mais código para manter e testar |
 | Front-end sem framework | Um app de uma pessoa, com poucas telas, abre rápido e não precisa de build | `app.js` ficou grande; com mais gente mexendo, eu dividiria em componentes |
 | Regras em vez de IA para categorizar | Grátis, instantâneo e nenhuma compra sai para outro serviço | Estabelecimento desconhecido precisa de correção manual |
 | Sessão em cookie assinado, sem banco | Nada de sessão para guardar ou vazar | Não dá para encerrar um único aparelho; é preciso trocar o segredo |
@@ -111,7 +116,7 @@ Abre em http://localhost:3000 no modo demonstração. A senha é `demo-1234`.
 ## Estrutura
 
 ```
-public/    app (telas em app.js, contas puras em calc.js, CSV e offline em exportar.js, dados em armazenamento.js)
+public/    app (telas em app.js, contas puras em calc.js, texto livre em conversa.js, inglês em idioma.js, marcas e ícones em servicos.js, CSV e offline em exportar.js, dados em armazenamento.js)
 api/       funções serverless: login, logout, dados, Face ID, armazenamento
 lib/       cliente Pluggy, normalização, sessão, WebAuthn, dados fictícios
 demo/      API simulada da demonstração pública
@@ -136,3 +141,5 @@ Configure em **Settings → Environment Variables**:
 **Sincronizar entre aparelhos (opcional):** em **Storage**, adicione o **Upstash Redis** no plano gratuito. Ele cria sozinho `KV_REST_API_URL` e `KV_REST_API_TOKEN`. Depois, faça um novo deploy.
 
 **Renovar a autorização:** o consentimento do Open Finance expira em 12 meses, e o app avisa 30 dias antes. Para renovar, entre no [Meu Pluggy](https://meu.pluggy.ai) e autorize o banco de novo.
+
+Leitura de cupom com [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache 2.0). Logos do [Simple Icons](https://simpleicons.org) (CC0) e desenhos do [Lucide](https://lucide.dev) (ISC). As marcas pertencem aos seus donos.

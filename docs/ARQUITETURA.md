@@ -34,7 +34,7 @@ flowchart LR
 
 | Pasta | Responsabilidade |
 |---|---|
-| `public/` | Interface. `app.js` guarda o estado e as telas; `calc.js` as contas puras (testadas); `exportar.js` o CSV e a cópia offline e `armazenamento.js` a leitura e gravação dos dados (testados); `ilustracoes.js` os ícones; `styles.css` o tema (variáveis CSS para claro/escuro e cor de destaque) |
+| `public/` | Interface. `app.js` guarda o estado e as telas; `calc.js` as contas puras (testadas); `conversa.js` a leitura de texto livre (testada); `cupom.js` a leitura da foto do cupom (testada), que só baixa o leitor de `ocr/` no primeiro uso; `idioma.js` a tradução para inglês, aplicada sobre a tela (testada); `servicos.js` as marcas e os ícones, com os logos em `marcas/`; `exportar.js` o CSV e a cópia offline e `armazenamento.js` a leitura e gravação dos dados (testados); `ilustracoes.js` os ícones; `styles.css` o tema (variáveis CSS para claro/escuro e cor de destaque) |
 | `api/` | Uma função por rota, em TypeScript. Cada uma valida método, origem e sessão antes de agir |
 | `lib/` | Código compartilhado e testável: cliente da Pluggy, normalização, sessão, WebAuthn, dados de demonstração |
 | `scripts/` | Servidor local que imita a Vercel e gerador da demonstração pública |

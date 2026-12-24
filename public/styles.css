@@ -1382,3 +1382,63 @@ html,body{overscroll-behavior:none}
 .hh-bub>span{opacity:0;transition:opacity .2s linear}
 .hh-bub>span.on{opacity:1}
 @media (max-height:700px){.hh-bub{height:48px;padding:4px 14px;font-size:13px}}
+
+/* v15: páginas compactas no celular — menos espaço vazio, mesmo tamanho de toque (44px nos botões principais) */
+@media (max-width:899px){
+  .scroll{padding-top:max(8px,env(safe-area-inset-top))!important}
+  .scroll:not(:has(.hh)){padding-bottom:calc(98px + env(safe-area-inset-bottom))!important}
+  .on-penny .scroll{padding-bottom:calc(210px + env(safe-area-inset-bottom))!important}
+  .head{margin:0 0 2px}
+  .head:has(.h-back:not([hidden])){margin-top:0}
+  .head .h-back{left:52px;top:0;height:44px;padding:0 8px!important;margin:0}
+  #view.go,#view{gap:10px}
+  .page-h{margin:0 0 2px}.page-h h2{font-size:27px;line-height:1.2}
+  .card{padding:14px;border-radius:20px}
+  .stack,.fcal .cup{gap:10px}
+  .pn-note{margin:-4px 0 4px;font-size:13.5px}
+  /* Início */
+  .dash.hh{margin-top:0;gap:0}
+  .hh-bub{height:44px;padding:4px 14px;margin-bottom:12px;font-size:13px;line-height:1.25}
+  .hh-ring{--rs:clamp(76px,13dvh,112px)}
+  .hh-ring::before{inset:10px}
+  .hh-m{height:32px;margin-top:4px}
+  .hh .hh-v.big{font-size:clamp(36px,6dvh,44px)!important}
+  .hh-s{margin-top:0;font-size:13px}
+  .hh-rows{display:block;margin-top:8px}
+  .hh-rw{padding:6px 0;font-size:14.5px}
+  .hh-rw>span{flex:1;min-width:0}
+  .hh-rw small{margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hh-sync{margin-top:4px}
+  .hacts{margin-top:8px}
+  .hact i{width:44px;height:44px}
+  .scroll:has(.hh){padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}
+  /* Calendário */
+  .cal-nav{padding-top:0}
+  .ftot{padding:4px 0 22px}
+  .ftot .big{font-size:40px}.ftot p{margin-top:2px}
+  .fcal .sheet{padding:18px 14px 6px}
+  .fcal .ch,.fcal .cwk{margin-bottom:6px}
+  .fcal .cup{margin-top:18px}
+  /* Gastos */
+  #txcard{gap:8px}#txcard .split{margin-bottom:0}
+  #txcard .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
+  #txcard .chips::-webkit-scrollbar{display:none}
+  #txcard .chips .chip{flex:none}
+  .dayh{margin-top:8px}
+  .tx{padding:8px 0!important}
+  /* Fixos, Investimentos, Simulador e Configurações */
+  .card .item{padding-top:8px;padding-bottom:8px}
+  .params .param{padding:8px 12px;flex:1 1 0;min-width:0}
+  .params{flex-wrap:nowrap}
+  .card.acc{padding:2px 0}.card.acc .acc-h{padding:12px 14px}
+  .form-grid{gap:10px}
+  .sim-back{margin-block:-6px -8px}
+}
+@media (max-width:899px) and (max-height:680px){.hh-rw+.hh-rw{display:none}}
+/* telas muito baixas (iPhone SE com as barras do Safari): sobra espaço só para o essencial */
+@media (max-width:899px) and (max-height:620px){
+  .hh-rows{display:none}
+  .hh-ring{--rs:64px}.hh-ring::before{inset:7px}
+  .hh-bub{height:40px;margin-bottom:8px;padding-block:2px;font-size:12.5px;line-height:1.2}
+  .hh-m{height:28px;margin-top:0}
+}

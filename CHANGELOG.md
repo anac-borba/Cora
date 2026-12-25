@@ -2,6 +2,10 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.8.1] - 2026-12-25
+### Alterado
+- Ícone novo: a nuvem da Penny, inteira e centralizada
+
 ## [1.8.0] - 2026-12-25
 ### Corrigido
 - **Dois aparelhos não apagam mais o que o outro salvou.** O app gravava o pacote inteiro, então uma aba antiga no Mac podia apagar um lançamento feito no iPhone. Agora cada gravação confere a versão e junta as mudanças dos dois lados.

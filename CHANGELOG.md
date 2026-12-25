@@ -2,6 +2,18 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.7.0] - 2026-12-25
+### Adicionado
+- Teste de acessibilidade no CI (axe, WCAG 2.1 AA) em 88 combinações de tela, tamanho e tema
+- Notas do Lighthouse no README
+### Alterado
+- O front saiu de um `app.js` de 1.942 linhas para módulos em TypeScript estrito, em `front/`, juntados pelo esbuild. O código do app baixado no primeiro acesso caiu de 243 KB para 177 KB, antes da compressão
+### Corrigido
+- Leitores de tela agora anunciam o valor de cada compra; antes diziam só "Abrir" e o nome
+- Contraste de textos secundários, dos cartões de banco, da Penny e do botão Sair
+- Página com título e regiões principais, e a tela de senha fora do alcance do teclado enquanto as boas-vindas estão abertas
+### Removido
+- Rostos antigos do mascote e ações que nenhuma tela usava
 
 ## [1.6.0] - 2026-12-24
 ### Adicionado

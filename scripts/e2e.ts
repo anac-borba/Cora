@@ -5,7 +5,7 @@ const BASE = 'http://localhost:' + PORT;
 
 async function waitUp(): Promise<void> {
   for (let i = 0; i < 60; i++) {
-    try { if ((await fetch(BASE)).ok) return; } catch (e) { /* ainda subindo */ }
+    try { if ((await fetch(BASE)).ok) return; } catch (e) {}
     await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error('servidor não subiu');
@@ -19,8 +19,7 @@ async function main(): Promise<void> {
   const srv = spawn(process.execPath, ['--import', 'tsx', 'scripts/dev-server.ts'], { env: { ...process.env, PORT: String(PORT), DEMO: '1', APP_PASSWORD: 'demo-1234' }, stdio: 'ignore' });
   try {
     await waitUp();
-    const mod = 'playwright';
-    const { chromium } = await import(mod);
+    const { chromium } = await import('playwright');
     const browser = await chromium.launch();
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })).newPage();
     const erros: string[] = [];

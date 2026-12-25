@@ -1,0 +1,275 @@
+import type { Aba, Destaque, Grupo, Lancamento, Simulacao } from './tipos';
+import type { Botao, Tx } from './tipos';
+import * as exportar from './exportar';
+import * as idioma from './idioma';
+import { applyTheme, lookNow } from './aparencia';
+import { toast } from './avisos';
+import { dayLabel, logosOn } from './blocos';
+import { addM, diffM, parseNum, priceChanges } from './calc';
+import { addExpense, moveCat, off, offlineOn, saveNote, saveStore, snapClear, syncNow, undoable } from './dados';
+import { budgetValue, catsList, DATA, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
+import { faceDisable, faceEnable, faceLogin } from './faceid';
+import { t as T } from './idioma';
+import { closeDlg, closeSheet, dlg, openAdd, openB, openCatEdit, openCats, openFilter, openGoal, openRemoved, openTx, openValue, reopenDlg, setPickedColor } from './janelas';
+import { render } from './render';
+import { calGo, closePop, openPop, refreshCal } from './telas/calendario';
+import { txListHtml } from './telas/gastos';
+import { askPenny, PQ, readReceipt, receiptOf } from './telas/penny';
+import { $, BRL, campo, CUR, esc, perto, TODAY } from './util';
+
+function goList(setup: () => void): void {
+  setup(); state.tab = 'gastos'; state.showAll = false; render();
+  const el = $('#txcard');
+  if (el) el.scrollIntoView({ block: 'start' });
+}
+export function removeTx(t: Tx): void {
+  const row = document.querySelector('.tx[data-id="' + String(t.id).replace(/"/g, '') + '"]');
+  closeDlg();
+  if (row) row.classList.add('dust');
+  setTimeout(() => undoable(t.manual ? 'Lançamento apagado' : 'Transação removida', t.desc.slice(0, 40), () => {
+    if (t.manual) STORE.manual = STORE.manual.filter((x) => x.id !== t.id);
+    else { STORE.hidden = STORE.hidden || {}; STORE.hidden[t.id] = { d: t.desc.slice(0, 60), a: t.amount, dt: t.date, dir: t.dir }; }
+  }), row ? 420 : 0);
+}
+export type Acao = (el: Botao) => unknown;
+export const actions: Record<string, Acao> = {
+  close: closeDlg,
+  reload: () => location.reload(),
+  theme: () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); if (state.tab === 'config') render(); },
+  prev: () => { if (diffM(state.month, CUR) < 12) { state.month = addM(state.month, -1); state.showAll = false; state.fl.days = []; render(); } },
+  next: () => { if (diffM(CUR, state.month) < 2) { state.month = addM(state.month, 1); state.showAll = false; state.fl.days = []; render(); } },
+  add: () => openAdd(state.tab === 'gastos' && state.dir === 'in' ? 'in' : 'out'),
+  'add-in': () => openAdd('in'),
+  'add-type': (el) => openAdd(el.dataset.id),
+  filter: (el) => { state.filter = el.dataset.id; state.showAll = false; render(); },
+  dir: (el) => { state.dir = el.dataset.id as 'in' | 'out'; state.filter = 'all'; state.showAll = false; render(); },
+  more: () => { state.showAll = true; $('#txlist').innerHTML = txListHtml(); },
+  'filter-open': () => openFilter(false),
+  fl: (el) => {
+    const g = el.dataset.g as Grupo, v = el.dataset.v, a = state.fl[g];
+    const i = a.indexOf(v);
+    if (i >= 0) a.splice(i, 1); else a.push(v);
+    state.showAll = false; render();
+    if (dlg().open) openFilter(true);
+  },
+  'fl-clear': () => { state.fl = { methods: [], cats: [], days: [] }; state.showAll = false; render(); if (dlg().open) openFilter(true); },
+  gocat: (el) => { goList(() => { state.dir = 'out'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [el.dataset.cat], days: [] }; }); },
+  gomethod: (el) => { closeSheet(); goList(() => { state.dir = 'out'; state.filter = el.dataset.id; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
+  goin: () => { goList(() => { state.dir = 'in'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
+  'goto-uncat': () => { goList(() => { state.dir = 'out'; state.filter = 'uncat'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
+  'toggle-logos': () => { try { localStorage.setItem('mg-logos', logosOn() ? '0' : '1'); } catch { } render(); },
+  'cal-prev': () => calGo(-1),
+  'cal-next': () => calGo(1),
+  'cal-day': (el) => openPop(Number(el.dataset.day)),
+  'cal-today': () => calGo(-state.cal.off),
+  'all-tx': () => { goList(() => { state.month = addM(CUR, Math.min(0, state.cal.off)); state.dir = 'out'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); $('#scroll').scrollTop = 0; },
+  'cal-close': () => closePop(true),
+  'cal-sort': () => { state.cal.sort = state.cal.sort === 'date' ? 'amount' : 'date'; refreshCal(); },
+  sheet: () => { $('#sheetBg').hidden = false; $('#sheet').hidden = false; requestAnimationFrame(() => document.body.classList.add('sh-open')); },
+  'sheet-x': () => closeSheet(),
+  ask: (el) => askPenny(el.dataset.id, (PQ.find((q) => q[0] === el.dataset.id) || [0, ''])[1]),
+  bells: () => {
+    const unc = expenseIn(CUR).filter((t) => !t.category).length, pcs = priceChanges(TX, CUR);
+    const rows: string[] = [];
+    if (unc) rows.push('<button type="button" class="bl" data-act="goto-uncat"><b>' + unc + (unc > 1 ? ' compras sem categoria' : ' compra sem categoria') + '</b><small>Classifique uma vez e o app lembra</small></button>');
+    pcs.slice(0, 3).forEach((p) => rows.push('<div class="bl"><b>' + esc(p.desc) + (p.to > p.from ? ' subiu ' : ' baixou ') + Math.abs(p.pct) + '%</b><small>de ' + BRL(p.from) + ' para ' + BRL(p.to) + '</small></div>'));
+    const li = incomeIn(CUR).slice().sort((x, y) => String(y.date).localeCompare(String(x.date)))[0];
+    if (li) rows.push('<button type="button" class="bl" data-act="goin"><b>' + esc(li.desc) + ' · ' + BRL(li.amount) + '</b><small>entrou ' + esc(dayLabel(li.date).toLowerCase()) + '</small></button>');
+    openB('<h3 class="sh-t">Avisos</h3>' + (rows.join('') || '<p class="muted" style="padding:8px 4px 16px">Tudo em dia.</p>'));
+  },
+  'goto-sim': () => { state.tab = 'simular'; render(); $('#scroll').scrollTop = 0; },
+  'goto-config': () => { state.tab = 'config'; render(); $('#scroll').scrollTop = 0; },
+  pay: (el) => { state.sim.pay = el.dataset.id; render(); },
+  tx: (el) => { closePop(); openTx(el.dataset.id); },
+  setcat: (el) => {
+    const t = TX.find((x) => x.id === el.dataset.id);
+    if (!t) return;
+    if ($('#t-note')) saveNote(t, campo('#t-note').value);
+    if (t.manual) { const m = STORE.manual.find((x) => x.id === t.id); if (m) m.category = el.dataset.cat; }
+    else { STORE.rules = STORE.rules || {}; STORE.rules[t.key] = el.dataset.cat; }
+    closeDlg(); saveStore(); toast({ title: 'Categoria alterada', tone: 'success', duration: 2200 });
+  },
+  'toggle-fixed': (el) => {
+    const t = TX.find((x) => x.id === el.dataset.id);
+    if (!t || (t.inst && t.inst.total > 1)) return;
+    const k = t.key, was = isFixedTx(t);
+    STORE.fixedMarked = STORE.fixedMarked || {}; STORE.fixedHidden = STORE.fixedHidden || {};
+    if (was) { delete STORE.fixedMarked[k]; STORE.fixedHidden[k] = true; }
+    else { STORE.fixedMarked[k] = true; delete STORE.fixedHidden[k]; }
+    el.setAttribute('aria-checked', String(!was));
+    saveStore();
+    toast({ title: was ? 'Não é mais fixo' : 'Marcado como fixo', message: t.desc.slice(0, 34), tone: 'success', duration: 2200 });
+  },
+  'tx-remove': (el) => { const t = TX.find((x) => x.id === el.dataset.id); if (t) removeTx(t); },
+  'tx-remove-all': (el) => {
+    const t = TX.find((x) => x.id === el.dataset.id);
+    if (!t) return;
+    undoable('Entradas ignoradas', t.key.slice(0, 40), () => {
+      STORE.hideKeys = STORE.hideKeys || {};
+      STORE.hideKeys['in:' + t.key] = { n: t.key };
+    });
+  },
+  'restore-tx': (el) => { if (STORE.hidden) delete STORE.hidden[el.dataset.id]; saveStore(); reopenDlg(); },
+  'restore-key': (el) => { if (STORE.hideKeys) delete STORE.hideKeys[el.dataset.key]; saveStore(); reopenDlg(); },
+  'cat-up': (el) => { moveCat(el.dataset.id, -1); reopenDlg(); },
+  'cat-down': (el) => { moveCat(el.dataset.id, 1); reopenDlg(); },
+  rate: () => openValue('fRate', 'Rendimento estimado', 'Percentual bruto ao ano usado nas previsões. Confira a taxa do seu Cofrinho no app do Itaú.', String(invCfg().rate).replace('.', ','), '', 'Taxa (% ao ano)'),
+  aporte: () => openValue('fAporte', 'Aporte mensal planejado', 'Quanto você pretende guardar por mês. No modo automático, o app usa a sobra média entre entradas e gastos.', plannedMonthly().v, '<button type="button" class="btn" data-act="aporte-auto">Automático</button>', 'Valor por mês (R$)'),
+  'aporte-auto': () => { STORE.invest = Object.assign(invCfg(), { monthly: null }); closeDlg(); saveStore(); },
+  'set-theme': (el) => { applyTheme(el.dataset.id); render(); },
+  'set-accent': (el) => { STORE.look = { ...lookNow(), accent: el.dataset.id as Destaque }; saveStore(); },
+  'faceid-login': () => faceLogin(),
+  'face-enable': () => faceEnable(),
+  'face-disable': () => faceDisable(),
+  pwtoggle: (el) => {
+    const i = campo('#pw'), show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    el.setAttribute('aria-pressed', String(show));
+    el.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+  },
+  'hide-fixed': (el) => undoable('Fixo ocultado', '', () => { STORE.fixedHidden = STORE.fixedHidden || {}; STORE.fixedHidden[el.dataset.key] = true; }),
+  'restore-fixed': () => { STORE.fixedHidden = {}; saveStore(); reopenDlg(); },
+  removed: () => openRemoved(),
+  receipt: () => { $('#receiptFile').click(); },
+  'rc-no': (el) => { receiptOf(el.dataset.id)!.stage = 'no'; render(); },
+  'rc-edit': (el) => { const r = receiptOf(el.dataset.id)!; r.stage = 'edit'; render(); openAdd('out', r.data); },
+  'rc-yes': (el) => {
+    const r = receiptOf(el.dataset.id)!, d = r.data!;
+    const e = addExpense({ date: d.date, desc: d.desc, amount: d.amount, method: d.method, category: d.category });
+    const m = state.chat.find((x) => x.r === r); if (m) m.r = { type: 'add', id: e.id };
+    saveStore();
+  },
+  'undo-entry': (el) => { STORE.manual = (STORE.manual || []).filter((m) => m.id !== el.dataset.id); saveStore(); },
+  'set-lang': (el) => { idioma.save(el.dataset.id); idioma.set(el.dataset.id, document); render(); },
+  'manage-cats': () => openCats(),
+  'cat-edit': (el) => openCatEdit(el.dataset.id || ''),
+  pickcolor: (el) => setPickedColor(el.dataset.color),
+  'del-cat': (el) => {
+    undoable('Categoria apagada', '', () => { STORE.cats = catsList().filter((c) => c.id !== el.dataset.id); });
+  },
+  'cat-reset': () => undoable('Categorias originais restauradas', '', () => { STORE.cats = null; }),
+  goal: (el) => openGoal(el.dataset.id),
+  'del-goal': (el) => undoable('Meta apagada', '', () => { STORE.goals = STORE.goals.filter((g) => g.id !== el.dataset.id); }),
+  budget: () => openValue('fBudget', 'Orçamento mensal', 'Quanto você quer gastar por mês, no máximo.', STORE.budget || budgetValue(), '<button type="button" class="btn" data-act="budget-auto">Automático</button>'),
+  'budget-auto': () => { STORE.budget = null; closeDlg(); saveStore(); },
+  cofrinho: () => openValue('fCof', 'Saldo do Cofrinho', 'Informe o saldo atual do seu Cofrinho no app do Itaú.', STORE.cofrinho),
+  sync: () => { syncNow(false); },
+  refresh: async (el) => {
+    el.disabled = true; el.querySelector('.cf-l')!.textContent = 'Atualizando…';
+    await syncNow(false);
+    if (state.tab === 'config') render();
+  },
+  backup: () => {
+    const blob = new Blob([exportar.backupFrom(STORE)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cora-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+  'restore-backup': () => { $('#backupFile').click(); },
+  'export-csv': () => {
+    const blob = new Blob([exportar.csvFrom(TX, isFixedTx)], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'cora-transacoes.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast({ title: 'Exportei', message: TX.length + (TX.length === 1 ? ' transação' : ' transações'), tone: 'success', duration: 2400 });
+  },
+  'toggle-offline': () => { if (offlineOn()) off.turnOff(); else off.turnOn(DATA); render(); },
+  logout: async () => { snapClear(); try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch { } location.reload(); }
+};
+document.addEventListener('click', (e) => {
+  const el = perto(e, '[data-act],[data-tab]') as Botao | null;
+  if (!el || el.disabled) return;
+  if (el.closest('#sheet,#sheetB')) closeSheet();
+  if (el.dataset.tab) { state.tab = el.dataset.tab as Aba; render(); $('#scroll').scrollTop = 0; return; }
+  actions[el.dataset.act]?.(el);
+});
+document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement && e.target.classList.contains('lg')) perto(e, '.ci-b')?.remove(); }, true);
+document.addEventListener('change', (e) => {
+  const alvo = e.target as HTMLInputElement;
+  if (alvo.id === 'receiptFile') { const f = alvo.files && alvo.files[0]; alvo.value = ''; if (f) readReceipt(f); return; }
+  if (alvo.id === 'backupFile') {
+    const f = alvo.files && alvo.files[0];
+    alvo.value = '';
+    if (!f) return;
+    f.text().then((txt) => {
+      const st = exportar.parseBackup(txt);
+      if (!confirm(T('Restaurar este backup? Os lançamentos, categorias e metas de agora serão substituídos pelos do arquivo.'))) return;
+      const before = JSON.stringify(STORE);
+      setStore(st); saveStore();
+      toast({ title: 'Backup restaurado', tone: 'success', duration: 5200, action: { label: 'Desfazer', fn: () => { setStore(JSON.parse(before)); saveStore(); } } });
+    }).catch((err) => toast({ title: 'Não consegui restaurar', message: err instanceof Error ? err.message : 'Arquivo inválido.', tone: 'danger', duration: 6000 }));
+    return;
+  }
+  const k = alvo.dataset.sim as keyof Simulacao | undefined;
+  if (k) { state.sim[k] = alvo.value; render(); }
+});
+document.addEventListener('input', (e) => {
+  const alvo = e.target as HTMLInputElement;
+  if (alvo.id === 'q') { state.q = alvo.value; state.showAll = false; $('#txlist').innerHTML = txListHtml(); }
+});
+document.addEventListener('submit', (e) => {
+  const f = e.target as HTMLFormElement;
+  if (f.id === 'loginForm') return;
+  e.preventDefault();
+  if (f.id === 'fAdd') {
+    const amount = parseNum(campo('#a-val').value);
+    if (!(amount > 0)) { campo('#a-val').setCustomValidity(T('Informe um valor maior que zero')); campo('#a-val').reportValidity(); return; }
+    const inc = f.dataset.type === 'in';
+    const addSnap = JSON.stringify(STORE);
+    STORE.manual = STORE.manual || [];
+    const entry: Lancamento = { id: 'm' + Date.now().toString(36), date: campo('#a-date').value || TODAY, desc: campo('#a-desc').value.trim(), amount, method: campo('#a-met').value, kind: inc ? 'income' : 'expense' };
+    if (inc) entry.note = campo('#a-note').value.trim().slice(0, 80);
+    if (inc) STORE.manual.push(entry); else addExpense(Object.assign(entry, { category: campo('#a-cat').value }));
+    state.month = entry.date.slice(0, 7);
+    if (state.tab === 'gastos') { state.dir = inc ? 'in' : 'out'; state.filter = 'all'; state.fl = { methods: [], cats: [], days: [] }; }
+    closeDlg(); saveStore();
+    toast({ title: inc ? 'Entrada lançada' : 'Saída lançada', message: BRL(amount) + (entry.desc ? ' · ' + entry.desc.slice(0, 28) : ''), tone: 'success', duration: 4200, action: { label: 'Desfazer', fn: () => { setStore(JSON.parse(addSnap)); saveStore(); } } });
+  } else if (f.id === 'fTx') {
+    const t = TX.find((x) => x.id === f.dataset.id);
+    if (t) saveNote(t, campo('#t-note').value);
+    closeDlg(); saveStore();
+  } else if (f.id === 'fRate') {
+    const v = parseNum(campo('#v-val').value);
+    STORE.invest = Object.assign(invCfg(), { rate: v > 0 && v <= 100 ? v : 13 });
+    closeDlg(); saveStore();
+  } else if (f.id === 'fAporte') {
+    STORE.invest = Object.assign(invCfg(), { monthly: parseNum(campo('#v-val').value) });
+    closeDlg(); saveStore();
+  } else if (f.id === 'fCat') {
+    const name = campo('#c-name').value.trim().slice(0, 24);
+    const color = campo('#c-hex').value;
+    const id = f.dataset.id || '';
+    const l = catsList().map((c) => Object.assign({}, c));
+    const dup = l.some((c) => c.id !== id && c.name.toLowerCase() === name.toLowerCase());
+    if (!name || name.toLowerCase() === NOCAT.toLowerCase() || dup || !HEX.test(color)) {
+      campo('#c-name').setCustomValidity(T(dup ? 'Já existe uma categoria com esse nome' : 'Escolha outro nome')); campo('#c-name').reportValidity(); return;
+    }
+    const i = l.findIndex((c) => c.id === id);
+    if (i >= 0) { l[i].name = name; l[i].color = color; }
+    else l.push({ id: 'c' + Date.now().toString(36), name, color });
+    STORE.cats = l;
+    const back = f.dataset.back;
+    closeDlg(); saveStore(); if (back) openCats();
+  } else if (f.id === 'fGoal') {
+    const id = f.dataset.id || '';
+    const g = { id: id || 'g' + Date.now().toString(36), name: campo('#g-name').value.trim(), target: parseNum(campo('#g-target').value), saved: parseNum(campo('#g-saved').value), monthly: parseNum(campo('#g-monthly').value), until: campo('#g-until').value || '' };
+    STORE.goals = STORE.goals || [];
+    const i = STORE.goals.findIndex((x) => x.id === g.id);
+    if (i >= 0) STORE.goals[i] = g; else STORE.goals.push(g);
+    closeDlg(); saveStore();
+  } else if (f.id === 'fBudget') {
+    const v = parseNum(campo('#v-val').value);
+    STORE.budget = v > 0 ? v : null;
+    closeDlg(); saveStore();
+  } else if (f.id === 'fCof') {
+    const v = parseNum(campo('#v-val').value);
+    STORE.cofrinho = v > 0 ? v : null;
+    closeDlg(); saveStore();
+  }
+  if (f.id !== 'fAdd' && f.id !== 'pnIn') toast({ title: 'Salvo', tone: 'success', duration: 1800 });
+});
+document.addEventListener('input', (e) => {
+  const alvo = e.target as HTMLInputElement;
+  if (alvo.id === 'a-val' || alvo.id === 'c-name') alvo.setCustomValidity('');
+  if (alvo.id === 'a-desc' && $('#a-cat') && !$('#a-cat').dataset.touched) campo('#a-cat').value = guessCat(alvo.value);
+  if (alvo.id === 'a-cat') alvo.dataset.touched = '1';
+  if (alvo.id === 'c-color') setPickedColor(alvo.value); });

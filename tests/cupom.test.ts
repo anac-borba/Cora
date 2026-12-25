@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const { parse } = require('../public/cupom.js');
+const { parse } = require('../front/cupom');
 const HOJE = '2026-12-24';
 
 test('cupom: loja, total, data e forma de pagamento', () => {

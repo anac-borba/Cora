@@ -3,8 +3,8 @@
 Registro curto do que foi decidido e por quê.
 
 ## 1. Sem framework nem bibliotecas em produção
-**Decisão:** HTML, CSS e JavaScript puros no front; funções Node só com a biblioteca padrão. TypeScript e testes ficam só como ferramentas de desenvolvimento.
-**Por quê:** o app é pequeno, roda em um celular e lida com dados sensíveis. Zero dependências significa nenhuma cadeia de suprimentos para vigiar, carregamento rápido e uma política CSP bem restrita. **Custo:** o `app.js` cresce rápido. Por isso a lógica pura está sendo separada em arquivos menores (ver `ROADMAP.md`).
+**Decisão:** HTML, CSS e TypeScript sem framework no front, juntados pelo esbuild; funções Node só com a biblioteca padrão. TypeScript e testes ficam só como ferramentas de desenvolvimento.
+**Por quê:** o app é pequeno, roda em um celular e lida com dados sensíveis. Zero dependências significa nenhuma cadeia de suprimentos para vigiar, carregamento rápido e uma política CSP bem restrita. **Custo:** as telas montam HTML em texto, então todo dado de fora precisa passar por `esc()`. Até a versão 1.6 o front era um `app.js` de 1.942 linhas; na 1.7 ele virou módulos com tipos.
 
 ## 2. Open Finance pela Pluggy (Meu Pluggy), somente leitura
 **Decisão:** ler a conta do Itaú pela API da Pluggy com o plano pessoal gratuito.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { categorize } from '../lib/normalize';
-const chat = require('../public/conversa.js');
+const chat = require('../front/conversa');
 const p = (s: string) => chat.parseMessage(s);
 
 test('mensagem: registra gasto', () => {

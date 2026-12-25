@@ -84,7 +84,7 @@ A avaliação revelou erros que passavam despercebidos: "im**posto**" virava Tra
 | Decisão | Motivo | Custo |
 |---|---|---|
 | Sem dependências em produção, fora o leitor de cupom | Menos código de terceiros perto de dados bancários | Mais código para manter e testar |
-| Front-end sem framework | Um app de uma pessoa, com poucas telas, abre rápido e não precisa de build | `app.js` ficou grande; com mais gente mexendo, eu dividiria em componentes |
+| Front-end sem framework | Um app de uma pessoa, com poucas telas, abre rápido e leva pouco código ao celular | As telas montam HTML em texto, então todo dado de fora passa por uma função que escapa os caracteres |
 | Regras em vez de IA para categorizar | Grátis, instantâneo e nenhuma compra sai para outro serviço | Estabelecimento desconhecido precisa de correção manual |
 | Sessão em cookie assinado, sem banco | Nada de sessão para guardar ou vazar | Não dá para encerrar um único aparelho; é preciso trocar o segredo |
 | WebAuthn feito do zero | Eu queria entender como a passkey funciona por dentro | Em um produto com usuários, eu usaria uma biblioteca auditada |
@@ -98,9 +98,21 @@ npm test            # login, Face ID, sessão, dados do banco, orçamento e parc
 npm run typecheck   # TypeScript em modo estrito
 npm run eval        # qualidade da categorização
 npm run e2e         # navegador de verdade: login, marcar fixo, exportar CSV
+npm run a11y        # acessibilidade (axe, WCAG 2.1 AA) em 88 telas
 ```
 
 Rodam a cada push na `main` e em todo pull request. O Face ID é testado com um autenticador simulado, que gera chaves e assinaturas de verdade, incluindo tentativas de phishing, repetição e falsificação.
+
+## Acessibilidade e desempenho
+
+`npm run a11y` abre cada tela, janela e resposta da Penny no celular e no computador, nos temas claro e escuro, e passa o [axe](https://github.com/dequelabs/axe-core) em todas. São 88 verificações, e qualquer problema derruba o CI. Na primeira vez que rodou, ele achou 166: o mais sério era a lista de compras, que o leitor de tela anunciava sem o valor.
+
+| Lighthouse 13 | Desempenho | Acessibilidade | Boas práticas | SEO |
+|---|---|---|---|---|
+| Celular | 94 | 100 | 100 | 100 |
+| Computador | 100 | 100 | 100 | 100 |
+
+Medido em 25/12/2026 na demo, servida no próprio computador. O Lighthouse só olha a tela que abre primeiro; por isso o teste com o axe percorre o app.
 
 ## Rodar no computador
 
@@ -116,13 +128,14 @@ Abre em http://localhost:3000 no modo demonstração. A senha é `demo-1234`.
 ## Estrutura
 
 ```
-public/    app (telas em app.js, contas puras em calc.js, texto livre em conversa.js, inglês em idioma.js, marcas e ícones em servicos.js, CSV e offline em exportar.js, dados em armazenamento.js)
+front/     app em TypeScript: uma tela por arquivo em telas/, estado, ações, gestos e a lógica pura (contas, texto livre, cupom, inglês)
+public/    HTML, CSS, ícones e o app.js gerado por npm run build
 api/       funções serverless: login, logout, dados, Face ID, armazenamento
 lib/       cliente Pluggy, normalização, sessão, WebAuthn, dados fictícios
 demo/      API simulada da demonstração pública
 tests/     testes automáticos
 eval/      lançamentos rotulados e medição da categorização
-scripts/   servidor local e geração da demo
+scripts/   build, servidor local, geração da demo e testes no navegador
 ```
 
 ## Publicar na Vercel

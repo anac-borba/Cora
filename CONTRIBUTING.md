@@ -17,7 +17,7 @@ npm test
 npm run eval -- --min 90
 npm run demo
 # teste com navegador (opcional no seu computador, roda no CI):
-npm i --no-save playwright && npx playwright install chromium && npm run e2e
+npx playwright install chromium && npm run e2e && npm run a11y
 ```
 
 ## Regras

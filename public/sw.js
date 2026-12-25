@@ -1,6 +1,6 @@
 'use strict';
-const CACHE = 'cora-shell-v51';
-const SHELL = ['./', 'index.html', 'styles.css', 'calc.js', 'conversa.js', 'cupom.js', 'idioma.js', 'exportar.js', 'armazenamento.js', 'servicos.js', 'ilustracoes.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'playfair.ttf'];
+const CACHE = 'cora-shell-v52';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'playfair.ttf'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

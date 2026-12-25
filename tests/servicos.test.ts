@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-const { domainFor, known, brand, glyph, GLYPHS, nameFor, iconUrl } = require('../public/servicos.js');
+const { domainFor, known, brand, glyph, GLYPHS, nameFor, iconUrl } = require('../front/servicos');
 
 test('reconhece serviços pela descrição do banco', () => {
   for (const [d, n] of [['NETFLIX.COM', 'Netflix'], ['Spotify', 'Spotify'], ['GOOGLE ONE', 'Google One'], ['DM *IFOOD', 'iFood'], ['Pix enviado Uber do Brasil', 'Uber'], ['UBER EATS', 'Uber Eats'], ['Claro plano celular', 'Claro'], ['iCloud', 'iCloud'], ['MERCADOPAGO*LOJA', 'Mercado Pago'], ['CLAUDE.AI SUBSCRIPTION', 'Claude']]) assert.equal(nameFor(d), n);
@@ -49,7 +49,7 @@ test('ícone: marca local existe no projeto e a externa tem endereço', () => {
     const b = brand(d);
     assert.ok(fs.existsSync(path.join(__dirname, '../public', b.src)), d);
   }
-  const src = fs.readFileSync(path.join(__dirname, '../public/servicos.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '../front/servicos.ts'), 'utf8');
   for (const m of src.matchAll(/\{ s: '([a-z]+)' \}/g)) assert.ok(fs.existsSync(path.join(__dirname, '../public/marcas', m[1] + '.svg')), m[1]);
   assert.equal(brand('Petlove').mode, 'mono');
   assert.match(brand('Cinemark').src, /^https:\/\/t3\.gstatic\.com/);

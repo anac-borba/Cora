@@ -37,7 +37,7 @@ Três problemas deram mais trabalho do que eu esperava. Conto aqui o que tentei,
 
 **Problema.** "Quanto já está comprometido este mês?" depende de saber quais gastos se repetem. O banco não diz isso.
 
-**O que fiz** (`public/calc.js`, com testes em `tests/calc.test.ts`).
+**O que fiz** (`front/calc.ts`, com testes em `tests/calc.test.ts`).
 - Parcelas em andamento entram sozinhas, lendo o campo de parcelas ou o "03/12" no fim da descrição.
 - Uma despesa vira fixa quando a mesma chave aparece em pelo menos 3 dos últimos 6 meses, até uma vez por mês, com o valor variando pouco (até 15%, ou 35% em assinaturas e contas).
 - Eu posso marcar ou desmarcar à mão. A decisão manual sempre vence.

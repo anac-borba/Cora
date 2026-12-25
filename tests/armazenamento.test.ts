@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const S = require('../public/armazenamento.js');
+const S = require('../front/armazenamento');
 
 function storage(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));

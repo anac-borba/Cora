@@ -1,6 +1,7 @@
 import type { Dados, Falha, Lancamento, Tx } from './tipos';
 import * as armazenamento from './armazenamento';
 import * as exportar from './exportar';
+import { Nuvem } from './sincronia';
 import { toast } from './avisos';
 import { seenFor } from './conversa';
 import { show, showProblem } from './entrar';
@@ -81,12 +82,28 @@ export async function fetchData(refresh: boolean): Promise<boolean> {
   snapSave();
   return true;
 }
-const saveFailed = (): void => { if (Date.now() - ultimoErro > 8000) { ultimoErro = Date.now(); toast({ title: 'Não consegui salvar na nuvem', message: 'Suas mudanças podem não aparecer nos outros aparelhos.', tone: 'error', duration: 5000 }); } };
+const saveFailed = (motivo: 'rede' | 'tamanho'): void => {
+  if (Date.now() - ultimoErro <= 8000) return;
+  ultimoErro = Date.now();
+  toast({ title: 'Não consegui salvar na nuvem', message: motivo === 'tamanho' ? 'Seus dados passaram do limite de tamanho.' : 'Guardei neste aparelho e tento de novo quando a conexão voltar.', tone: 'error', duration: 5000 });
+};
+const nuvem = new Nuvem({
+  buscar: (...a) => fetch(...a), guardar: localStorage, atual: () => STORE, falhou: saveFailed,
+  trocar: (s) => { setStore(s); buildTx(); render(); }
+});
 export async function loadStore(): Promise<void> {
   const r = await armazenamento.load(fetch, localStorage);
-  setStore(r.store); storeMode = r.mode;
-  if (r.migrate) armazenamento.put(fetch, STORE).catch(saveFailed);
+  storeMode = r.mode;
+  if (!r.falhou) armazenamento.gravarModo(localStorage, r.mode);
+  if (r.mode === 'local') { setStore(r.store); return; }
+  const pendente = nuvem.temPendente();
+  setStore(nuvem.abrir(r.store, r.rev));
+  if (r.falhou) toast({ title: 'Não consegui ler suas metas e categorias', message: 'O que você mudar agora é guardado e se junta ao resto depois.', tone: 'error', duration: 6000 });
+  else if (r.migrate || pendente) nuvem.enviar();
 }
+export const enviarAgora = (): Promise<void> => { clearTimeout(saveTimer); return storeMode === 'server' && nuvem.temPendente() ? nuvem.enviar() : Promise.resolve(); };
+window.addEventListener('online', () => { enviarAgora(); });
+window.addEventListener('pagehide', () => { if (storeMode === 'server' && nuvem.temPendente()) { clearTimeout(saveTimer); nuvem.enviar(true); } });
 export function undoable(title: string, message: string, fn: () => void): void {
   const snap = JSON.stringify(STORE);
   fn();
@@ -100,7 +117,8 @@ export function saveStore(): void {
   buildTx();
   if (storeMode === 'server') {
     clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(() => { armazenamento.put(fetch, STORE).catch(saveFailed); }, 400);
+    nuvem.anotar();
+    saveTimer = window.setTimeout(() => { nuvem.enviar(); }, 400);
   } else {
     armazenamento.writeLocal(localStorage, STORE);
   }

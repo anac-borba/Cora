@@ -20,6 +20,8 @@ jobs:
       - run: npm ci
       - name: Tipos
         run: npm run typecheck
+      - name: Redis para os testes de sincronização
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq redis-server
       - name: Testes
         run: npm test
       - name: Qualidade da categorização

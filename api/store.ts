@@ -3,7 +3,15 @@ import { isAuthed } from '../lib/session';
 import { kv, cmd } from '../lib/kv';
 import type { Req, Res } from '../lib/types';
 
-const KEY = 'meus-gastos:store:v1';
+const KEY = 'meus-gastos:store:v1', REV = 'meus-gastos:store:rev';
+const MAX = 200 * 1024;
+
+/** Grava só se ninguém gravou depois da versão que o aparelho conhece ('*' = grava sempre, para versões antigas do app). */
+const GRAVAR = `
+local rev = redis.call('GET', KEYS[2]) or '0'
+if ARGV[1] ~= '*' and ARGV[1] ~= rev then return {0, rev, redis.call('GET', KEYS[1]) or ''} end
+redis.call('SET', KEYS[1], ARGV[2])
+return {1, tostring(redis.call('INCR', KEYS[2]))}`;
 
 export default async function handler(req: Req, res: Res): Promise<void> {
   if (!isAuthed(req)) return send(res, 401, { error: 'auth' });
@@ -12,16 +20,20 @@ export default async function handler(req: Req, res: Res): Promise<void> {
 
   try {
     if (req.method === 'GET') {
-      const j = await cmd(c, ['GET', KEY]);
-      return send(res, 200, { store: typeof j.result === 'string' ? JSON.parse(j.result) : null });
+      const [store, rev] = (await cmd(c, ['MGET', KEY, REV])).result as Array<string | null>;
+      return send(res, 200, { store: store ? JSON.parse(store) : null, rev: String(rev || 0) });
     }
     if (req.method === 'PUT') {
       if (!sameOrigin(req)) return send(res, 403, { error: 'origin' });
       let body;
-      try { body = await readJson(req, 200 * 1024); } catch (e) { return send(res, 413, { error: 'too_large' }); }
-      if (!body || typeof body.store !== 'object' || body.store === null) return send(res, 400, { error: 'bad_body' });
-      await cmd(c, ['SET', KEY, JSON.stringify(body.store)]);
-      return send(res, 200, { ok: true });
+      try { body = await readJson(req, MAX); } catch (e) { return send(res, 413, { error: 'too_large' }); }
+      if (!body || typeof body.store !== 'object' || body.store === null || Array.isArray(body.store)) return send(res, 400, { error: 'bad_body' });
+      const novo = JSON.stringify(body.store);
+      if (Buffer.byteLength(novo) > MAX) return send(res, 413, { error: 'too_large' });
+      const esperada = body.rev === undefined ? '*' : body.rev === null ? '-' : String(body.rev);
+      const [gravou, rev, atual] = (await cmd(c, ['EVAL', GRAVAR, 2, KEY, REV, esperada, novo])).result as [number, string, string?];
+      if (!gravou) return send(res, 409, { error: 'conflict', rev, store: atual ? JSON.parse(atual) : null });
+      return send(res, 200, { ok: true, rev });
     }
     return send(res, 405, { error: 'method' });
   } catch (e) {

@@ -22,10 +22,25 @@ export function creds(): Creds {
   return { id, secret, items, missing };
 }
 
+const ESPERA_MS = 15000;
+
+/** Uma consulta com prazo, refeita uma vez se a Pluggy estiver sobrecarregada ou a rede cair. */
+async function buscar(url: string, init: RequestInit): Promise<Response> {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(url, { ...init, signal: AbortSignal.timeout(ESPERA_MS) });
+      if (i > 0 || (r.status !== 429 && r.status < 500)) return r;
+    } catch (e) {
+      if (i > 0) throw new PluggyError('pluggy_network', 0, new URL(url).pathname);
+    }
+    await new Promise((ok) => setTimeout(ok, 700));
+  }
+}
+
 async function getApiKey(force: boolean): Promise<string> {
   if (!force && cachedKey && Date.now() - cachedKey.at < KEY_TTL_MS) return cachedKey.key;
   const c = creds();
-  const r = await fetch(BASE + '/auth', {
+  const r = await buscar(BASE + '/auth', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ clientId: c.id, clientSecret: c.secret })
@@ -46,7 +61,7 @@ export async function get<T = unknown>(path: string, params?: Params): Promise<T
   const url = BASE + path + (qs.toString() ? '?' + qs.toString() : '');
   for (let attempt = 0; attempt < 2; attempt++) {
     const key = await getApiKey(attempt > 0);
-    const r = await fetch(url, { headers: { 'X-API-KEY': key, Accept: 'application/json' } });
+    const r = await buscar(url, { headers: { 'X-API-KEY': key, Accept: 'application/json' } });
     if ((r.status === 401 || r.status === 403) && attempt === 0) continue;
     if (!r.ok) throw new PluggyError('pluggy_http', r.status, path.split('?')[0]!);
     return await r.json() as T;

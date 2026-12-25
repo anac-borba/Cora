@@ -2,6 +2,18 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.8.0] - 2026-12-25
+### Corrigido
+- **Dois aparelhos não apagam mais o que o outro salvou.** O app gravava o pacote inteiro, então uma aba antiga no Mac podia apagar um lançamento feito no iPhone. Agora cada gravação confere a versão e junta as mudanças dos dois lados.
+- O que não conseguiu subir fica guardado no aparelho e sobe depois. Antes, sumia ao fechar a página.
+- Se a leitura da nuvem falhasse na abertura, o que fosse lançado ficava só naquele navegador e se perdia. Agora se junta ao resto.
+- Compras feitas depois das 21h podiam aparecer no dia seguinte, porque a data da Pluggy vem em UTC. No fim do mês, caíam no mês errado.
+- Um campo com formato errado num backup podia impedir o app de abrir.
+### Adicionado
+- Consultas à Pluggy têm prazo de 15 segundos e uma segunda tentativa. Antes, uma falha passageira virava erro na tela.
+- Descrições que começam com `=`, `+`, `-` ou `@` saem como texto no CSV, e não como fórmula do Excel.
+- Testes de sincronização contra um Redis de verdade.
+
 ## [1.7.0] - 2026-12-25
 ### Adicionado
 - Teste de acessibilidade no CI (axe, WCAG 2.1 AA) em 88 combinações de tela, tamanho e tema

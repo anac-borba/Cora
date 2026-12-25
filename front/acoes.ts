@@ -6,7 +6,7 @@ import { applyTheme, lookNow } from './aparencia';
 import { toast } from './avisos';
 import { dayLabel, logosOn } from './blocos';
 import { addM, diffM, parseNum, priceChanges } from './calc';
-import { addExpense, moveCat, off, offlineOn, saveNote, saveStore, snapClear, syncNow, undoable } from './dados';
+import { addExpense, enviarAgora, moveCat, off, offlineOn, saveNote, saveStore, snapClear, syncNow, undoable } from './dados';
 import { budgetValue, catsList, DATA, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
 import { faceDisable, faceEnable, faceLogin } from './faceid';
 import { t as T } from './idioma';
@@ -173,7 +173,7 @@ export const actions: Record<string, Acao> = {
     toast({ title: 'Exportei', message: TX.length + (TX.length === 1 ? ' transação' : ' transações'), tone: 'success', duration: 2400 });
   },
   'toggle-offline': () => { if (offlineOn()) off.turnOff(); else off.turnOn(DATA); render(); },
-  logout: async () => { snapClear(); try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch { } location.reload(); }
+  logout: async () => { await enviarAgora(); snapClear(); try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch { } location.reload(); }
 };
 document.addEventListener('click', (e) => {
   const el = perto(e, '[data-act],[data-tab]') as Botao | null;

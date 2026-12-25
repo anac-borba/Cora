@@ -121,6 +121,14 @@ export function normalizeAccount(a: PluggyAccount, bank: string | null = null): 
   };
 }
 
+/** A Pluggy manda a data em UTC: uma compra das 22h em Brasília chega com o dia seguinte. Meia-noite exata é só o dia, sem hora. */
+export function diaNoBrasil(data: unknown): string {
+  const s = String(data || '');
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) || /T00:00(:00(\.0+)?)?(Z|[+-]\d{2}:?\d{2})?$/.test(s)) return s.slice(0, 10);
+  const t = Date.parse(s);
+  return Number.isNaN(t) ? s.slice(0, 10) : new Date(t - 3 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
 export function normalizeTx(t: PluggyTx, acc: Pick<Account, 'kind'>): Tx {
   const isCard = acc.kind === 'card';
   const desc = String(t.description || t.descriptionRaw || 'Sem descrição').trim();
@@ -147,7 +155,7 @@ export function normalizeTx(t: PluggyTx, acc: Pick<Account, 'kind'>): Tx {
   return {
     id: t.id,
     account: isCard ? 'card' : 'bank',
-    date: String(t.date || '').slice(0, 10),
+    date: diaNoBrasil(t.date),
     desc,
     amount: Math.abs(amt),
     dir,
@@ -157,7 +165,7 @@ export function normalizeTx(t: PluggyTx, acc: Pick<Account, 'kind'>): Tx {
     key: merchantKey(desc, t.id),
     status: t.status || 'POSTED',
     inst,
-    purchaseDate: meta.purchaseDate ? String(meta.purchaseDate).slice(0, 10) : null
+    purchaseDate: meta.purchaseDate ? diaNoBrasil(meta.purchaseDate) : null
   };
 }
 

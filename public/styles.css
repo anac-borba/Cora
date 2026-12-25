@@ -47,7 +47,11 @@ h1,h2,h3,p{margin:0}
 .icon-btn{width:44px;height:44px;border-radius:14px;border:1px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center}
 .icon-btn.flat{border:0;background:transparent;width:40px;height:40px;border-radius:10px}
 .lbl{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
-.input{width:100%;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--soft);font-size:16px}
+.input{width:100%;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--soft);font-size:16px;min-width:0;max-width:100%}
+@supports (-webkit-touch-callout:none){
+  .input[type=date],.input[type=month]{-webkit-appearance:none;appearance:none;display:flex;align-items:center;text-align:left}
+  .input::-webkit-date-and-time-value{text-align:left;margin:0}
+}
 .msg{margin:10px 0 0;font-size:13px;color:var(--amber);font-weight:600}
 .chip{height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--border);background:var(--card);font-weight:500}
 .chip[aria-pressed="true"]{background:var(--accent-fill);border-color:var(--accent-fill);color:#fff;font-weight:600}
@@ -147,7 +151,7 @@ h1,h2,h3,p{margin:0}
 .login-card ul{margin:8px 0 0;padding-left:20px;font-size:14px}
 
 /* Diálogo */
-.dlg{border:1px solid var(--border);border-radius:20px;background:var(--card);color:var(--text);padding:20px;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 48px);overflow:auto}
+.dlg{border:1px solid var(--border);border-radius:20px;background:var(--card);color:var(--text);padding:20px;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 48px);overflow:hidden auto}
 .dlg::backdrop{background:rgba(20,17,15,.5)}
 .dlg h2{font-size:18px;margin-bottom:4px}
 .dlg .actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
@@ -1312,7 +1316,7 @@ html,body{overscroll-behavior:none}
 #fAdd .amt-in input{flex:1;min-width:0;border:0;background:none;outline:0;padding:0;font-size:44px;font-weight:700;line-height:1.1;font-family:inherit;letter-spacing:-.03em;color:var(--text);font-variant-numeric:tabular-nums}
 #fAdd .amt-in input::placeholder{color:var(--muted);opacity:.5}
 #fAdd .amt-in:focus-within{border-bottom-color:var(--accent)}
-#fAdd .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#fAdd .r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #fAdd .r2 .lbl{margin-top:14px}
 
 /* v13: campos de texto sem contorno ao focar (o cursor já indica o foco) */

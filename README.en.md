@@ -54,7 +54,7 @@ Bank credentials live only on the server. The demo is a static site with no serv
 | Decision | Reason | Cost |
 |---|---|---|
 | No production dependencies | Less third-party code near bank data | More code to maintain and test |
-| Front end without a framework | One-person app, few screens, no build step | `app.js` grew large; with a team I would split it into components |
+| Front end without a framework | One-person app, few screens, little code sent to the phone | Screens build HTML as text, so all outside data goes through an escaping function |
 | Rules instead of AI to categorize | Free, instant, no purchase leaves for another service | Unknown merchants need a manual correction |
 | Signed-cookie session, no database | No session store to keep or leak | Cannot end a single device; the secret must be rotated |
 | WebAuthn written from scratch | I wanted to learn how passkeys work inside | In a product with users I would use an audited library |
@@ -68,9 +68,12 @@ npm test            # login, Face ID, session, bank data, budget and installment
 npm run typecheck   # strict TypeScript
 npm run eval        # categorization quality (CI requires at least 90%)
 npm run e2e         # real-browser test: login, mark a fixed cost, CSV export
+npm run a11y        # accessibility (axe, WCAG 2.1 AA) across 88 screens
 ```
 
 They run on every push to `main` and on every pull request. Face ID is tested with a simulated authenticator that produces real keys and signatures, including phishing, replay and forgery attempts.
+
+`npm run a11y` opens every screen, dialog and assistant answer on phone and desktop sizes, in light and dark themes, and fails the build on any axe finding. Its first run found 166 problems; the worst one was the purchase list, which screen readers announced without the amount. Lighthouse on the demo (25 Dec 2026, served locally): 94/100/100/100 on mobile and 100/100/100/100 on desktop.
 
 ## Run locally
 

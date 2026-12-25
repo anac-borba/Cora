@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const lang = require('../public/idioma.js');
+const lang = require('../front/idioma');
 
 test('inglês: frases fixas, frases com valores e nomes dentro da frase', () => {
   assert.equal(lang.translate('Configurações'), 'Settings');

@@ -1,0 +1,155 @@
+import type { Recibo, Resposta, Tx } from '../tipos';
+import * as conversa from '../conversa';
+import * as cupom from '../cupom';
+import * as servicos from '../servicos';
+import { mascot } from '../aparencia';
+import { addM, sum } from '../calc';
+import { matchQuestion, parseMessage } from '../conversa';
+import { addExpense, saveStore } from '../dados';
+import { byCat, catColor, catLabel, catOf, catsList, daysInfo, expenseIn, fixed, guessCat, monthsBack, NOCAT, state, STORE, subsOf, TX } from '../estado';
+import { t as T } from '../idioma';
+import { render } from '../render';
+import { calItems } from './calendario';
+import { $, BRL, CUR, dShort, esc, legivel, mName, money, mShort, TODAY, ymdOf } from '../util';
+
+export interface Fala { say: string; card: string }
+
+export const PQ: Array<[string, string]> = [['spend', 'Para onde vai tudo?'], ['subs', 'Minhas assinaturas'], ['day', 'Quanto posso gastar por dia?'], ['save', 'E se eu guardar?'], ['top', 'Meu maior gasto'], ['week', 'O que vence esta semana?'], ['month', 'Comparado ao mês passado']];
+function dotChart(serie: number[], color: string, labs: string[]): string {
+  const ex: number[] = []; serie.forEach((v, i) => { const nx = serie[i + 1] ?? v; for (let j = 0; j < 3; j++) ex.push(v + ((nx - v) * j) / 3); }); const vals = ex;
+  const mx = Math.max.apply(null, vals.concat([1])), ROWS = 10;
+  let h = '<div class="dots" style="--c:' + color + '" role="img" aria-label="Gasto por mês">';
+  vals.forEach((v, k) => { const n = v > 0 ? Math.max(1, Math.round((v / mx) * ROWS)) : 0; h += '<div class="dc" style="--k:' + k + '">'; for (let r = ROWS; r >= 1; r--) h += '<i' + (r <= n ? ' class="on"' : '') + '></i>'; h += '</div>'; });
+  return h + '</div><div class="dl"><span>' + esc(labs[0]) + '</span><span>' + esc(labs[Math.floor(labs.length / 2)]) + '</span><span>' + esc(labs[labs.length - 1]) + '</span></div>';
+}
+export function pennyNote(tab: string): string {
+  let t = '';
+  if (tab === 'gastos') {
+    const cats = byCat(expenseIn(state.month));
+    if (cats.length) t = 'A maior parte de ' + mName(state.month) + ' foi para ' + catLabel(cats[0][0]) + ': ' + BRL(cats[0][1]) + '.';
+  } else if (tab === 'fixos') {
+    const td = Number(TODAY.slice(8, 10)), nx = calItems(fixed(), 0).filter((x) => !x.paid && x.d >= td)[0];
+    t = nx ? 'Sua próxima conta é ' + servicos.nameFor(nx.desc) + ', dia ' + nx.d + ' (' + BRL(nx.amount) + ').' : 'Nenhuma conta fixa falta pagar neste mês.';
+  }
+  return t ? '<p class="pn-note"><i aria-hidden="true"></i>' + esc(t) + '</p>' : '';
+}
+function pennyCard(id: string): Fala {
+  const ms = monthsBack(12), labs = ms.map((m) => mShort(m));
+  if (id === 'spend') {
+    const cats = byCat(expenseIn(CUR)), tot = cats.reduce((a, c) => a + c[1], 0);
+    if (!cats.length) return { say: 'Ainda não há gastos neste mês.', card: '' };
+    const top = cats[0], ser = ms.map((m) => expenseIn(m).filter((t) => t.category === top[0]).reduce((a, t) => a + t.amount, 0));
+    const rows = cats.slice(1, 4).map(([c, v]) => '<button type="button" class="pc-r" data-act="gocat" data-cat="' + esc(c) + '"><i style="background:' + catColor(c) + '"></i><span>' + esc(catLabel(c)) + '</span><b>' + BRL(v) + '</b></button>').join('');
+    return { say: 'A maior parte foi para ' + catLabel(top[0]) + '.', card: '<div class="pc"><div class="pc-k"><i style="background:' + catColor(top[0]) + '"></i>' + esc(catLabel(top[0])) + '</div><div class="pc-v">' + money(top[1]) + '</div><div class="pc-s cor" style="--claro:' + legivel(catColor(top[0])) + ';--escuro:' + legivel(catColor(top[0]), true) + '">' + Math.round((top[1] / tot) * 100) + '% do que saiu em ' + esc(mName(CUR)) + '</div>' + dotChart(ser, catColor(top[0]), labs) + rows + '</div>' };
+  }
+  if (id === 'subs') {
+    const sb = subsOf(CUR);
+    if (!sb.items.length) return { say: 'Não achei assinaturas neste mês.', card: '' };
+    const mxv = Math.max.apply(null, sb.items.map((x) => x.v).concat([1]));
+    const rows = sb.items.map((x) => '<div class="sb-r"><span>' + esc(x.d) + '</span><b>' + BRL(x.v) + '</b><i style="--w:' + Math.round((x.v / mxv) * 100) + '%"></i></div>').join('');
+    return { say: 'Estas são as assinaturas deste mês.', card: '<div class="pc"><div class="pc-k"><i style="background:#12A8FF"></i>Assinaturas</div><div class="pc-v">' + money(sb.total) + '</div><div class="pc-s" style="color:var(--or-t)">por mês · ' + sb.items.length + (sb.items.length > 1 ? ' serviços' : ' serviço') + '</div>' + rows + '</div>' };
+  }
+  if (id === 'day') {
+    const di = daysInfo();
+    if (di.B <= 0) return { say: 'Defina quanto quer gastar no mês para eu calcular.', card: '<button type="button" class="pill-b wide" data-tab="config">Definir combinado</button>' };
+    return { say: di.left >= 0 ? 'Assim você chega ao fim do mês no azul.' : 'Você já passou do combinado em ' + BRL(-di.left) + '.', card: '<div class="pc"><div class="pc-k"><i style="background:#12A8FF"></i>Por dia</div><div class="pc-v">' + money(di.perDay) + '</div><div class="pc-s" style="color:var(--or-t)">restam ' + di.daysLeft + (di.daysLeft > 1 ? ' dias' : ' dia') + ' e ' + BRL(Math.max(0, di.left)) + '</div></div>' };
+  }
+  if (id === 'save') {
+    return { say: 'Quanto você quer guardar por mês?', card: '<div class="pc" id="svc"><div class="pc-k"><i style="background:#12A8FF"></i>Guardando a 4% ao ano</div><div id="sv-out">' + saveOut(300) + '</div><input id="sv" class="sv" type="range" min="0" max="2000" step="50" value="300" aria-label="Valor por mês"><div class="sv-l"><span>R$ 0</span><b id="sv-m">R$ 300 por mês</b><span>R$ 2.000</span></div><button type="button" class="pill-b dark wide" data-tab="invest">Começar a guardar</button></div>' };
+  }
+  if (id === 'top') {
+    const l = expenseIn(CUR).slice().sort((a, b) => b.amount - a.amount)[0];
+    if (!l) return { say: 'Ainda não há gastos neste mês.', card: '' };
+    return { say: 'Este foi o maior gasto do mês.', card: '<div class="pc"><div class="pc-k"><i style="background:#12A8FF"></i>Maior gasto</div><div class="pc-v">' + money(l.amount) + '</div><div class="pc-s">' + esc(l.desc) + ' · ' + esc(dShort(l.date)) + '</div></div><button type="button" class="pill-b wide" data-act="tx" data-id="' + esc(l.id) + '">Ver detalhes</button>' };
+  }
+  if (id === 'week') {
+    const td = Number(TODAY.slice(8, 10)), it = calItems(fixed(), 0).filter((x) => !x.paid && x.d >= td && x.d <= td + 7);
+    if (!it.length) return { say: 'Nada vence nos próximos 7 dias.', card: '' };
+    const tot = it.reduce((a, x) => a + x.amount, 0);
+    return { say: it.length > 1 ? 'Vencem ' + it.length + ' contas nos próximos 7 dias.' : 'Vence 1 conta nos próximos 7 dias.', card: '<div class="pc"><div class="pc-k"><i style="background:#12A8FF"></i>Próximos 7 dias</div><div class="pc-v">' + money(tot) + '</div>' + it.map((x) => '<div class="sb-r"><span>' + esc(servicos.nameFor(x.desc)) + ' · dia ' + x.d + '</span><b>' + BRL(x.amount) + '</b></div>').join('') + '</div>' };
+  }
+  if (id === 'month') {
+    const td = Number(TODAY.slice(8, 10)), prev = addM(CUR, -1);
+    const a = sum(expenseIn(CUR)), b = sum(expenseIn(prev).filter((t) => Number(t.date.slice(8, 10)) <= td));
+    if (!b) return { say: 'Não tenho o mês passado para comparar.', card: '' };
+    const d = a - b, pc = Math.round((Math.abs(d) / b) * 100);
+    return { say: d > 0 ? 'Você está gastando mais que no mês passado.' : 'Você está gastando menos que no mês passado.', card: '<div class="pc"><div class="pc-k"><i style="background:#12A8FF"></i>Até o dia ' + td + '</div><div class="pc-v">' + money(Math.abs(d)) + '</div><div class="pc-s">' + (d > 0 ? 'a mais' : 'a menos') + ' (' + pc + '%) que em ' + esc(mName(prev)) + '</div></div>' };
+  }
+  return { say: 'Ainda estou aprendendo. Que tal uma destas?', card: '' };
+}
+function fvm(m: number, months: number): number { const r = 0.04 / 12; return r ? m * ((Math.pow(1 + r, months) - 1) / r) : m * months; }
+export function saveOut(m: number): string {
+  const ys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], mx = fvm(2000, 120) || 1;
+  return '<div class="pc-v">' + money(fvm(m, 60)) + '</div><div class="pc-s" style="color:var(--or-t)">em 5 anos</div><div class="bars" aria-hidden="true">' + ys.map((y) => '<i style="height:' + Math.max(4, Math.round((fvm(m, y * 12) / mx) * 100)) + '%"' + (y > 5 ? ' class="dim"' : '') + '></i>').join('') + '</div>';
+}
+function pennyReply(r: Resposta): Fala {
+  const up = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
+  const line = (l: string, v: string, hot = false): string => '<div class="sb-r"><span>' + esc(l) + '</span><b' + (hot ? ' class="amber"' : '') + '>' + v + '</b></div>';
+  const card = (k: string, v: number, sub: string, more = '', cat: string | null = null): string => '<div class="pc"><div class="pc-k"><i style="background:' + (cat ? catColor(cat) : '#12A8FF') + '"></i><span translate="no">' + esc(k) + '</span></div><div class="pc-v">' + money(v) + '</div><div class="pc-s">' + sub + '</div>' + (more || '') + '</div>';
+  if (r.type === 'installments') return { say: 'Compra parcelada entra sozinha quando o banco enviar a primeira parcela. No simulador você vê o peso nos próximos meses.', card: '<button type="button" class="pill-b wide" data-act="goto-sim">Abrir o simulador</button>' };
+  if (r.type === 'receipt') {
+    const btn = (act: string, l: string, cls = ''): string => '<button type="button" class="btn' + (cls || '') + '" data-act="' + act + '" data-id="' + r.key + '">' + l + '</button>';
+    if (r.stage === 'reading') return { say: 'Lendo o cupom…', card: '' };
+    if (r.stage === 'fail') return { say: 'Não consegui ler o valor. Tente uma foto mais de perto e sem sombra, ou escreva o gasto.', card: '' };
+    if (r.stage === 'edit') return { say: 'Abri o lançamento para você corrigir.', card: '' };
+    if (r.stage === 'no') return { say: 'Tudo bem, não registrei.', card: '' };
+    const d = r.data!, cat = d.category || null;
+    return { say: 'Posso registrar?', card: card(d.desc, d.amount, esc((cat ? catLabel(cat) : NOCAT) + ' · ' + d.method + ' · ' + dShort(d.date)), '', cat) + '<div class="pn-acts">' + btn('rc-no', 'Não') + btn('rc-edit', 'Corrigir') + btn('rc-yes', 'Sim', ' primary') + '</div>' };
+  }
+  const di = daysInfo();
+  if (r.type === 'add') {
+    if (!(STORE.manual || []).some((x) => x.id === r.id)) return { say: 'Lançamento desfeito.', card: '' };
+    const t = TX.find((x) => x.id === r.id);
+    if (!t) return { say: 'Este gasto já chegou do banco, então ficou só um.', card: '' };
+    return { say: 'Anotado.' + (r.guess ? ' Supus que foi no cartão; se foi em dinheiro, diga “em dinheiro” no fim.' : ''),
+      card: card(t.desc, t.amount, esc(catLabel(catOf(t)) + ' · ' + t.method + ' · ' + dShort(t.date)), di.B > 0 ? line('Resta no mês', (di.left < 0 ? '− ' : '') + BRL(Math.abs(di.left)), di.left < 0) + (t.category && t.date.slice(0, 7) === CUR ? line(T(catLabel(t.category)) + ' neste mês', BRL(sum(expenseIn(CUR).filter((x) => x.category === t.category)))) : '') : '', t.category) +
+        '<div class="pn-acts"><button type="button" class="btn" data-act="undo-entry" data-id="' + esc(r.id) + '">Desfazer</button><button type="button" class="btn" data-act="tx" data-id="' + esc(r.id) + '">Trocar categoria</button></div>' };
+  }
+  if (r.type === 'fit') {
+    if (di.B <= 0) return pennyCard('day');
+    const due = calItems(fixed(), 0).filter((x) => !x.paid).reduce((a, x) => a + x.amount, 0), after = di.left - due - r.amount;
+    return { say: after < 0 ? 'Não cabe no combinado deste mês: faltariam ' + BRL(-after) + '.' : 'Cabe. Sobram ' + BRL(after) + ' para o resto do mês, ' + BRL(after / di.daysLeft) + ' por dia.',
+      card: card(r.desc ? up(r.desc) : T('Compra'), r.amount, 'à vista', line('Resta do combinado', (di.left < 0 ? '− ' : '') + BRL(Math.abs(di.left)), di.left < 0) + (due > 0 ? line('Contas que ainda vencem', '− ' + BRL(due)) : '') + line('Depois da compra', (after < 0 ? '− ' : '') + BRL(Math.abs(after)), after < 0)) };
+  }
+  const q = conversa.strip(r.term), c = catsList().find((x) => conversa.strip(x.name) === q || conversa.strip(T(x.name)) === q);
+  const hit = (t: Tx): boolean => (c ? t.category === c.id : conversa.strip(t.desc + ' ' + servicos.nameFor(t.desc)).includes(q));
+  const prev = addM(CUR, -1), now = expenseIn(CUR).filter(hit), before = sum(expenseIn(prev).filter(hit)), n = now.length;
+  if (!n && !before) return { say: 'Não achei gastos com “' + r.term + '” neste mês nem no passado.', card: '' };
+  const name = c ? T(c.name) : servicos.known(r.term) ? servicos.nameFor(r.term) : up(r.term);
+  return { say: n > 1 ? 'Foram ' + n + ' compras em ' + mName(CUR) + '.' : n ? 'Foi 1 compra em ' + mName(CUR) + '.' : 'Nada em ' + mName(CUR) + ' até agora.', card: card(name, sum(now), esc(mName(CUR)), line(mName(prev) + ' inteiro', BRL(before)), c && c.id) };
+}
+export const receiptOf = (key: string): Recibo | undefined => { return state.chat.map((m) => m.r).find((r): r is Recibo => r?.type === 'receipt' && r.key === key); };
+export async function readReceipt(file: File): Promise<void> {
+  const r: Recibo = { type: 'receipt', key: 'r' + Date.now().toString(36), stage: 'reading' };
+  askPenny(null, T('Foto do cupom'), r);
+  try {
+    const d = await cupom.read(file, TODAY);
+    if (d) { d.category = guessCat(d.desc); d.desc = servicos.nameFor(d.desc) || T('Compra'); }
+    r.data = d; r.stage = d ? 'ask' : 'fail';
+  } catch (e) { r.stage = 'fail'; }
+  if (state.tab === 'penny') { render(); const sc = $('#scroll'); requestAnimationFrame(() => sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' })); }
+}
+export function tellPenny(text: string): void {
+  const r = parseMessage(text);
+  if (!r) return askPenny(matchQuestion(text), text);
+  if (r.type !== 'add') return askPenny(null, text, r);
+  const [y, m, d] = TODAY.split('-').map(Number);
+  const e = addExpense({ date: ymdOf(new Date(y, m - 1, d - r.ago)), desc: r.desc, amount: r.amount, method: r.method || 'Cartão', category: guessCat(r.desc) });
+  saveStore();
+  return askPenny(null, text, { type: 'add', id: e.id, guess: !r.method });
+}
+export function viewPenny(): string {
+  const msgs = state.chat.map((m) => {
+    if (m.w === 'u') return '<div class="bu">' + esc(m.t) + '</div>';
+    const c = m.r ? pennyReply(m.r) : pennyCard(m.id || 'help');
+    return '<div class="bp">' + esc(c.say) + '</div>' + c.card;
+  }).join('');
+  return '<div class="pn"><div class="pn-top">' + mascot(54, state.chat.length ? 'happy' : 'idle') + '<b>Penny</b></div>' +
+    (msgs ? '<div class="pn-msgs">' + msgs + '</div>' : '<div class="pn-empty"><h2>Pergunte qualquer coisa<br><span>sobre o seu dinheiro.</span></h2><p class="pn-hint">Ou conte um gasto: “gastei 30 na padaria”, “cabe um tênis de 200?”</p></div>') + '</div>';
+}
+export function askPenny(id: string | null, text: string, r?: Resposta): void {
+  state.chat.push({ w: 'u', t: text });
+  state.chat.push({ w: 'p', id, r });
+  render();
+  requestAnimationFrame(() => { const sc = $('#scroll'); sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' }); });
+}

@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { csvFrom, offline, backupFrom, parseBackup } = require('../public/exportar.js');
+const { csvFrom, offline, backupFrom, parseBackup } = require('../front/exportar');
 
 const tx = (o: Record<string, unknown>) => ({ date: '2026-12-01', desc: 'Mercado', amount: 10.5, dir: 'out', kind: 'expense', category: 'Alimentação', method: 'Cartão', ...o });
 

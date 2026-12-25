@@ -22,7 +22,9 @@
 - [x] Registrar e perguntar em texto livre
 - [x] App em inglês
 - [x] Calendário com todas as compras
+- [x] `app.js` dividido em módulos e front em TypeScript estrito
+- [x] Teste de acessibilidade no CI, em todas as telas
+- [x] Nota do Lighthouse no README
 
 ## Próximos passos
-- [ ] Continuar separando o `app.js` em módulos (feito: `calc.js`, `exportar.js`, `armazenamento.js`; faltam telas e ações) e migrar o front para TypeScript
-- [ ] Nota do Lighthouse no README
+- [ ] Redesenhar os cartões de metas e configurações no estilo do Início

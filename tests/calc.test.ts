@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const calc = require('../public/calc.js');
+const calc = require('../front/calc');
 
 const tx = (date: string, amount: number, o: object = {}) => ({ date, amount, desc: 'X', key: 'x', kind: 'expense', category: null, inst: null, method: 'Pix', ...o });
 const CUR = '2026-05';

@@ -2,6 +2,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { buildFront } from './build';
 
 process.env.DEMO = process.env.DEMO || '1';
 process.env.APP_PASSWORD = process.env.APP_PASSWORD || 'demo-1234';
@@ -16,6 +17,7 @@ const types: Record<string, string> = {
   '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json'
 };
 
+buildFront();
 http.createServer(async (req, res) => {
   headers.forEach((h) => res.setHeader(h.key, h.value));
   const url = new URL(req.url || '/', 'http://localhost');

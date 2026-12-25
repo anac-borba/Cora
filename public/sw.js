@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'cora-shell-v55';
+const CACHE = 'cora-shell-v56';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'playfair.ttf'];
 
 self.addEventListener('install', (e) => {

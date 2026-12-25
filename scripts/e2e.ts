@@ -100,7 +100,7 @@ async function main(): Promise<void> {
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=export-csv]')]);
     check(/\.csv$/.test(dl.suggestedFilename()), 'exporta CSV');
 
-    const [bk] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=backup]')]);
+    const [bk] = await Promise.all([page.waitForEvent('download'), (async () => { await page.click('[data-act=backup]'); await page.click('#fSenha [type=submit]'); })()]);
     check(/^cora-backup-.*\.json$/.test(bk.suggestedFilename()), 'faz backup em JSON');
     const bkPath = await bk.path();
     const bkTxt = require('fs').readFileSync(bkPath, 'utf8');
@@ -118,8 +118,34 @@ async function main(): Promise<void> {
     check(/guarde R\$/.test(await page.locator('body').innerText()), 'meta com prazo mostra quanto guardar por mês');
     await page.click('.h-av'); await page.click('.sh-i[data-tab=config]');
 
+    await page.route('**/api/aparelhos', (r) => r.fulfill({ json: r.request().method() === 'POST' ? { ok: true } : { aparelhos: [{ id: 'a'.repeat(22), nome: 'Mac · Chrome', visto: Date.now(), este: true, faceId: false }, { id: 'b'.repeat(22), nome: 'iPhone · Safari', visto: Date.now() - 864e5, este: false, faceId: true }] } }));
+    await page.click('[data-act=aparelhos]');
+    await page.waitForSelector('[data-act=encerrar-aparelho]');
+    check(await page.locator('[data-act=encerrar-aparelho]').count() === 1, 'lista de aparelhos não deixa encerrar o próprio');
+    await page.click('[data-act=encerrar-aparelho]');
+    await page.waitForFunction(() => /Aparelho desconectado/.test(document.body.innerText));
+    await page.keyboard.press('Escape');
+
     await page.click('[data-act=toggle-offline]');
-    check(await page.evaluate(() => !!localStorage.getItem('mg-snap')), 'ver sem internet guarda a cópia ao ligar');
+    await page.fill('#s-1', 'senha da copia'); await page.fill('#s-2', 'outra senha');
+    await page.click('#fSenha [type=submit]');
+    check(/não são iguais/.test(await page.locator('#s-msg').innerText()), 'senhas diferentes não ligam a cópia offline');
+    await page.fill('#s-2', 'senha da copia');
+    await page.click('#fSenha [type=submit]');
+    await page.waitForFunction(() => !!localStorage.getItem('mg-snap'));
+    check(!/transactions/.test(await page.evaluate(() => JSON.stringify(localStorage))), 'a cópia offline fica criptografada');
+    await page.route('**/api/**', (r) => r.abort());
+    await page.reload();
+    await page.waitForSelector('#s-1');
+    await page.fill('#s-1', 'errada'); await page.click('#fSenha [type=submit]');
+    await page.waitForSelector('#s-msg:not([hidden])');
+    check(await page.locator('.dash').count() === 0, 'sem internet, a senha errada não abre a cópia');
+    await page.fill('#s-1', 'senha da copia'); await page.click('#fSenha [type=submit]');
+    await page.waitForSelector('.dash');
+    check(/Sem internet/.test(await page.locator('#banner').innerText()), 'sem internet, a senha certa mostra a última leitura');
+    await page.unroute('**/api/**'); await page.unroute('**/api/aparelhos');
+    await page.reload(); await page.waitForSelector('.dash');
+    await page.click('.h-av'); await page.click('.sh-i[data-tab=config]');
     await page.click('[data-act=toggle-offline]');
     check(await page.evaluate(() => !localStorage.getItem('mg-snap')), 'desligar apaga a cópia');
 

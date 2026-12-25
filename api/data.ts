@@ -1,5 +1,5 @@
 import { send, sameOrigin } from '../lib/http';
-import { isAuthed } from '../lib/session';
+import { sessaoAtiva } from '../lib/acesso';
 import * as pluggy from '../lib/pluggy';
 import { bankOf, normalizeAccount, normalizeTx, normalizeInvestment } from '../lib/normalize';
 import { demoData } from '../lib/demo';
@@ -82,7 +82,7 @@ async function syncItems(req: Req, res: Res, c: pluggy.Creds): Promise<void> {
 export default async function handler(req: Req, res: Res): Promise<void> {
   const sync = /(^|[?&])sync=(start|status)/.test(req.url || '');
   if (req.method !== 'GET' && !(sync && req.method === 'POST')) return send(res, 405, { error: 'method' });
-  if (!isAuthed(req)) return send(res, 401, { error: 'auth' });
+  if (!(await sessaoAtiva(req))) return send(res, 401, { error: 'auth' });
 
   if (process.env.DEMO === '1') return send(res, 200, sync ? { started: true, status: 'UPDATED', updatedAt: new Date().toISOString() } : demoData());
 

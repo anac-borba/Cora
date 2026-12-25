@@ -21,6 +21,10 @@ O app não tem nenhum caminho de código que movimente dinheiro: ele só faz con
 | Forjar ou alterar a sessão | Cookie assinado com HMAC-SHA256, com validade de 30 dias | `api.test.ts` |
 | Roubar a sessão por script (XSS) | Cookie `HttpOnly`, CSP sem scripts de fora nem embutidos e textos do banco escapados antes de ir para a tela | `api.test.ts` (cookie) |
 | Outro site agir em nome da pessoa (CSRF) | `SameSite=Strict` e verificação de origem nas ações | `api.test.ts` |
+| Aparelho perdido ou sessão roubada | Lista de aparelhos em Configurações; encerrar vale no servidor na hora e desliga o Face ID daquele aparelho. Sair também encerra a sessão no servidor | `aparelhos.test.ts` |
+| Acesso sem a pessoa saber | Aviso no Discord a cada login e a cada bloqueio, sem dados financeiros nem IP (opcional, `AVISO_WEBHOOK`) | `aparelhos.test.ts` |
+| Ler a cópia offline num aparelho desbloqueado | Cópia trancada com AES-256-GCM; a chave que abre fica trancada com uma senha própria (PBKDF2, 600 mil rodadas) | `exportar.test.ts` |
+| Backup cair em mãos erradas | Backup com senha, com a mesma criptografia | `exportar.test.ts` |
 | Phishing da passkey | Origem e domínio conferidos no que o aparelho assina | `webauthn.test.ts` |
 | Repetir uma resposta antiga do Face ID | Desafio aleatório, com validade de 5 minutos e uso único | `api.test.ts` |
 | Entrar sem biometria, só com o aparelho desbloqueado | Verificação do usuário obrigatória e conferida no servidor | `webauthn.test.ts` |
@@ -41,15 +45,20 @@ A mesma revisão limitou a leitura de CBOR truncado, que podia prender o servido
 
 ## Limites conhecidos
 
-- **Cópia offline opcional.** A opção "Ver sem internet" guarda a última leitura de saldos e transações no armazenamento do navegador (`localStorage`). Fica desligada por padrão, é apagada ao desligar a opção ou ao sair da conta, e quem tiver acesso ao aparelho desbloqueado consegue ler essa cópia. O service worker continua sem guardar nada de `/api/`.
+- **Cópia offline depende da senha escolhida.** A opção "Ver sem internet" fica desligada por padrão. Uma senha fraca pode ser adivinhada por quem copiar o armazenamento do navegador, e não há como recuperar uma senha esquecida: é só desligar e ligar de novo.
 - **Mudanças que ainda não subiram.** Metas, categorias e lançamentos feitos sem conexão ficam no `localStorage` até chegarem à nuvem e então são apagados de lá, inclusive ao sair da conta. Se a conexão não voltar, continuam no aparelho para não se perderem.
 - **Desafios do Face ID.** Com Redis, cada desafio é marcado como usado com `SET NX` (`api/webauthn.ts`), então vale uma vez só mesmo entre instâncias. Sem Redis, ou se ele cair, a lista volta para a memória da função, que reinicia e não é compartilhada.
-- **Sem encerrar um único aparelho.** Para derrubar todas as sessões e passkeys, troque `SESSION_SECRET`.
+- **Redis fora do ar.** A lista de aparelhos encerrados fica no Redis. Se ele cair, a sessão volta a valer só pela assinatura até ele responder, para o app não parar. Sem Redis, para derrubar todas as sessões e passkeys, troque `SESSION_SECRET`.
+- **Nome do aparelho.** Vem do navegador e serve só para reconhecer na lista. Quem tem a sessão pode mudar esse texto.
 - **Contador de assinaturas da passkey não conferido.** Ele ajudaria a detectar uma chave clonada, mas as passkeys sincronizadas pelo iCloud costumam devolver sempre zero, então a checagem quase não acrescentaria proteção neste caso. A chave pública também fica em cookie do aparelho, sem lugar no servidor para guardar o contador.
 - **WebAuthn próprio.** Foi escrito para aprender e cobre só o necessário (ES256, sem atestado). Em um produto com usuários, o certo é usar uma biblioteca auditada.
 - **`style-src 'unsafe-inline'`.** As telas usam estilos embutidos. Scripts embutidos continuam bloqueados.
 - **Confiança em terceiros.** Vercel, Pluggy e Upstash processam os dados.
 - **Foto do cupom.** A imagem é lida no navegador pelo Tesseract, servido pelo próprio app, e não sai do aparelho nem fica guardada. Para isso, a política de conteúdo libera WebAssembly (`wasm-unsafe-eval`), mas não `eval`.
+
+## Se perder um aparelho
+
+Em Configurações → Aparelhos conectados, toque em **Encerrar** ao lado dele. Na dúvida, use **Encerrar os outros**.
 
 ## Se uma chave vazar
 

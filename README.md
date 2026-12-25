@@ -50,7 +50,7 @@ Eu controlava meus gastos numa planilha do Excel, mas era tudo manual e eu esque
 - Conversa em **texto livre**: "gastei 89 na shein", "cabe um tênis de 200?", "quanto gastei com ifood?"
 - Funciona em **português e inglês**
 - **Calendário** com todas as compras do mês e o que ainda vence
-- **Exporta** todas as transações em CSV, que abre direto no Excel, e faz **backup** dos seus dados em JSON
+- **Exporta** todas as transações em CSV, que abre direto no Excel, e faz **backup** dos seus dados em JSON, com senha se você quiser
 - Avisa quando uma categoria passa da **sua média** e calcula **quanto guardar por mês** para cada meta com prazo
 
 ## Arquitetura

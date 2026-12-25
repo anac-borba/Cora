@@ -9,6 +9,7 @@ window.fetch = async (input, init) => {
   switch (url.pathname) {
     case '/api/data': return json(demoData());
     case '/api/store': return json({ mode: 'local' });
+    case '/api/aparelhos': return json({ mode: 'local' });
     case '/api/logout': return json({ ok: true });
     case '/api/webauthn': return init?.method === 'POST' ? json({ error: 'demo' }, 400) : json({ enabled: false });
     default: return json({ error: 'demo' }, 404);

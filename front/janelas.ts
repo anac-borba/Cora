@@ -35,6 +35,44 @@ export const dlg = (): HTMLDialogElement => $<HTMLDialogElement>('#dlg');
 function openDlg(html: string): void { delete dlg().dataset.v; dlg().innerHTML = html; if (!dlg().open) dlg().showModal(); }
 export function closeDlg(): void { if (dlg().open) dlg().close(); }
 const cancelBtn = '<button type="button" class="btn" data-act="close">Cancelar</button>';
+interface PedidoSenha { titulo: string; texto: string; botao: string; nova?: boolean; opcional?: boolean; tentar: (senha: string) => Promise<boolean> }
+/** Pede uma senha e só fecha quando ela serve. Devolve false se a pessoa desistir. */
+export function pedirSenha(p: PedidoSenha): Promise<boolean> {
+  const tipo = 'type="password" class="input" autocomplete="' + (p.nova ? 'new-password' : 'current-password') + '" autocapitalize="off" maxlength="200"' + (p.opcional ? '' : ' required') + (p.nova ? ' minlength="8"' : '');
+  openDlg('<h2>' + p.titulo + '</h2><p class="muted small">' + p.texto + '</p><form id="fSenha"><label class="lbl" for="s-1">Senha</label><input id="s-1" ' + tipo + '>' +
+    (p.nova ? '<label class="lbl" for="s-2">Repita a senha</label><input id="s-2" ' + tipo + '>' : '') + '<p class="msg" id="s-msg" role="alert" hidden></p>' +
+    '<div class="actions">' + cancelBtn + '<button class="btn primary" type="submit">' + p.botao + '</button></div></form>');
+  const f = $<HTMLFormElement>('#fSenha'), msg = $('#s-msg'), botao = $<HTMLButtonElement>('#fSenha [type=submit]');
+  setTimeout(() => campo('#s-1').focus(), 50);
+  return new Promise((pronto) => {
+    let ok = false;
+    dlg().addEventListener('close', () => pronto(ok), { once: true });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const senha = campo('#s-1').value;
+      msg.hidden = true;
+      if (p.nova && senha !== campo('#s-2').value) { msg.textContent = 'As senhas não são iguais.'; msg.hidden = false; return; }
+      botao.disabled = true;
+      try { ok = await p.tentar(senha); if (ok) { if (f.isConnected) closeDlg(); return; } msg.textContent = 'Não consegui agora. Tente de novo.'; } catch (err) { msg.textContent = err instanceof Error && err.message === 'Senha incorreta.' ? err.message : 'Não consegui agora. Tente de novo.'; }
+      msg.hidden = false; botao.disabled = false;
+    });
+  });
+}
+interface Aparelho { id: string; nome: string; visto: number; este: boolean; faceId: boolean }
+export async function openAparelhos(): Promise<void> {
+  const pronto = '<button type="button" class="btn primary" data-act="close">Pronto</button>';
+  const corpo = (html: string, acoes = ''): void => { openDlg('<h2>Aparelhos conectados</h2>' + html + '<div class="actions">' + acoes + pronto + '</div>'); dlg().dataset.v = 'aparelhos'; };
+  if (dlg().dataset.v !== 'aparelhos') corpo('<p class="muted">Carregando…</p>');
+  let l: Aparelho[] | undefined, erro = false;
+  try { const r = await fetch('/api/aparelhos', { credentials: 'same-origin' }); const j = await r.json(); if (!r.ok) erro = true; l = j.aparelhos; } catch { erro = true; }
+  if (!dlg().open || dlg().dataset.v !== 'aparelhos') return;
+  if (erro) return corpo('<p class="muted">Sem conexão. Tente de novo.</p>');
+  if (!l) return corpo('<p class="muted">Funciona quando a sincronização entre aparelhos está ligada.</p>');
+  const quando = (t: number): string => dShort(new Date(t).toLocaleDateString('sv-SE')) + ', ' + new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  corpo('<p class="muted small">Encerrar desconecta o aparelho e desliga o Face ID dele.</p><div class="cf-list">' + l.map((a) => '<div class="cl-r"><div class="cl-n"><span translate="no">' + esc(a.nome) + '</span><small>' + (a.este ? 'Este aparelho' : esc(quando(a.visto))) + '</small></div>' +
+    (a.este ? '' : '<button type="button" class="btn small" data-act="encerrar-aparelho" data-id="' + esc(a.id) + '" aria-label="Encerrar ' + esc(a.nome) + '">Encerrar</button>') + '</div>').join('') + '</div>',
+    '<button type="button" class="btn danger" data-act="encerrar-outros">Encerrar os outros</button>');
+}
 const catOptions = (sel: string): string => '<option value="">Sem categoria</option>' + catsList().map((c) => '<option value="' + esc(c.id) + '"' + (c.id === sel ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
 
 export function openAdd(type: string, pre?: Cupom | null): void {

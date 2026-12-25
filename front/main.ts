@@ -1,6 +1,7 @@
 import * as idioma from './idioma';
 import { initTheme } from './aparencia';
-import { autoSync, fetchData, loadStore } from './dados';
+import { toast } from './avisos';
+import { autoSync, fetchData, loadStore, off } from './dados';
 import { show, showProblem } from './entrar';
 import { buildTx } from './estado';
 import { faceStatus } from './faceid';
@@ -18,6 +19,7 @@ export async function boot(): Promise<void> {
   buildTx();
   show('app');
   render();
+  if (off.semSenha()) toast({ title: 'Ligue de novo o “Ver sem internet”', message: 'Agora a cópia tem senha. Apaguei a antiga, que ficava sem criptografia.', duration: 8000 });
   autoSync();
   calDrag();
 }

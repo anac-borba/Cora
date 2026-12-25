@@ -2,6 +2,15 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.9.0] - 2026-12-25
+### Adicionado
+- Aparelhos conectados: veja onde a Cora está aberta e encerre um aparelho, ou todos os outros, com o Face ID junto
+- Aviso no Discord a cada login e a cada bloqueio por senha errada, sem dados financeiros (opcional)
+- Backup com senha
+### Alterado
+- A cópia do "Ver sem internet" agora é criptografada e pede uma senha própria. A antiga, sem criptografia, é apagada na primeira abertura
+- Sair encerra a sessão no servidor, e não só no navegador
+
 ## [1.8.1] - 2026-12-25
 ### Corrigido
 - No iPhone, o campo de data passava da borda da janela de lançamento e ela rolava para o lado

@@ -20,19 +20,22 @@ export async function lockedFor(ip: string): Promise<number> {
   return rec && rec.until > Date.now() ? Math.ceil((rec.until - Date.now()) / 1000) : 0;
 }
 
-export async function registerFail(ip: string): Promise<void> {
+/** Conta um erro e diz se foi ele que bloqueou o IP. */
+export async function registerFail(ip: string): Promise<boolean> {
   const c = kv();
   if (c) {
     try {
       const n = Number((await cmd(c, ['INCR', key(ip)])).result);
       if (n === 1 || n >= MAX_FAILS) await cmd(c, ['EXPIRE', key(ip), LOCK_SEC]);
-      return;
+      return n === MAX_FAILS;
     } catch (e) { /* cai para a memória */ }
   }
   const rec = mem.get(ip) || { n: 0, until: 0 };
   rec.n += 1;
-  if (rec.n >= MAX_FAILS) { rec.until = Date.now() + LOCK_SEC * 1000; rec.n = 0; }
+  const bloqueou = rec.n >= MAX_FAILS;
+  if (bloqueou) { rec.until = Date.now() + LOCK_SEC * 1000; rec.n = 0; }
   mem.set(ip, rec);
+  return bloqueou;
 }
 
 export async function clearFails(ip: string): Promise<void> {

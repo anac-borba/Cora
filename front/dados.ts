@@ -6,14 +6,13 @@ import { toast } from './avisos';
 import { seenFor } from './conversa';
 import { show, showProblem } from './entrar';
 import { buildTx, catsList, DATA, setData, setStore, STORE } from './estado';
-import { closeDlg } from './janelas';
+import { closeDlg, pedirSenha } from './janelas';
 import { render } from './render';
 import { $, wait } from './util';
 
 export const off = exportar.offline(localStorage);
 export const offlineOn = (): boolean => off.isOn();
-const snapSave = (): void => off.save(DATA);
-export const snapClear = (): void => off.clear();
+const snapSave = (): void => { void off.save(DATA); };
 let storeMode: 'server' | 'local' = 'local', saveTimer = 0, ultimoErro = 0;
 export let syncing = false, lastAutoSync = 0;
 export function agoText(): string {
@@ -65,13 +64,22 @@ export function autoSync(): void {
   lastAutoSync = Date.now(); syncNow(true);
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#scroll')) autoSync(); });
+async function abrirCopia(): Promise<boolean> {
+  if (!off.temCopia()) return false;
+  const abrir = async (senha?: string): Promise<boolean> => {
+    const sn = await off.load(senha);
+    if (sn) setData(sn.data, sn.at);
+    return !!sn;
+  };
+  try {
+    if (off.aberta()) return await abrir();
+    return await pedirSenha({ titulo: 'Sem internet', texto: 'Digite a senha da cópia offline para ver a última leitura.', botao: 'Abrir', tentar: abrir });
+  } catch { return false; }
+}
 export async function fetchData(refresh: boolean): Promise<boolean> {
   let r: Response;
   try { r = await fetch('/api/data' + (refresh ? '?refresh=1' : ''), { credentials: 'same-origin' }); } catch (e) {
-    try {
-      const sn = off.load();
-      if (sn) { setData(sn.data, sn.at); return true; }
-    } catch { }
+    if (await abrirCopia()) return true;
     throw e;
   }
   if (r.status === 401) { show('login'); return false; }

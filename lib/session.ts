@@ -16,21 +16,24 @@ export function sign(payload: string, secret: string): string {
 }
 
 export function createToken(secret: string): string {
-  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + MAX_AGE_SEC * 1000 })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + MAX_AGE_SEC * 1000, n: crypto.randomBytes(9).toString('base64url') })).toString('base64url');
   return payload + '.' + sign(payload, secret);
 }
 
-export function verifyToken(token: string | undefined, secret: string | undefined): boolean {
-  if (!token || !secret) return false;
+export const verifyToken = (token: string | undefined, secret: string | undefined): boolean => lerToken(token, secret) !== null;
+
+export function lerToken(token: string | undefined, secret: string | undefined): { exp: number; iat: number } | null {
+  if (!token || !secret) return null;
   const [body, sig, extra] = String(token).split('.');
-  if (!body || !sig || extra !== undefined) return false;
+  if (!body || !sig || extra !== undefined) return null;
   const expected = Buffer.from(sign(body, secret));
   const given = Buffer.from(sig);
-  if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) return false;
+  if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) return null;
   try {
-    return JSON.parse(Buffer.from(body, 'base64url').toString('utf8')).exp > Date.now();
+    const exp = Number(JSON.parse(Buffer.from(body, 'base64url').toString('utf8')).exp);
+    return exp > Date.now() ? { exp, iat: exp - MAX_AGE_SEC * 1000 } : null;
   } catch (e) {
-    return false;
+    return null;
   }
 }
 
@@ -43,11 +46,6 @@ export function parseCookies(header: string | undefined): Record<string, string 
     }
   });
   return out;
-}
-
-export function isAuthed(req: Req): boolean {
-  if (!configOk().ok) return false;
-  return verifyToken(parseCookies(req.headers.cookie)[COOKIE], process.env.SESSION_SECRET);
 }
 
 export function sessionCookie(token: string, req: Req, clear?: boolean): string {

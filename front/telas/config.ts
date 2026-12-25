@@ -17,6 +17,7 @@ const CFG = {
   color: ['#FF375F', '<path d="M12 3s6.500 6.800 6.500 11.200a6.500 6.500 0 0 1-13 0C5.500 9.800 12 3 12 3z"/>'],
   logos: ['#FF9F0A', '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'],
   face: ['#30B15A', '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 10v1.500M15 10v1.500M9 15.500c1.800 1.500 4.200 1.500 6 0"/>'],
+  aparelhos: ['#0A84FF', '<rect x="3" y="5" width="13" height="10" rx="2"/><path d="M2 19h11"/><rect x="16" y="9" width="6" height="11" rx="1.500"/>'],
   offline: ['#8E8E93', '<path d="M4 4l16 16M8.500 8.200A6 6 0 0 0 6.500 18H17M11 6.200a6 6 0 0 1 6.600 4.800A4 4 0 0 1 20 17"/>'],
   budget: ['#0A84FF', '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.500h1.500"/>'],
   pig: ['#FF6482', '<path d="M12 5v14M8 8.500c0-1.800 1.800-2.500 4-2.500s4 1 4 2.700C16 12.500 8 11 8 15c0 1.800 1.800 3 4 3s4-1 4-2.800"/>'],
@@ -58,7 +59,8 @@ export function viewConfig(): string {
     ]) +
     group('Acesso', [
       cfgSwitch('face', faceOn ? 'face-disable' : 'face-enable', 'Face ID', faceOn, faceBusy || !faceSupported()),
-      cfgSwitch('offline', 'toggle-offline', 'Ver sem internet', offlineOn())
+      cfgSwitch('offline', 'toggle-offline', 'Ver sem internet', offlineOn()),
+      cfgLink('aparelhos', 'aparelhos', 'Aparelhos conectados')
     ]) +
     group('Dados', [
       cfgLink('sync', 'refresh', syncing ? 'Atualizando…' : 'Atualizar agora'),

@@ -87,7 +87,7 @@ async function main(): Promise<void> {
         await page.click('.h-av');
         await confere('menu');
         await page.click('.sh-i[data-tab=config]');
-        for (const janela of ['budget', 'manage-cats']) {
+        for (const janela of ['budget', 'manage-cats', 'backup', 'aparelhos', 'toggle-offline']) {
           await page.click('[data-act=' + janela + ']');
           await confere('janela ' + janela);
           await page.keyboard.press('Escape');

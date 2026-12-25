@@ -1,4 +1,4 @@
-import type { Aba, Destaque, Grupo, Lancamento, Simulacao } from './tipos';
+import type { Aba, Destaque, Grupo, Guardado, Lancamento, Simulacao } from './tipos';
 import type { Botao, Tx } from './tipos';
 import * as exportar from './exportar';
 import * as idioma from './idioma';
@@ -6,11 +6,11 @@ import { applyTheme, lookNow } from './aparencia';
 import { toast } from './avisos';
 import { dayLabel, logosOn } from './blocos';
 import { addM, diffM, parseNum, priceChanges } from './calc';
-import { addExpense, enviarAgora, moveCat, off, offlineOn, saveNote, saveStore, snapClear, syncNow, undoable } from './dados';
+import { addExpense, enviarAgora, moveCat, off, offlineOn, saveNote, saveStore, syncNow, undoable } from './dados';
 import { budgetValue, catsList, DATA, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
 import { faceDisable, faceEnable, faceLogin } from './faceid';
 import { t as T } from './idioma';
-import { closeDlg, closeSheet, dlg, openAdd, openB, openCatEdit, openCats, openFilter, openGoal, openRemoved, openTx, openValue, reopenDlg, setPickedColor } from './janelas';
+import { closeDlg, closeSheet, dlg, openAdd, openAparelhos, openB, openCatEdit, openCats, openFilter, openGoal, openRemoved, openTx, openValue, pedirSenha, reopenDlg, setPickedColor } from './janelas';
 import { render } from './render';
 import { calGo, closePop, openPop, refreshCal } from './telas/calendario';
 import { txListHtml } from './telas/gastos';
@@ -21,6 +21,13 @@ function goList(setup: () => void): void {
   setup(); state.tab = 'gastos'; state.showAll = false; render();
   const el = $('#txcard');
   if (el) el.scrollIntoView({ block: 'start' });
+}
+async function encerrar(el: Botao, body: object): Promise<void> {
+  el.disabled = true;
+  let ok = false;
+  try { ok = (await fetch('/api/aparelhos', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).ok; } catch { ok = false; }
+  toast(ok ? { title: 'Aparelho desconectado', tone: 'success', duration: 2400 } : { title: 'Não consegui desconectar', message: 'Tente de novo em instantes.', tone: 'error' });
+  await openAparelhos();
 }
 export function removeTx(t: Tx): void {
   const row = document.querySelector('.tx[data-id="' + String(t.id).replace(/"/g, '') + '"]');
@@ -159,10 +166,11 @@ export const actions: Record<string, Acao> = {
     await syncNow(false);
     if (state.tab === 'config') render();
   },
-  backup: () => {
-    const blob = new Blob([exportar.backupFrom(STORE)], { type: 'application/json' });
+  backup: () => pedirSenha({ titulo: 'Fazer backup', texto: 'Com senha, só você abre o arquivo. Se esquecer a senha, não dá para recuperar. Deixe em branco para salvar sem senha.', botao: 'Salvar arquivo', nova: true, opcional: true, tentar: async (senha) => {
+    const blob = new Blob([senha ? await exportar.backupComSenha(STORE, senha) : exportar.backupFrom(STORE)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cora-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  },
+    return true;
+  } }),
   'restore-backup': () => { $('#backupFile').click(); },
   'export-csv': () => {
     const blob = new Blob([exportar.csvFrom(TX, isFixedTx)], { type: 'text/csv;charset=utf-8' });
@@ -172,8 +180,15 @@ export const actions: Record<string, Acao> = {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast({ title: 'Exportei', message: TX.length + (TX.length === 1 ? ' transação' : ' transações'), tone: 'success', duration: 2400 });
   },
-  'toggle-offline': () => { if (offlineOn()) off.turnOff(); else off.turnOn(DATA); render(); },
-  logout: async () => { await enviarAgora(); snapClear(); try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch { } location.reload(); }
+  'toggle-offline': async () => {
+    if (offlineOn()) off.turnOff();
+    else await pedirSenha({ titulo: 'Ver sem internet', texto: 'Crie uma senha para esta cópia. Sem internet, o app pede ela antes de mostrar seus dados.', botao: 'Ligar', nova: true, tentar: async (senha) => { await off.turnOn(DATA, senha); return true; } });
+    render();
+  },
+  aparelhos: () => openAparelhos(),
+  'encerrar-aparelho': (el) => encerrar(el, { id: el.dataset.id }),
+  'encerrar-outros': (el) => { if (confirm(T('Desconectar todos os outros aparelhos? Neles, será preciso entrar com a senha de novo.'))) return encerrar(el, { outros: true }); },
+  logout: async () => { await enviarAgora(); off.clear(); try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch { } location.reload(); }
 };
 document.addEventListener('click', (e) => {
   const el = perto(e, '[data-act],[data-tab]') as Botao | null;
@@ -190,8 +205,12 @@ document.addEventListener('change', (e) => {
     const f = alvo.files && alvo.files[0];
     alvo.value = '';
     if (!f) return;
-    f.text().then((txt) => {
-      const st = exportar.parseBackup(txt);
+    f.text().then(async (txt) => {
+      let st: Partial<Guardado> | undefined;
+      if (exportar.backupTemSenha(txt)) {
+        if (!(await pedirSenha({ titulo: 'Restaurar backup', texto: 'Digite a senha deste arquivo.', botao: 'Abrir', tentar: async (senha) => { st = await exportar.abrirBackup(txt, senha); return true; } }))) return;
+      } else st = exportar.parseBackup(txt);
+      if (!st) return;
       if (!confirm(T('Restaurar este backup? Os lançamentos, categorias e metas de agora serão substituídos pelos do arquivo.'))) return;
       const before = JSON.stringify(STORE);
       setStore(st); saveStore();

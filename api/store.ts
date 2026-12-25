@@ -1,5 +1,5 @@
 import { send, readJson, sameOrigin } from '../lib/http';
-import { isAuthed } from '../lib/session';
+import { sessaoAtiva } from '../lib/acesso';
 import { kv, cmd } from '../lib/kv';
 import type { Req, Res } from '../lib/types';
 
@@ -14,7 +14,7 @@ redis.call('SET', KEYS[1], ARGV[2])
 return {1, tostring(redis.call('INCR', KEYS[2]))}`;
 
 export default async function handler(req: Req, res: Res): Promise<void> {
-  if (!isAuthed(req)) return send(res, 401, { error: 'auth' });
+  if (!(await sessaoAtiva(req))) return send(res, 401, { error: 'auth' });
   const c = kv();
   if (!c) return send(res, 200, { mode: 'local' });
 

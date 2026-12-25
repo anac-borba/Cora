@@ -1,12 +1,13 @@
 import crypto from 'crypto';
 import { send, readJson, sameOrigin, clientIp } from '../lib/http';
-import { configOk, createToken, isAuthed, sessionCookie, sign, parseCookies } from '../lib/session';
+import { encerrarPasskey, nomeDe, passkeyDe, passkeyVale, PK_COOKIE, sessaoAtiva, type Passkey } from '../lib/acesso';
+import { avisar } from '../lib/aviso';
+import { configOk, createToken, sessionCookie, sign } from '../lib/session';
 import { lockedFor, registerFail, clearFails } from '../lib/ratelimit';
 import { kv, cmd } from '../lib/kv';
-import { parseRegistration, verifyAssertion, type StoredKey } from '../lib/webauthn';
+import { parseRegistration, verifyAssertion } from '../lib/webauthn';
 import type { Req, Res } from '../lib/types';
 
-const PK_COOKIE = 'mg_pk';
 const PK_MAX_AGE = 60 * 60 * 24 * 365;
 const CH_TTL_MS = 5 * 60 * 1000;
 const used = new Map<string, number>();
@@ -54,16 +55,16 @@ function pkCookie(value: string, req: Req, clear?: boolean): string {
   if (!isLocal(req)) parts.push('Secure');
   return parts.join('; ');
 }
-function storedKey(req: Req): StoredKey | null {
-  const o = unpackSigned(parseCookies(req.headers.cookie)[PK_COOKIE], '');
-  return o && o.id && o.jwk ? o : null;
+async function storedKey(req: Req): Promise<Passkey | null> {
+  const k = passkeyDe(req);
+  return k && await passkeyVale(k) ? k : null;
 }
 
 export default async function handler(req: Req, res: Res): Promise<void> {
   const cfg = configOk();
   if (!cfg.ok) return send(res, 500, { error: 'config' });
 
-  if (req.method === 'GET') return send(res, 200, { enabled: !!storedKey(req) });
+  if (req.method === 'GET') return send(res, 200, { enabled: !!(await storedKey(req)) });
   if (req.method !== 'POST') return send(res, 405, { error: 'method' });
   if (!sameOrigin(req)) return send(res, 403, { error: 'origin' });
 
@@ -74,7 +75,7 @@ export default async function handler(req: Req, res: Res): Promise<void> {
 
   try {
     if (body.step === 'reg-options') {
-      if (!isAuthed(req)) return send(res, 401, { error: 'auth' });
+      if (!(await sessaoAtiva(req))) return send(res, 401, { error: 'auth' });
       const ch = newChallenge('reg');
       return send(res, 200, { token: ch.token, publicKey: {
         challenge: ch.challenge, rp: { name: 'Meus Gastos', id: rpId },
@@ -86,15 +87,15 @@ export default async function handler(req: Req, res: Res): Promise<void> {
     }
 
     if (body.step === 'reg-verify') {
-      if (!isAuthed(req)) return send(res, 401, { error: 'auth' });
+      if (!(await sessaoAtiva(req))) return send(res, 401, { error: 'auth' });
       const c = await takeChallenge(body.token, 'reg');
       if (!c) return send(res, 400, { error: 'challenge' });
       const k = parseRegistration(String(body.attestationObject), String(body.clientDataJSON), c, origin, rpId);
-      return send(res, 200, { ok: true }, { 'Set-Cookie': pkCookie(packSigned({ id: k.id, jwk: k.jwk }, ''), req) });
+      return send(res, 200, { ok: true }, { 'Set-Cookie': pkCookie(packSigned({ id: k.id, jwk: k.jwk, t: Date.now() }, ''), req) });
     }
 
     if (body.step === 'auth-options') {
-      const k = storedKey(req);
+      const k = await storedKey(req);
       if (!k) return send(res, 404, { error: 'not_enabled' });
       const ch = newChallenge('auth');
       return send(res, 200, { token: ch.token, publicKey: { challenge: ch.challenge, rpId, allowCredentials: [{ type: 'public-key', id: k.id }], userVerification: 'required', timeout: 60000 } });
@@ -104,22 +105,25 @@ export default async function handler(req: Req, res: Res): Promise<void> {
       const ip = clientIp(req);
       const wait = await lockedFor(ip);
       if (wait > 0) return send(res, 429, { error: 'locked', retryInSec: wait });
-      const k = storedKey(req);
+      const k = await storedKey(req);
       const c = k && await takeChallenge(body.token, 'auth');
       let ok = false;
       if (k && c) {
         try { ok = verifyAssertion({ id: String(body.id), clientDataJSON: String(body.clientDataJSON), authenticatorData: String(body.authenticatorData), signature: String(body.signature) }, k, c, origin, rpId); } catch (e) { ok = false; }
       }
       if (!ok) {
-        await registerFail(ip);
+        if (await registerFail(ip)) await avisar('Bloqueei um acesso depois de 5 tentativas com Face ID (' + nomeDe(req) + ')');
         return send(res, 401, { error: 'invalid' });
       }
       await clearFails(ip);
+      await avisar('Novo acesso com Face ID (' + nomeDe(req) + ')');
       return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(createToken(secret()), req) });
     }
 
     if (body.step === 'remove') {
-      if (!isAuthed(req)) return send(res, 401, { error: 'auth' });
+      if (!(await sessaoAtiva(req))) return send(res, 401, { error: 'auth' });
+      const k = passkeyDe(req);
+      if (k) await encerrarPasskey(k.id);
       return send(res, 200, { ok: true }, { 'Set-Cookie': pkCookie('', req, true) });
     }
   } catch (e) {

@@ -26,7 +26,7 @@ O app não tem nenhum caminho de código que movimente dinheiro: ele só faz con
 | Entrar sem biometria, só com o aparelho desbloqueado | Verificação do usuário obrigatória e conferida no servidor | `webauthn.test.ts` |
 | App dentro de uma página falsa (clickjacking) | `X-Frame-Options: DENY` e `frame-ancestors 'none'` | — |
 | Vazar detalhes em mensagens de erro | A API devolve só o código HTTP e a etapa, nunca a resposta da Pluggy | — |
-| Expor dados reais na demonstração | A demo é um site estático, em outro endereço, sem servidor nem chaves | — |
+| Expor dados reais na demonstração | A demo é um site estático, em outro endereço, sem servidor nem chaves. Ela avisa o meu monitor de erros quando quebra; o app de verdade, não | — |
 
 ## Falha encontrada e corrigida
 

@@ -1,6 +1,6 @@
 {
   "name": "cora",
-  "version": "1.8.1",
+  "version": "1.8.0",
   "private": true,
   "license": "MIT",
   "description": "Painel pessoal de gastos (Itaú via Open Finance / Meu Pluggy), somente leitura.",

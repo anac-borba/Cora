@@ -6,12 +6,13 @@ export function kv(): Kv | null {
   return url && token ? { url, token } : null;
 }
 
-export async function cmd(c: Kv, args: (string | number)[]): Promise<{ result?: string | number | null }> {
+export async function cmd(c: Kv, args: (string | number)[]): Promise<{ result?: string | number | null | Array<string | number | null> }> {
   const r = await fetch(c.url, {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + c.token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(args.map(String))
+    body: JSON.stringify(args.map(String)),
+    signal: AbortSignal.timeout(5000)
   });
   if (!r.ok) throw new Error('kv_http_' + r.status);
-  return await r.json() as { result?: string | number | null };
+  return await r.json() as { result?: string | number | null | Array<string | number | null> };
 }

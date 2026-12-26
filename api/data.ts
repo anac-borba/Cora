@@ -1,7 +1,7 @@
 import { send, sameOrigin } from '../lib/http';
 import { sessaoAtiva } from '../lib/acesso';
 import * as pluggy from '../lib/pluggy';
-import { bankOf, normalizeAccount, normalizeTx, normalizeInvestment } from '../lib/normalize';
+import { bankOf, normalizeAccount, normalizeTx, normalizeInvestment, semRepetir } from '../lib/normalize';
 import { demoData } from '../lib/demo';
 import type { Account, AppData, Investment, Page, PluggyAccount, PluggyInvestment, Req, Res, Tx } from '../lib/types';
 
@@ -20,6 +20,7 @@ async function loadAll(c: pluggy.Creds): Promise<AppData> {
   const accounts: Account[] = [];
   const transactions: Tx[] = [];
   const investments: Investment[] = [];
+  const vistos = { contas: new Set<string>(), compras: new Set<string>(), investimentos: new Set<string>() };
   let consentExpiresAt: string | null = null;
   let itemUpdatedAt: string | null = null;
 
@@ -36,18 +37,18 @@ async function loadAll(c: pluggy.Creds): Promise<AppData> {
     } catch (e) { /* opcional */ }
 
     const accRes = await pluggy.get<Page<PluggyAccount>>('/accounts', { itemId });
-    const raw = (accRes && accRes.results) || [], bank = bankOf(connector, raw);
+    const raw = semRepetir(accRes && accRes.results, vistos.contas), bank = bankOf(connector, raw);
     const accs = raw.map((a) => normalizeAccount(a, bank));
     accounts.push(...accs);
 
     for (const acc of accs) {
       const rows = await pluggy.listTransactions(acc.id, from, to);
-      rows.forEach((t) => transactions.push(normalizeTx(t, acc)));
+      semRepetir(rows, vistos.compras).forEach((t) => transactions.push(normalizeTx(t, acc)));
     }
 
     try {
       const inv = await pluggy.get<Page<PluggyInvestment>>('/investments', { itemId });
-      ((inv && inv.results) || []).forEach((i) => investments.push(normalizeInvestment(i)));
+      semRepetir(inv && inv.results, vistos.investimentos).forEach((i) => investments.push(normalizeInvestment(i)));
     } catch (e) { /* o item pode não ter investimentos */ }
   }
 

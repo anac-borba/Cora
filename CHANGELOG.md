@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+### Corrigido
+- Uma linha repetida pela Pluggy, ou a mesma conta vinda de duas conexões, contava o gasto duas vezes. Compras iguais com ids diferentes continuam separadas
+- Uma linha nula na resposta da Pluggy impedia o app de abrir
+- Um backup com dois lançamentos ou metas de mesmo id perdia um deles ao sincronizar
+
 ## [1.9.0] - 2026-12-25
 ### Adicionado
 - Aparelhos conectados: veja onde a Cora está aberta e encerre um aparelho, ou todos os outros, com o Face ID junto

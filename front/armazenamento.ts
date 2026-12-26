@@ -10,7 +10,19 @@ type Obj = Record<string, unknown>;
 const ehObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
 const mapa = (v: unknown, ok: (x: unknown) => boolean): Obj => (ehObj(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => ok(x))) : {});
 const numero = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-const lista = (v: unknown, ok: (x: Obj) => boolean): Obj[] => (Array.isArray(v) ? v.filter((x) => ehObj(x) && x.id != null && ok(x)) : []);
+const lista = (v: unknown, ok: (x: Obj) => boolean): Obj[] => {
+  const vistos = new Map<unknown, string>();
+  return (Array.isArray(v) ? v : []).filter((x) => ehObj(x) && x.id != null && ok(x)).flatMap((x: Obj) => {
+    const igual = JSON.stringify(x);
+    let id = x.id;
+    for (let n = 2; vistos.has(id); n++) {
+      if (vistos.get(id) === igual) return [];
+      id = `${x.id}-${n}`;
+    }
+    vistos.set(id, igual);
+    return [id === x.id ? x : { ...x, id }];
+  });
+};
 const texto = (v: unknown): boolean => typeof v === 'string';
 const sim = (v: unknown): boolean => typeof v === 'boolean';
 

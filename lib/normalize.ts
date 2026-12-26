@@ -181,3 +181,14 @@ export function normalizeInvestment(i: PluggyInvestment): Investment {
     date: i.date ? String(i.date).slice(0, 10) : null
   };
 }
+
+/** A Pluggy pode repetir a mesma linha em duas páginas, e a mesma conta pode vir de duas conexões. Compras iguais têm ids diferentes e continuam separadas. */
+export function semRepetir<T extends { id: string }>(linhas: Array<T | null | undefined> | null | undefined, vistos = new Set<string>()): T[] {
+  return (Array.isArray(linhas) ? linhas : []).filter((x): x is T => {
+    if (!x || typeof x !== 'object') return false;
+    if (!x.id) return true;
+    if (vistos.has(x.id)) return false;
+    vistos.add(x.id);
+    return true;
+  });
+}

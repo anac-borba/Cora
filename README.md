@@ -138,6 +138,10 @@ eval/      lançamentos rotulados e medição da categorização
 scripts/   build, servidor local, geração da demo e testes no navegador
 ```
 
+## Análise dos dados
+
+Os dados fictícios da demonstração entram no meu [armazém de dados](https://github.com/anac-borba/armazem-de-dados), que guarda o histórico das categorias e prevê como o mês deve fechar. Dado bancário real não sai do Cora.
+
 ## Publicar na Vercel
 
 Configure em **Settings → Environment Variables**:

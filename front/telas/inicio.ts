@@ -24,7 +24,6 @@ export function viewInicio(): string {
   const ym = state.month, B = budgetValue(), left = B - sum(expenseIn(ym));
   const isCur = ym === CUR, di = daysInfo(), perDay = isCur ? di.perDay : 0;
   const I = (d: string): string => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
-  const act = (attr: string, svg: string, label: string): string => '<button type="button" class="hact" ' + attr + '><i>' + I(svg) + '</i><span>' + label + '</span></button>';
   const ch = (d: [string, string, string]): string => '<button class="icon-btn flat" type="button" data-act="' + d[0] + '" aria-label="' + d[1] + '">' + I(d[2]) + '</button>';
   const spent = sum(expenseIn(ym)), td = Number(TODAY.slice(8, 10));
   const dimN = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
@@ -44,5 +43,5 @@ export function viewInicio(): string {
     (isCur ? '<button type="button" class="hh-k" data-act="budget">' + esc(cap) + '</button>' : '<p class="hh-k">' + esc(cap) + '</p>') +
     '<div class="big hh-v" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</div><p class="hh-s">' + (left >= 0 ? 'ainda pode gastar' : 'acima do combinado') + (perDay ? ' · ' + BRL(perDay).replace(/,\d\d$/, '') + ' por dia' : '') + '</p>' +
     rows + '<button type="button" class="hh-sync' + (syncing ? ' spin' : '') + '" data-act="sync"' + (syncing ? ' disabled' : '') + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5M20 20v-4h-4"/></svg><span>' + esc(syncing ? 'Buscando no banco…' : agoText()) + '</span></button>' +
-    '<div class="hacts">' + act('data-act="add"', '<path d="M12 5v14M5 12h14"/>', 'Registrar') + act('data-tab="fixos"', '<path d="M17 4l3 3-3 3M4 11V9a2 2 0 0 1 2-2h14M7 20l-3-3 3-3M20 13v2a2 2 0 0 1-2 2H4"/>', 'Fixos') + act('data-tab="invest"', '<path d="M3 17l6-6 4 4 8-8"/>', 'Guardado') + '</div>' + '</div></div>';
+    '</div></div>';
 }

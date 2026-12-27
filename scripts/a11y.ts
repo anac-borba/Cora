@@ -4,7 +4,7 @@ import fs from 'fs';
 const PORT = 3792;
 const BASE = 'http://localhost:' + PORT;
 const TELAS = ['inicio', 'gastos', 'penny', 'calendario', 'fixos', 'invest', 'config', 'simular'];
-const PERGUNTAS = ['fixed', 'saved', 'sim', 'cats', 'spend', 'subs', 'day', 'save'];
+const PERGUNTAS = ['reg', 'fixed', 'saved', 'sim', 'cats', 'spend', 'subs', 'day', 'save'];
 const REGRAS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
 type Achado = { id: string; help: string; nodes: Array<{ target: unknown[]; failureSummary?: string }> };
 

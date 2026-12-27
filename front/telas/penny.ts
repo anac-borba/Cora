@@ -15,7 +15,7 @@ import { $, BRL, CUR, dShort, esc, legivel, mName, money, mShort, TODAY, ymdOf }
 
 export interface Fala { say: string; card: string }
 
-export const PQ: Array<[string, string]> = [['fixed', 'Meus fixos'], ['saved', 'Quanto tenho guardado?'], ['sim', 'Simular uma compra'], ['cats', 'Minhas categorias'], ['spend', 'Para onde vai tudo?'], ['subs', 'Minhas assinaturas'], ['day', 'Quanto posso gastar por dia?'], ['save', 'E se eu guardar?'], ['top', 'Meu maior gasto'], ['week', 'O que vence esta semana?'], ['month', 'Comparado ao mês passado']];
+export const PQ: Array<[string, string]> = [['reg', 'Registrar um gasto'], ['fixed', 'Meus fixos'], ['saved', 'Quanto tenho guardado?'], ['sim', 'Simular uma compra'], ['cats', 'Minhas categorias'], ['spend', 'Para onde vai tudo?'], ['subs', 'Minhas assinaturas'], ['day', 'Quanto posso gastar por dia?'], ['save', 'E se eu guardar?'], ['top', 'Meu maior gasto'], ['week', 'O que vence esta semana?'], ['month', 'Comparado ao mês passado']];
 function dotChart(serie: number[], color: string, labs: string[]): string {
   const ex: number[] = []; serie.forEach((v, i) => { const nx = serie[i + 1] ?? v; for (let j = 0; j < 3; j++) ex.push(v + ((nx - v) * j) / 3); }); const vals = ex;
   const mx = Math.max.apply(null, vals.concat([1])), ROWS = 10;
@@ -43,6 +43,8 @@ export function simOut(valor: string): string {
   return '<ul class="pt-l">' + s.scen.map((o) => fila(o.label, o.gap < 0 ? 'passa em ' + mShort(addM(CUR, o.worst)) : 'cabe', o.n > 1 ? o.n + 'x ' + BRL(o.parcela) : BRL(o.parcela), o.gap < 0 ? 'am' : '')).join('') + '</ul>';
 }
 function pennyCard(id: string): Fala {
+  if (id === 'reg') return { say: 'O que foi e quanto custou? Por exemplo: “30 na padaria, no Pix”.', card: abrir('data-act="add"', 'Preencher à mão') };
+  if (id === 'valor') return { say: 'Faltou o valor. Escreva de novo com quanto custou.', card: '' };
   if (id === 'fixed') {
     const td = Number(TODAY.slice(8, 10)), it = calItems(fixed(), 0), falta = it.filter((x) => !x.paid && x.d >= td), v = falta.concat(it.filter((x) => !falta.includes(x))), corte = v.length > 7 ? 6 : 7;
     if (!it.length) return { say: 'Ainda não encontrei gastos que se repetem todo mês.', card: '' };
@@ -178,8 +180,9 @@ export async function readReceipt(file: File): Promise<void> {
   if (state.tab === 'penny') { render(); const sc = $('#scroll'); requestAnimationFrame(() => sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' })); }
 }
 export function tellPenny(text: string): void {
-  const r = parseMessage(text);
-  if (!r) return askPenny(matchQuestion(text), text);
+  const fala = state.chat[state.chat.length - 1]?.id, esperando = fala === 'reg' || fala === 'valor';
+  const r = parseMessage(text) || (esperando ? parseMessage('gastei ' + text) : null);
+  if (!r) { const id = matchQuestion(text); return askPenny(esperando && id === 'help' ? 'valor' : id, text); }
   if (r.type !== 'add') return askPenny(null, text, r);
   const [y, m, d] = TODAY.split('-').map(Number);
   const e = addExpense({ date: ymdOf(new Date(y, m - 1, d - r.ago)), desc: r.desc, amount: r.amount, method: r.method || 'Cartão', category: guessCat(r.desc) });

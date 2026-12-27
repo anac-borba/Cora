@@ -113,6 +113,13 @@ async function main(): Promise<void> {
       await page.waitForSelector('.pn-msgs .pill-b' + abre);
     }
     check(true, 'Penny traz fixos, guardado e categorias');
+    await page.click('.chip-q[data-id=reg]');
+    await page.fill('#pnq', 'padaria'); await page.press('#pnq', 'Enter');
+    await page.waitForFunction(() => /Faltou o valor/.test(document.querySelector('.pn-msgs')!.textContent!));
+    await page.fill('#pnq', '30 na padaria, no Pix'); await page.press('#pnq', 'Enter');
+    await page.waitForFunction(() => /Anotado\./.test(Array.from(document.querySelectorAll('.bp')).pop()!.textContent!));
+    check(/Padaria.*30,00.*Pix/s.test(await page.locator('.pn-msgs .pc').last().innerText()), 'Penny registra um gasto sem precisar dizer "gastei"');
+    await page.locator('[data-act=undo-entry]').last().click();
     await page.click('.chip-q[data-id=sim]');
     await page.fill('[data-pv]', '2000');
     check(await page.locator('.pv-o .pt-r').count() === 4 && /12x R\$/.test(await page.locator('.pv-o').innerText()), 'Penny simula uma compra na conversa');
@@ -134,7 +141,7 @@ async function main(): Promise<void> {
     check(JSON.parse(bkTxt).app === 'cora', 'o backup é da Cora');
 
     await page.click('.dock [data-tab=inicio]');
-    await page.click('.hact[data-tab=invest]');
+    await page.click('.dock [data-tab=penny]'); await page.click('.chip-q[data-id=saved]'); await page.locator('.pn-msgs .pill-b[data-tab=invest]').last().click();
     await page.click('[data-act=goal]');
     await page.fill('#g-name', 'Viagem');
     await page.fill('#g-target', '3000');

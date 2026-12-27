@@ -75,7 +75,7 @@ export const actions: Record<string, Acao> = {
   'cal-close': () => closePop(true),
   'cal-sort': () => sortCal(),
   'sheet-x': () => closeSheet(),
-  ask: (el) => el.dataset.id === 'sim' ? askPenny(null, 'Simular uma compra', { type: 'sim', amount: null }) : askPenny(el.dataset.id, (PQ.find((q) => q[0] === el.dataset.id) || [0, ''])[1]),
+  ask: (el) => { el.dataset.id === 'sim' ? askPenny(null, 'Simular uma compra', { type: 'sim', amount: null }) : askPenny(el.dataset.id, (PQ.find((q) => q[0] === el.dataset.id) || [0, ''])[1]); if (el.dataset.id === 'reg') campo('#pnq').focus(); },
   bells: () => {
     const unc = expenseIn(CUR).filter((t) => !t.category).length, pcs = priceChanges(TX, CUR);
     const rows: string[] = [];

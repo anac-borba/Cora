@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.15.0] - 2026-12-27
+### Adicionado
+- "Registrar um gasto" na Penny: ela pergunta, você escreve "30 na padaria, no Pix" e ela anota
+### Removido
+- Botões Registrar, Fixos e Guardado do Início, que repetiam a Penny
+
 ## [1.14.0] - 2026-12-27
 ### Adicionado
 - A Penny mostra seus fixos, o que está guardado e as categorias do mês, e simula uma compra na conversa ("simular 2000")

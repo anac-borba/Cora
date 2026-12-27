@@ -85,6 +85,8 @@ test('com Redis', { skip: !temRedis }, async (t) => {
   });
 
   await t.test('código: liga, passa a ser exigido, vale uma vez e desliga', async () => {
+    const parado = (Math.floor(agora() / 30_000) + 0.5) * 30_000;
+    Date.now = () => parado;
     const headers = { cookie: cookiePair(await entrar()), 'x-forwarded-for': '10.1.0.1' };
     const pede = (body: object) => call(codigo, 'POST', { headers, body });
     assert.deepEqual((await call(codigo, 'GET', { headers })).json, { disponivel: true, ligado: false });
@@ -110,6 +112,7 @@ test('com Redis', { skip: !temRedis }, async (t) => {
     process.env.KV_REST_API_URL = url;
     assert.equal((await pede({ acao: 'desligar', senha: PASSWORD, codigo: c(1) })).status, 200);
     assert.equal((await entrar()).status, 200);
+    Date.now = agora;
   });
 
   await t.test('erros de endereços diferentes somam e bloqueiam a senha', async () => {

@@ -30,8 +30,13 @@ function comando(porta: number, args: string[]): Promise<Resp> {
   });
 }
 
+const portaLivre = (): Promise<number> => new Promise((ok, erro) => {
+  const s = net.createServer().on('error', erro).listen(0, '127.0.0.1', () => { const { port } = s.address() as net.AddressInfo; s.close(() => ok(port)); });
+});
+
 /** Um Redis de verdade atrás da mesma interface HTTP do Upstash. */
-export async function ligarRedis(porta: number): Promise<{ desligar: () => void; mandar: (...a: string[]) => Promise<Resp> }> {
+export async function ligarRedis(): Promise<{ desligar: () => void; mandar: (...a: string[]) => Promise<Resp> }> {
+  const porta = await portaLivre();
   const p: ChildProcess = spawn('redis-server', ['--port', String(porta), '--save', '', '--appendonly', 'no'], { stdio: 'ignore' });
   for (let i = 0; i < 100; i++) { try { await comando(porta, ['PING']); break; } catch { await new Promise((r) => setTimeout(r, 50)); } }
   const url = 'http://upstash.teste', original = globalThis.fetch;

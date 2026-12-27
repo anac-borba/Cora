@@ -88,7 +88,7 @@ test('avisos de ponta a ponta com Redis', { skip: !temRedis && 'redis-server nã
     if (p.includes('transactions')) return Response.json({ results: ['2026-09', '2026-10', '2026-11'].map((m) => ({ id: m, description: 'NETFLIX', amount: 44.9, type: 'DEBIT', date: m + '-28T15:00:00.000Z' })), totalPages: 1 });
     return Response.json({ results: [] });
   }) as unknown as typeof fetch;
-  const r = await ligarRedis(6398);
+  const r = await ligarRedis();
   Object.assign(process.env, { DEMO: '', PLUGGY_CLIENT_ID: 'a', PLUGGY_CLIENT_SECRET: 'b', PLUGGY_ITEM_IDS: 'i' });
   t.after(() => { Date.now = agora; r.desligar(); globalThis.fetch = original; for (const k of ['PLUGGY_CLIENT_ID', 'PLUGGY_CLIENT_SECRET', 'PLUGGY_ITEM_IDS', 'CRON_SECRET']) delete process.env[k]; });
   const as = (iso: string) => { const n = Date.parse(iso); Date.now = () => n; };

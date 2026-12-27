@@ -48,7 +48,7 @@ function guarda() {
 
 test('com Redis de verdade', { skip: temRedis ? false : 'redis-server não está instalado' }, async (t) => {
   let r: Awaited<ReturnType<typeof ligarRedis>>, cookie = '';
-  t.before(async () => { setEnv(); cookie = cookiePair(await call(login, 'POST', { body: { password: PASSWORD } })); r = await ligarRedis(6397); });
+  t.before(async () => { setEnv(); cookie = cookiePair(await call(login, 'POST', { body: { password: PASSWORD } })); r = await ligarRedis(); });
   t.after(() => r.desligar());
   t.beforeEach(async () => { if (r) await r.mandar('FLUSHALL'); });
   const api = (method: string, body?: unknown) => call(store, method, { body, headers: { cookie } });

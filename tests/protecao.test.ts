@@ -56,7 +56,7 @@ test('logo: exige sessão, recusa endereço estranho e só devolve imagem', asyn
 
 test('com Redis', { skip: !temRedis }, async (t) => {
   setEnv();
-  const r = await ligarRedis(6397);
+  const r = await ligarRedis();
   const agora = Date.now;
   t.after(() => { Date.now = agora; r.desligar(); });
 

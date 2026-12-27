@@ -61,7 +61,7 @@ test('sem Redis, tudo segue como antes', async () => {
 
 test('aparelhos conectados com Redis de verdade', { skip: temRedis ? false : 'redis-server não está instalado' }, async (t) => {
   let r: Awaited<ReturnType<typeof ligarRedis>>;
-  t.before(async () => { setEnv(); r = await ligarRedis(6398); });
+  t.before(async () => { setEnv(); r = await ligarRedis(); });
   t.after(() => r.desligar());
   t.beforeEach(async () => { await r.mandar('FLUSHALL'); });
 

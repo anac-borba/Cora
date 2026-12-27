@@ -1,16 +1,16 @@
 import crypto from 'crypto';
 import type { Req } from './types';
-import { cmd, kv } from './kv';
+import { cmd, kv, type Kv } from './kv';
 import { configOk, COOKIE, lerToken, parseCookies, sign } from './session';
 import type { StoredKey } from './webauthn';
 
 export const PK_COOKIE = 'mg_pk';
 const H = 'cora:acesso';
 const REVER_MS = 60 * 1000;
-export const INATIVO_MS = 15 * 60 * 1000;
+const REPETIDA_MS = 15 * 60 * 1000;
 
 export type Passkey = StoredKey & { t?: number };
-export interface Aparelho { id: string; nome: string; visto: number; exp: number; pk?: string; travada?: boolean }
+export interface Aparelho { id: string; nome: string; visto: number; exp: number; pk?: string }
 interface Corte { t: number; id: string; pk: string | null }
 
 const idDe = (token: string): string => crypto.createHash('sha256').update('sessao:' + token).digest('base64url').slice(0, 22);
@@ -46,7 +46,6 @@ export async function sessaoAtiva(req: Req): Promise<string | null> {
     const corte = ler<Corte>(corteTxt);
     if (fim || (corte && corte.id !== id && s.iat <= corte.t)) return null;
     const antes = ler<Aparelho>(eu);
-    if (antes?.travada || Date.now() - (antes?.visto ?? s.iat) > INATIVO_MS) return null;
     const pk = passkeyDe(req)?.id || antes?.pk;
     if (!antes || Date.now() - antes.visto > REVER_MS || antes.pk !== pk) {
       await cmd(c, ['HSET', H, 's:' + id, JSON.stringify({ id, nome: nomeDe(req), visto: Date.now(), exp: s.exp, pk } satisfies Aparelho)]);
@@ -78,10 +77,17 @@ export async function listar(): Promise<Aparelho[] | null> {
     if (!a || a.exp < Date.now() || mapa.has('x:' + a.id)) velhos.push(k); else vivos.push(a);
   }
   vivos.sort((a, b) => b.visto - a.visto);
-  const paradas = vivos.filter((a, i) => Date.now() - a.visto > INATIVO_MS && (!a.pk || vivos.findIndex((x) => x.pk === a.pk) < i));
+  const paradas = vivos.filter((a, i) => a.pk && Date.now() - a.visto > REPETIDA_MS && vivos.findIndex((x) => x.pk === a.pk) < i);
+  if (paradas.length) await cmd(c, ['HSET', H, ...paradas.flatMap((a) => ['x:' + a.id, a.exp])]);
   velhos.push(...paradas.map((a) => 's:' + a.id));
   if (velhos.length) await cmd(c, ['HDEL', H, ...velhos]);
   return vivos.filter((a) => !paradas.includes(a));
+}
+
+export async function viva(c: Kv, id: string): Promise<boolean> {
+  const [eu, fim] = (await cmd(c, ['HMGET', H, 's:' + id, 'x:' + id])).result as Array<string | null>;
+  const a = ler<Aparelho>(eu);
+  return !!a && !fim && a.exp > Date.now();
 }
 
 /** Encerra a sessão. Com `passkey`, o Face ID daquele aparelho também deixa de valer. */
@@ -93,14 +99,6 @@ export async function encerrar(id: string, passkey: boolean): Promise<boolean> {
   await cmd(c, ['HSET', H, 'x:' + id, a.exp, ...(passkey && a.pk ? ['p:' + a.pk, Date.now()] : [])]);
   await cmd(c, ['HDEL', H, 's:' + id]);
   return true;
-}
-
-/** Sessão parada: deixa de valer, mas o aparelho continua na lista para dar para desligar o Face ID dele. */
-export async function travar(id: string): Promise<void> {
-  const c = kv();
-  if (!c) return;
-  const a = ler<Aparelho>((await cmd(c, ['HGET', H, 's:' + id])).result);
-  if (a) await cmd(c, ['HSET', H, 's:' + id, JSON.stringify({ ...a, travada: true } satisfies Aparelho)]);
 }
 
 export async function encerrarPasskey(id: string): Promise<void> {

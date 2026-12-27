@@ -27,6 +27,7 @@ I tracked my spending in a spreadsheet, but it was all manual and I forgot to lo
 - Detects **fixed costs** and **installments** in progress, and warns when a subscription price changes
 - **Simulates a purchase** over the next 13 months (Pix, upfront or installments)
 - Tracks **investments** and **goals**
+- Sends a **notification** when a bill is due tomorrow, a subscription goes up or the budget is running out
 - Signs in with **Face ID / Touch ID** or a password
 - **Calendar** with every purchase of the month and what is still due
 - Reads a **receipt photo** on the device, without uploading it

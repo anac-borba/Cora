@@ -1,10 +1,8 @@
 import type { Falha } from './tipos';
 import { faceOn, faceStatus, setFaceUi } from './faceid';
 import { boot } from './main';
-import { voltouTravado } from './trava';
 import { $, campo } from './util';
 
-let welcomeSeen = voltouTravado();
 function pedirCodigo(sim: boolean): void {
   $('#codBox').hidden = !sim;
   campo('#cod').required = sim;
@@ -16,8 +14,6 @@ export function show(which: 'login' | 'problem' | 'app'): void {
   $('#login').hidden = which !== 'login';
   $('#problem').hidden = which !== 'problem';
   $('#app').hidden = which !== 'app';
-  $('#welcome').hidden = which !== 'login' || welcomeSeen;
-  $('#login').inert = !$('#welcome').hidden;
   if (which === 'login') {
     faceStatus().then(() => { setFaceUi(); if (!faceOn) $('#pw').focus(); });
   }
@@ -38,7 +34,6 @@ export function showProblem(status: number, j: Falha | null): void {
   }
   show('problem');
 }
-['#welcomeGo', '#welcomeGo2'].forEach((q) => $(q).addEventListener('click', () => { welcomeSeen = true; $('#welcome').hidden = true; $('#login').inert = false; const f = campo('#pw'); if (f) f.focus(); }));
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = $<HTMLButtonElement>('#loginBtn'), msg = $('#loginMsg');

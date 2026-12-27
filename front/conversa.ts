@@ -1,4 +1,4 @@
-import type { Lancamento, Mapa, Pedido, Tx } from './tipos';
+import type { Lancamento, Mapa, Pedido, Tx, Periodo } from './tipos';
 export const strip = (s: unknown): string => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const words = (s: unknown): string[] => strip(s).split(/[^a-z0-9]+/).filter((w) => w.length > 2);
 
@@ -37,9 +37,9 @@ function findAmount(s: string): { v: number; raw: string; at: number } | null {
     const m = re.exec(s);
     if (!m) continue;
     let n = m[1];
-    if (/^\d{1,3}(\.\d{3})+/.test(n)) n = n.replace(/\./g, '');
-    else if (/^\d{1,3}(,\d{3})+/.test(n)) n = n.replace(/,/g, '');
-    const v = parseFloat(n.replace(',', '.')) * (m[2] ? 1000 : 1);
+    if (/^\d{1,3}(\.\d{3})+/.test(n!)) n = n!.replace(/\./g, '');
+    else if (/^\d{1,3}(,\d{3})+/.test(n!)) n = n!.replace(/,/g, '');
+    const v = parseFloat(n!.replace(',', '.')) * (m[2] ? 1000 : 1);
     if (v > 0) return { v: Math.round(v * 100) / 100, raw: m[0], at: m.index };
   }
   return null;
@@ -57,12 +57,12 @@ export function spoken(text: string): string {
     w.forEach((x) => {
       if (x === 'mil') { total += (cur || 1) * 1000; cur = 0; room = 1000; return; }
       const v = N1[x];
-      if (v >= room) { parts.push(total + cur); total = 0; cur = 0; }
-      cur += v;
-      room = v >= 100 ? 100 : v >= 20 ? 10 : 0;
+      if (v! >= room) { parts.push(total + cur); total = 0; cur = 0; }
+      cur += v!;
+      room = v! >= 100 ? 100 : v! >= 20 ? 10 : 0;
     });
     parts.push(total + cur);
-    return parts.length === 2 && parts[1] < 100 ? parts[0] + ',' + String(parts[1]).padStart(2, '0') : parts.join(' ');
+    return parts.length === 2 && parts[1]! < 100 ? parts[0] + ',' + String(parts[1]).padStart(2, '0') : parts.join(' ');
   }).replace(/(\d+)\s+reais\s+e\s+(\d{1,2})(?:\s+centavos)?(?!\d)/gi, (_, a, b) => a + ',' + b.padStart(2, '0') + ' reais');
 }
 
@@ -86,6 +86,20 @@ export function mesmoAssunto(termo: string, nome: string): boolean {
 }
 export const citado = (termo: string, texto: string): boolean => { const r = radical(termo); return !!r && (' ' + radical(texto) + ' ').includes(' ' + r + ' '); };
 
+const MESES = ['janeiro|january', 'fevereiro|february', 'marco|march', 'abril|april', 'maio|may', 'junho|june', 'julho|july', 'agosto|august', 'setembro|september', 'outubro|october', 'novembro|november', 'dezembro|december'];
+const NUMEROS: Record<string, number> = { dois: 2, two: 2, tres: 3, three: 3, quatro: 4, four: 4, cinco: 5, five: 5, seis: 6, six: 6 };
+const PERIODOS: Array<[RegExp, (m: RegExpExecArray) => Periodo | undefined]> = [
+  [/\b(?:(?:n?os|dos)\s+)?ultimos\s+(?:(\d{1,2}|dois|tres|quatro|cinco|seis)\s+)?meses\b|\b(?:in\s+)?(?:the\s+)?(?:last|past)\s+(?:(\d{1,2}|two|three|four|five|six)\s+)?months\b/, (m) => { const x = m[1] || m[2] || '3'; return { meses: Math.min(12, Math.max(1, NUMEROS[x] || Number(x))) }; }],
+  [/\b(?:(?:no|do|em)\s+)?(?:mes\s+passado|ultimo\s+mes)\b|\blast\s+month\b/, () => ({ atras: 1 })],
+  [/\b(?:no\s+total|ao\s+todo|em\s+tudo|ate\s+hoje|desde\s+sempre|(?:n?est[ea]|esse|nesse)\s+ano|in\s+total|overall|all\s+time|so\s+far\s+this\s+year|this\s+year)\b/, () => ({ tudo: true })],
+  ...MESES.map((n, i): [RegExp, () => Periodo] => [new RegExp('\\b(?:em|de|no mes de|in|during)\\s+(?:' + n + ')\\b'), () => ({ mes: i + 1 })]),
+  [/\b(?:n?est[ea]|esse|nesse|no)\s+mes\b|\bthis\s+month\b/, () => undefined]
+];
+function periodo(s: string): { per?: Periodo; resto: string } {
+  for (const [re, f] of PERIODOS) { const m = re.exec(s); if (m) return { per: f(m), resto: s.replace(re, ' ').replace(/\s+/g, ' ') }; }
+  return { resto: s };
+}
+
 export function parseMessage(text: string): Pedido | null {
   const src = Array.from(spoken(text || '').normalize('NFC').trim().slice(0, 200));
   const chars = src.map((c) => { const p = strip(c); return p.length === 1 ? p : ' '; });
@@ -99,11 +113,13 @@ export function parseMessage(text: string): Pedido | null {
     return m ? tidy(Array.from(from).slice(m.index, m.index + m[0].length).join('')) : c;
   };
 
-  const ask = /\bquanto\b.*\b(?:gastei|gasto|foi|paguei|saiu|deu)\b\s*(?:(?:com|em|no|na|nos|nas|de|do|da|pro|pra)\s+)(.+)$/.exec(s) || /\bhow much\b.*\b(?:spend|spent|paid|pay|go|went)\b\s*(?:(?:on|at|in|for|to|with)\s+)(.+)$/.exec(s);
+  const { per, resto } = periodo(s);
+  const ask = /\bquanto\b.*\b(?:gastei|gasto|foi|paguei|saiu|deu)\b\s*(?:(?:com|em|no|na|nos|nas|de|do|da|pro|pra)\s+)(.+)$/.exec(resto) || /\bhow much\b.*\b(?:spend|spent|paid|pay|go|went)\b\s*(?:(?:on|at|in|for|to|with)\s+)(.+)$/.exec(resto);
   if (ask) {
-    const term = clean(ask[1].replace(/\b(?:(?:(?:no|do|em)\s+)?(?:mes\s+passado|ultimo\s+mes)|last\s+month|(?:n?est[ea]|esse|nesse|no)\s+mes|ate agora|hoje|por dia|this month|so far|today|per day)\b/g, ' '));
-    return term && !/^(?:mes|dia|total|tudo|media|month|day|all|average|\d+$)\b/.test(term) ? { type: 'sum', term } : null;
+    const term = clean(ask[1]!.replace(/\b(?:ate agora|hoje|por dia|so far|today|per day)\b/g, ' '));
+    return term && !/^(?:mes|dia|total|tudo|media|month|day|all|average|\d+$)\b/.test(term) ? { type: 'sum', term, ...(per && { per }) } : null;
   }
+  if (per && /\bquanto\b.*\bgast|\bhow much\b.*\bspen/.test(resto)) return null;
 
   const amt = findAmount(s);
   if (!amt) return null;

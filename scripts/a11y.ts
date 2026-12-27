@@ -47,9 +47,7 @@ async function main(): Promise<void> {
         await page.goto(BASE);
         await page.addScriptTag({ content: axe });
         await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });
-        await page.waitForSelector('#welcome:not([hidden])');
-        await confere('boas-vindas');
-        await page.click('#welcomeGo2');
+        await page.waitForSelector('#login:not([hidden])');
         await confere('entrar');
         await page.fill('#pw', 'demo-1234');
         await page.click('#loginBtn');

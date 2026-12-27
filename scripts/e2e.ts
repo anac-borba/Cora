@@ -26,7 +26,6 @@ async function main(): Promise<void> {
     page.on('pageerror', (e: Error) => erros.push(e.message));
 
     await page.goto(BASE);
-    await page.click('#welcomeGo2');
     await page.fill('#pw', 'wrong-password');
     await page.click('#loginBtn');
     await page.waitForTimeout(500);
@@ -82,7 +81,11 @@ async function main(): Promise<void> {
     await page.fill('#pnq', 'quanto gastei com os gatos?');
     await page.press('#pnq', 'Enter');
     await page.waitForSelector('.pt-r');
-    check(await page.locator('.pt-r').count() > 1 && await page.locator('.pt-d').count() > 1, 'Penny mostra a tabela das compras de uma categoria, por mês');
+    check(await page.locator('.pt-r').count() > 1 && await page.locator('.pt-d').count() === 0, 'Penny mostra a tabela das compras da categoria, só deste mês');
+    await page.fill('#pnq', 'quanto gastei com os gatos nos últimos 3 meses?');
+    await page.press('#pnq', 'Enter');
+    await page.waitForSelector('.pt-d');
+    check(await page.locator('.pt-d').count() === 3, 'com o período escrito, a tabela separa por mês');
     await page.fill('#pnq', 'gastei 89 na shein');
     await page.press('#pnq', 'Enter');
     await page.waitForSelector('[data-act=undo-entry]');

@@ -58,6 +58,6 @@ export function mascot(size: number, mood: string, cls = ''): string {
   const eyes = mood === 'happy'
     ? '<path d="M33 53q5-6 10 0M57 53q5-6 10 0" stroke="#1c1c22" stroke-width="3" fill="none" stroke-linecap="round"/>'
     : '<g class="mq-eye"><ellipse cx="38" cy="52" rx="3.800" ry="6" fill="#16161c"/><ellipse cx="62" cy="52" rx="3.800" ry="6" fill="#16161c"/></g>';
-  return '<span class="mq ' + (cls || '') + '" style="--s:' + size + 'px" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><radialGradient id="mqg" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#F3F5FC"/><stop offset="1" stop-color="#BCC7EA"/></radialGradient><filter id="mqb" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="3.500"/></filter></defs>' +
-    '<path d="' + d + '" fill="url(#mqg)"/><ellipse cx="37" cy="28" rx="17" ry="8" fill="#fff" opacity=".95" filter="url(#mqb)"/>' + eyes + '</svg></span>';
+  return '<span class="mq ' + (cls || '') + '" style="--s:' + size + 'px" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><radialGradient id="mqg" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#F3F5FC"/><stop offset="1" stop-color="#BCC7EA"/></radialGradient><clipPath id="mqc"><path d="' + d + '"/></clipPath><filter id="mqb" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="3.500"/></filter></defs>' +
+    '<path d="' + d + '" fill="url(#mqg)"/><g clip-path="url(#mqc)"><ellipse cx="37" cy="28" rx="17" ry="8" fill="#fff" opacity=".95" filter="url(#mqb)"/></g>' + eyes + '</svg></span>';
 }

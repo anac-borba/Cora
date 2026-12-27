@@ -74,9 +74,10 @@ export interface Fixos { items: Fixo[]; at: (mes: number) => number }
 
 export interface Cupom { amount: number; desc: string; date: string; method: string; category?: string }
 export interface Recibo { type: 'receipt'; key: string; stage: 'reading' | 'ask' | 'fail' | 'edit' | 'no'; data?: Cupom | null }
+export interface Periodo { atras?: number; meses?: number; mes?: number; tudo?: boolean }
 export type Pedido =
   | { type: 'installments'; amount: number }
-  | { type: 'sum'; term: string }
+  | { type: 'sum'; term: string; per?: Periodo }
   | { type: 'fit'; amount: number; desc: string }
   | { type: 'add'; amount: number; desc: string; method: string | null; ago: number };
 export type Resposta = Recibo | { type: 'add'; id: string; guess?: boolean } | Exclude<Pedido, { type: 'add' }>;

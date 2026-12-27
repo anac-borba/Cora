@@ -44,6 +44,7 @@ Eu controlava meus gastos numa planilha do Excel, mas era tudo manual e eu esque
 - Detecta **gastos fixos** e **parcelas** em andamento
 - **Simula uma compra** nos próximos 13 meses (Pix, à vista ou parcelado)
 - Acompanha **investimentos** e **metas**
+- Manda **notificação** quando uma conta vence amanhã, uma assinatura sobe ou o orçamento está acabando
 - Entra com **Face ID / Touch ID** ou senha
 - Lê a **foto do cupom** no próprio aparelho, sem enviar a imagem
 - Conversa em **texto livre**: "gastei 89 na shein", "cabe um tênis de 200?", "quanto gastei com ifood?"

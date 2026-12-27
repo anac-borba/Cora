@@ -1,7 +1,7 @@
 import { toast } from './avisos';
 import { boot } from './main';
 import { render } from './render';
-import { $, campo } from './util';
+import { $, campo, reduceMotion, wait } from './util';
 
 class ErroHttp extends Error {
   constructor(mensagem: string, readonly status: number) { super(mensagem); }
@@ -45,9 +45,20 @@ export function setFaceUi(): void {
   $('#loginBtn').textContent = faceOn ? 'Entrar com senha' : 'Entrar';
   $('#loginLead').textContent = faceOn ? 'Use o Face ID ou a sua senha.' : 'Informe sua senha para acessar o painel.';
 }
+interface Cena { reconheceu(): Promise<void>; falhou(): Promise<void>; sair(): void }
+function lendoRosto(): Cena {
+  const el = $('#rosto'), voz = $('#rostoVoz'), calmo = reduceMotion();
+  el.className = 'rosto lendo'; el.hidden = false; voz.textContent = '';
+  return {
+    reconheceu: async () => { el.classList.replace('lendo', 'ok'); voz.textContent = 'Rosto reconhecido'; await wait(calmo ? 350 : 1050); },
+    falhou: async () => { el.classList.replace('lendo', 'nao'); await wait(calmo ? 0 : 420); },
+    sair: () => { el.classList.add('fim'); setTimeout(() => { el.hidden = true; }, calmo ? 0 : 260); }
+  };
+}
 export async function faceLogin(): Promise<void> {
   const msg = $('#loginMsg'), btn = $<HTMLButtonElement>('#faceBtn');
   btn.disabled = true; msg.hidden = true;
+  const cena = lendoRosto();
   try {
     const o = await wa('auth-options');
     const pk = o.publicKey;
@@ -55,8 +66,11 @@ export async function faceLogin(): Promise<void> {
     const r = cred.response as AuthenticatorAssertionResponse;
     await wa('auth-verify', { token: o.token, id: cred.id, clientDataJSON: b64u.enc(r.clientDataJSON), authenticatorData: b64u.enc(r.authenticatorData), signature: b64u.enc(r.signature) });
     campo('#pw').value = '';
-    await boot();
+    await Promise.all([cena.reconheceu(), boot()]);
+    cena.sair();
   } catch (e) {
+    await cena.falhou();
+    cena.sair();
     msg.textContent = cancelado(e) ? 'Face ID cancelado. Tente de novo ou use a senha.'
       : e instanceof ErroHttp && e.status === 429 ? 'Muitas tentativas. Use a senha ou tente mais tarde.' : 'Não foi possível entrar com Face ID. Use a senha.';
     msg.hidden = false;

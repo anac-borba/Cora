@@ -2,8 +2,8 @@ import type { Fixo, Fixos, Mapa, Meta, TipoFixo, Tx } from './tipos';
 const pad = (n: number): string => String(n).padStart(2, '0');
 export const sum = (a: Array<{ amount: number }>): number => a.reduce((s, t) => s + t.amount, 0);
 
-export const addM = (ym: string, n: number): string => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
-export const diffM = (a: string, b: string): number => { const [ya, ma] = a.split('-').map(Number); const [yb, mb] = b.split('-').map(Number); return (yb - ya) * 12 + (mb - ma); };
+export const addM = (ym: string, n: number): string => { const [y, m] = ym.split('-').map(Number) as [number, number]; const d = new Date(y, m - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
+export const diffM = (a: string, b: string): number => { const [ya, ma] = a.split('-').map(Number) as [number, number]; const [yb, mb] = b.split('-').map(Number) as [number, number]; return (yb - ya) * 12 + (mb - ma); };
 
 export function parseNum(texto: unknown): number {
   let s = String(texto == null ? '' : texto).trim().replace(/[R$\s]/g, '');
@@ -28,18 +28,18 @@ export function priceChanges(txs: Tx[], cur: string): Reajuste[] {
   const out: Reajuste[] = [];
   Object.keys(groups).forEach((k) => {
     const byMonth: Mapa<Tx> = {};
-    groups[k].slice().sort((a, b) => a.date.localeCompare(b.date)).forEach((t) => { byMonth[t.date.slice(0, 7)] = t; });
+    groups[k]!.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach((t) => { byMonth[t.date.slice(0, 7)] = t; });
     const months = Object.keys(byMonth).sort();
     if (months.length < 4) return;
-    const last = months[months.length - 1];
+    const last = months[months.length - 1]!;
     if (diffM(last, cur) > 0) return;
-    const before = months.slice(0, -1).map((m) => byMonth[m].amount);
-    const prev = before[before.length - 1];
+    const before = months.slice(0, -1).map((m) => byMonth[m]!.amount);
+    const prev = before[before.length - 1]!;
     if (!(prev > 0) || before.slice(-3).some((v) => Math.abs(v - prev) / prev > 0.02)) return;
-    const now = byMonth[last].amount;
+    const now = byMonth[last]!.amount;
     const diff = now - prev;
     if (Math.abs(diff) < 0.5 || Math.abs(diff) / prev < 0.02) return;
-    out.push({ key: k, desc: byMonth[last].desc, from: prev, to: now, pct: Math.round((diff / prev) * 100) });
+    out.push({ key: k, desc: byMonth[last]!.desc, from: prev, to: now, pct: Math.round((diff / prev) * 100) });
   });
   return out.sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from));
 }
@@ -62,7 +62,7 @@ export function detectFixed(txs: Tx[], cur: string, opts?: { hidden?: Mapa<boole
   });
   Object.keys(ig).forEach((k) => {
     if (hidden[k]) return;
-    const last = ig[k].filter((t) => ym(t) <= cur).sort(newest)[0];
+    const last = ig[k]!.filter((t) => ym(t) <= cur).sort(newest)[0];
     if (!last || !last.inst || diffM(ym(last), cur) > 1) return;
     const remaining = Math.max(0, last.inst.total - last.inst.n);
     const endOffset = ym(last) === cur ? remaining : remaining - 1;
@@ -76,16 +76,16 @@ export function detectFixed(txs: Tx[], cur: string, opts?: { hidden?: Mapa<boole
     .forEach((t) => { (groups[t.key] = groups[t.key] || []).push(t); });
   Object.keys(groups).forEach((k) => {
     if (hidden[k]) return;
-    const arr = groups[k];
+    const arr = groups[k]!;
     const months = Array.from(new Set(arr.map(ym))).sort();
     if (months.length < 3) return;
-    if (diffM(months[months.length - 1], cur) > 1) return;
+    if (diffM(months[months.length - 1]!, cur) > 1) return;
     if (arr.length > months.length * 1.3) return;
     const amts = arr.map((t) => t.amount).sort((a, b) => a - b);
-    const med = amts[Math.floor(amts.length / 2)];
-    const type = typeOf(arr[0].category);
-    if (!(med > 0) || (amts[amts.length - 1] - amts[0]) / med > (type === 'other' ? 0.15 : 0.35)) return;
-    const latest = arr.slice().sort(newest)[0];
+    const med = amts[Math.floor(amts.length / 2)]!;
+    const type = typeOf(arr[0]!.category);
+    if (!(med > 0) || (amts[amts.length - 1]! - amts[0]!) / med > (type === 'other' ? 0.15 : 0.35)) return;
+    const latest = arr.slice().sort(newest)[0]!;
     items.push({ type, key: k, desc: latest.desc, amount: latest.amount, day: Number(latest.date.slice(8, 10)), method: latest.method });
   });
 
@@ -103,8 +103,8 @@ export function detectFixed(txs: Tx[], cur: string, opts?: { hidden?: Mapa<boole
 export function projectPurchase(sc: { start: number; n: number; parcela: number }, variable: number, fixed: Pick<Fixos, 'at'>, budget: number): { totals: number[]; worst: number; gap: number } {
   const totals = Array.from({ length: 13 }, (_, i) => variable + fixed.at(i) + (i >= sc.start && i < sc.start + sc.n ? sc.parcela : 0));
   let worst = 0;
-  totals.forEach((v, i) => { if (v > totals[worst]) worst = i; });
-  return { totals, worst, gap: budget - totals[worst] };
+  totals.forEach((v, i) => { if (v > totals[worst]!) worst = i; });
+  return { totals, worst, gap: budget - totals[worst]! };
 }
 
 export const mRate = (aa: number): number => Math.pow(1 + aa / 100, 1 / 12) - 1;

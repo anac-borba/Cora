@@ -1,9 +1,9 @@
-import type { Recibo, Resposta, Tx } from '../tipos';
+import type { Periodo, Recibo, Resposta, Tx } from '../tipos';
 import * as conversa from '../conversa';
 import * as cupom from '../cupom';
 import * as servicos from '../servicos';
 import { mascot } from '../aparencia';
-import { addM, sum } from '../calc';
+import { addM, diffM, sum } from '../calc';
 import { matchQuestion, parseMessage } from '../conversa';
 import { addExpense, saveStore } from '../dados';
 import { byCat, catColor, catLabel, catOf, catsList, daysInfo, expenseIn, fixed, guessCat, monthsBack, NOCAT, state, STORE, subsOf, TX } from '../estado';
@@ -82,6 +82,16 @@ export function saveOut(m: number): string {
   const ys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], mx = fvm(2000, 120) || 1;
   return '<div class="pc-v">' + money(fvm(m, 60)) + '</div><div class="pc-s" style="color:var(--or-t)">em 5 anos</div><div class="bars" aria-hidden="true">' + ys.map((y) => '<i style="height:' + Math.max(4, Math.round((fvm(m, y * 12) / mx) * 100)) + '%"' + (y > 5 ? ' class="dim"' : '') + '></i>').join('') + '</div>';
 }
+function janela(p: Periodo | undefined): { lista: string[]; quando: string; rotulo: string } {
+  const tras = (n: number): string[] => Array.from({ length: n }, (_, i) => addM(CUR, -i));
+  if (p?.meses && p.meses > 1) return { lista: tras(p.meses), quando: 'nos últimos ' + p.meses + ' meses', rotulo: 'últimos ' + p.meses + ' meses' };
+  if (p?.tudo) {
+    const antiga = TX.reduce((a, t) => (t.kind === 'expense' && t.date.slice(0, 7) < a ? t.date.slice(0, 7) : a), CUR);
+    return { lista: tras(diffM(antiga, CUR) + 1), quando: 'desde ' + mName(antiga), rotulo: 'desde ' + mName(antiga) };
+  }
+  const m = p?.mes ? addM(CUR, -((Number(CUR.slice(5)) - p.mes + 12) % 12)) : addM(CUR, -(p?.atras || 0));
+  return { lista: [m], quando: 'em ' + mName(m), rotulo: mName(m) };
+}
 function pennyReply(r: Resposta): Fala {
   const up = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
   const line = (l: string, v: string, hot = false): string => '<div class="sb-r"><span>' + esc(l) + '</span><b' + (hot ? ' class="amber"' : '') + '>' + v + '</b></div>';
@@ -113,17 +123,17 @@ function pennyReply(r: Resposta): Fala {
   }
   const q = conversa.strip(r.term), c = catsList().find((x) => conversa.mesmoAssunto(r.term, x.name) || conversa.mesmoAssunto(r.term, T(x.name)));
   const hit = (t: Tx): boolean => (c ? t.category === c.id || (!t.category && conversa.citado(r.term, t.desc + ' ' + (t.note || ''))) : conversa.strip(t.desc + ' ' + servicos.nameFor(t.desc) + ' ' + (t.note || '')).includes(q));
-  const meses = [CUR, addM(CUR, -1), addM(CUR, -2)].map((m) => ({ m, l: expenseIn(m).filter(hit) })), now = meses[0].l, n = now.length, todas = meses.flatMap((x) => x.l);
-  if (!todas.length) return { say: 'Não achei gastos com “' + r.term + '” nos últimos 3 meses.', card: '' };
+  const { lista, quando, rotulo } = janela(r.per), meses = lista.map((m) => ({ m, l: expenseIn(m).filter(hit) })).filter((x) => x.l.length), todas = meses.flatMap((x) => x.l), n = todas.length;
+  if (!n) return { say: c ? 'Nenhum gasto com ' + T(c.name) + ' ' + quando + '.' : 'Não achei gastos com “' + r.term + '” ' + quando + '.', card: '' };
   const name = c ? T(c.name) : servicos.known(r.term) ? servicos.nameFor(r.term) : up(r.term);
+  const compras = (q: number): string => q + (q > 1 ? ' compras' : ' compra');
   const linha = (t: Tx): string => '<li><button type="button" class="pt-r" data-act="tx" data-id="' + esc(t.id) + '"><span translate="no">' + esc(servicos.nameFor(t.desc)) + '</span><small>' + esc(dShort(t.date)) + '</small><b>' + BRL(t.amount) + '</b></button></li>';
-  const tabela = meses.filter((x) => x.l.length).map(({ m, l }) => {
-    const v = l.length > 6 ? l.slice(0, 5) : l, resto = l.slice(v.length);
-    const ul = '<ul class="pt-l">' + v.map(linha).join('') + (resto.length ? '<li class="pt-r"><span>mais ' + resto.length + (resto.length > 1 ? ' compras' : ' compra') + '</span><small></small><b>' + BRL(sum(resto)) + '</b></li>' : '') + '</ul>';
-    return m === CUR ? ul : '<details class="pt-d"><summary class="pt-r"><span>' + esc(up(mName(m))) + '</span><small>' + l.length + (l.length > 1 ? ' compras' : ' compra') + '</small><b>' + BRL(sum(l)) + '</b></summary>' + ul + '</details>';
-  }).join('');
-  const total = meses.filter((x) => x.l.length).length > 1 ? line('Últimos 3 meses', BRL(sum(todas))) : '';
-  return { say: n > 1 ? 'Foram ' + n + ' compras em ' + mName(CUR) + '.' : n ? 'Foi 1 compra em ' + mName(CUR) + '.' : 'Nada em ' + mName(CUR) + ' até agora.', card: card(name, sum(now), esc(mName(CUR)), tabela + total, c && c.id) };
+  const ul = (l: Tx[]): string => '<ul class="pt-l">' + l.map(linha).join('') + '</ul>';
+  const dobra = (nome: string, info: string, l: Tx[]): string => '<details class="pt-d"><summary class="pt-r"><span>' + nome + '</span><small>' + info + '</small><b>' + BRL(sum(l)) + '</b></summary>' + ul(l) + '</details>';
+  const corte = todas.length > 8 ? 7 : 8;
+  const tabela = lista.length > 1 ? meses.map(({ m, l }) => dobra(esc(up(mName(m))), compras(l.length), l)).join('')
+    : ul(todas.slice(0, corte)) + (n > corte ? dobra('mais ' + compras(n - corte), '', todas.slice(corte)) : '');
+  return { say: (n > 1 ? 'Foram ' : 'Foi ') + compras(n) + ' ' + quando + '.', card: card(name, sum(todas), esc(rotulo), tabela, c && c.id) };
 }
 export const receiptOf = (key: string): Recibo | undefined => { return state.chat.map((m) => m.r).find((r): r is Recibo => r?.type === 'receipt' && r.key === key); };
 export async function readReceipt(file: File): Promise<void> {

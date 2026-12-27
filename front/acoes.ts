@@ -13,6 +13,7 @@ import { faceDisable, faceEnable, faceLogin } from './faceid';
 import { t as T } from './idioma';
 import { closeDlg, closeSheet, dlg, openAdd, openAparelhos, openB, openCatEdit, openCats, openFilter, openGoal, openRemoved, openTx, openValue, pedirSenha, reopenDlg, setPickedColor } from './janelas';
 import { render } from './render';
+import { mudarAvisos } from './notificar';
 import { calGo, closePop, openPop, sortCal } from './telas/calendario';
 import { abrirSecao, type Secao } from './telas/config';
 import { txListHtml } from './telas/gastos';
@@ -127,6 +128,7 @@ export const actions: Record<string, Acao> = {
   'set-theme': (el) => { applyTheme(el.dataset.id); render(); },
   'faceid-login': () => faceLogin(),
   cfg: (el) => { abrirSecao(el.dataset.id as Secao); render(); $('#scroll').scrollTop = 0; },
+  avisos: () => mudarAvisos(),
   codigo: () => mudarCodigo(),
   'face-enable': () => faceEnable(),
   'face-disable': () => faceDisable(),

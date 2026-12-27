@@ -12,6 +12,7 @@ window.fetch = async (input, init) => {
     case '/api/store': return json({ mode: 'local' });
     case '/api/aparelhos': return json({ mode: 'local' });
     case '/api/codigo': return json({ disponivel: false, ligado: false });
+    case '/api/avisos': return json({ chave: null });
     case '/api/logout': return json({ ok: true });
     case '/api/webauthn': return init?.method === 'POST' ? json({ error: 'demo' }, 400) : json({ enabled: false });
     default: return json({ error: 'demo' }, 404);

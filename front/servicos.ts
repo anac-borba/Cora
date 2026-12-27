@@ -314,7 +314,7 @@ export function brand(desc: string): Marca | null {
 export function glyph(desc: string, category: string): string {
   const s = String(desc || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const w = WORDS.find((x) => x[1].test(s));
-  return GLYPHS[(w && w[0] !== 'pix' && w[0]) || BY_CAT[category] || (w && w[0]) || 'tag'];
+  return GLYPHS[(w && w[0] !== 'pix' && w[0]) || BY_CAT[category] || (w && w[0]) || 'tag']!;
 }
 export function nameFor(desc: string): string {
   const r = lookup(desc);

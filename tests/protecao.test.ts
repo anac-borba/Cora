@@ -7,7 +7,6 @@ import login from '../api/login';
 import logo from '../api/logo';
 import logout from '../api/logout';
 import store from '../api/store';
-import { INATIVO_MS } from '../lib/acesso';
 import { cifrar, decifrar } from '../lib/cifra';
 import { base32, codigoEm, passoCerto, passoDe } from '../lib/codigo';
 import { geralPreso, MAX_GERAL } from '../lib/ratelimit';
@@ -74,26 +73,15 @@ test('com Redis', { skip: !temRedis }, async (t) => {
     assert.equal((await call(store, 'GET', { headers })).status, 502, 'sem a chave certa, avisa em vez de fingir que está vazio');
   });
 
-  await t.test('sessão parada deixa de valer, mesmo com o cookie', async () => {
+  await t.test('a sessão continua valendo sem uso até completar 30 dias', async () => {
     const cookie = cookiePair(await entrar());
     assert.equal(await abre(cookie), 200);
     const t0 = agora();
-    Date.now = () => t0 + INATIVO_MS - 60_000;
-    assert.equal(await abre(cookie), 200, 'o uso renova o prazo');
-    Date.now = () => t0 + INATIVO_MS + 60_000;
+    Date.now = () => t0 + 29 * 86400_000;
     assert.equal(await abre(cookie), 200);
-    Date.now = () => t0 + 3 * INATIVO_MS;
+    Date.now = () => t0 + 31 * 86400_000;
     assert.equal(await abre(cookie), 401);
     Date.now = agora;
-  });
-
-  await t.test('travar encerra na hora e o aparelho continua na lista', async () => {
-    const a = cookiePair(await entrar()), b = cookiePair(await entrar());
-    await abre(a); await abre(b);
-    const antes = (await call(aparelhos, 'GET', { headers: { cookie: b } })).json.aparelhos.length;
-    await call(logout, 'POST', { headers: { cookie: a }, body: { travar: true } });
-    assert.equal(await abre(a), 401);
-    assert.equal((await call(aparelhos, 'GET', { headers: { cookie: b } })).json.aparelhos.length, antes);
   });
 
   await t.test('código: liga, passa a ser exigido, vale uma vez e desliga', async () => {

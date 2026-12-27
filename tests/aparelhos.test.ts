@@ -106,12 +106,6 @@ test('aparelhos conectados com Redis de verdade', { skip: temRedis ? false : 're
     assert.equal(await abre(nova, IPHONE), 200, 'um login depois do corte vale');
   });
 
-  await t.test('sessão de outro dia, que nunca apareceu na lista, não vale mais', async () => {
-    const corpo = Buffer.from(JSON.stringify({ exp: Date.now() + 86400_000 })).toString('base64url');
-    const antiga = 'mg_session=' + corpo + '.' + sign(corpo, process.env.SESSION_SECRET!);
-    assert.equal(await abre(antiga, IPHONE), 401);
-  });
-
   await t.test('sair encerra no servidor: o cookie copiado não serve mais', async () => {
     const c = await entrar();
     assert.equal(await abre(c), 200);

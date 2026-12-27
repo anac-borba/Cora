@@ -2,6 +2,18 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.12.0] - 2026-12-27
+### Adicionado
+- Notificações (Configurações → Notificações): conta que vence amanhã, assinatura que subiu e orçamento em 80% e 100%. Chegam entre 9h e 10h, só quando há algo
+- Animação ao entrar com Face ID
+- A Penny entende o período: "no mês passado", "em novembro", "nos últimos 3 meses", "no total"
+### Alterado
+- Sem período na pergunta, a Penny responde só sobre este mês
+- O app não pede mais Face ID ou senha a cada abertura: a sessão dura 30 dias
+- Ao abrir, aparece a Penny no lugar dos blocos cinzas
+### Removido
+- Tela de boas-vindas antes do login
+
 ## [1.11.0] - 2026-12-27
 ### Adicionado
 - A Penny responde "quanto gastei com os gatos?" com uma tabela das compras dos últimos 3 meses, o total de cada mês e a soma

@@ -20,7 +20,8 @@ O app não tem nenhum caminho de código que movimente dinheiro: ele só faz con
 | Adivinhar a senha | Bloqueio de 15 minutos por IP após 5 erros, atraso a cada erro e comparação em tempo constante | `api.test.ts` |
 | Adivinhar a senha a partir de muitos endereços | Limite de 30 erros por hora somando todos. O Face ID não é afetado | `protecao.test.ts` |
 | Senha descoberta | Código de 6 dígitos (TOTP, RFC 6238), opcional, de uso único. Se o Redis não responder, ninguém entra só com a senha | `protecao.test.ts` |
-| Aparelho esquecido aberto | O app trava após 5 minutos parado, e a sessão sem uso deixa de valer no servidor em 15 minutos (com Redis) | `protecao.test.ts` |
+| Notificações lidas no caminho | Conteúdo cifrado para o aparelho (RFC 8291); a Apple só transporta. A inscrição fica trancada no Redis, e quem sai ou tem o aparelho encerrado deixa de receber | `avisos.test.ts` |
+| Usar o servidor para chamar outros endereços | As inscrições só valem para os serviços de push da Apple, do Google, da Mozilla e da Microsoft | `avisos.test.ts` |
 | Vazamento do banco de dados no Upstash | Metas, categorias, lançamentos e a chave do código trancados com AES-256-GCM. A chave deriva de `SESSION_SECRET`, que só existe na Vercel | `protecao.test.ts` |
 | Google deduzir onde a pessoa compra | Os logos são buscados pelo servidor, com sessão e sem repassar IP nem cookies | `protecao.test.ts` |
 | Forjar ou alterar a sessão | Cookie assinado com HMAC-SHA256, com validade de 30 dias | `api.test.ts` |
@@ -50,6 +51,9 @@ A mesma revisão limitou a leitura de CBOR truncado, que podia prender o servido
 
 ## Limites conhecidos
 
+- **Aparelho desbloqueado.** A sessão dura 30 dias e o app não pede Face ID a cada abertura, por escolha de uso. Quem pegar o celular já desbloqueado abre o app. Encerre o aparelho em Aparelhos conectados se ele sumir.
+- **Notificações na tela bloqueada.** Podem mostrar o nome da conta e o valor. Dá para esconder em Ajustes → Notificações → Pré-visualizações.
+- **Tarefa diária.** `/api/lembrar` roda uma vez por dia. Sem `CRON_SECRET`, ela pode ser chamada por qualquer um, mas só a primeira chamada depois das 8h faz algo e a resposta não traz dados.
 - **Cópia offline depende da senha escolhida.** A opção "Ver sem internet" fica desligada por padrão. Uma senha fraca pode ser adivinhada por quem copiar o armazenamento do navegador, e não há como recuperar uma senha esquecida: é só desligar e ligar de novo.
 - **Mudanças que ainda não subiram.** Metas, categorias e lançamentos feitos sem conexão ficam no `localStorage` até chegarem à nuvem e então são apagados de lá, inclusive ao sair da conta. Se a conexão não voltar, continuam no aparelho para não se perderem.
 - **Desafios do Face ID.** Com Redis, cada desafio é marcado como usado com `SET NX` (`api/webauthn.ts`), então vale uma vez só mesmo entre instâncias. Sem Redis, ou se ele cair, a lista volta para a memória da função, que reinicia e não é compartilhada.

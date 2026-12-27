@@ -85,5 +85,18 @@ test('mensagem: categoria é reconhecida no singular, no plural e pelo apelido',
   assert.ok(!chat.citado('gatos', 'Regatas Brasil'));
   assert.deepEqual(p('quanto gastei com os gatos?'), { type: 'sum', term: 'gatos' });
   assert.deepEqual(p('Quanto gastei de alimentação?'), { type: 'sum', term: 'alimentacao' });
-  assert.deepEqual(p('quanto gastei com gatos no mês passado?'), { type: 'sum', term: 'gatos' });
+});
+
+test('mensagem: sem dizer o período é só este mês; com período, vale o que foi dito', () => {
+  const s = (per: object) => ({ type: 'sum', term: 'gatos', per });
+  assert.deepEqual(p('quanto gastei com gatos este mês?'), { type: 'sum', term: 'gatos' });
+  assert.deepEqual(p('quanto gastei com gatos no mês passado?'), s({ atras: 1 }));
+  assert.deepEqual(p('quanto gastei mês passado com os gatos?'), s({ atras: 1 }));
+  assert.deepEqual(p('quanto gastei com gatos nos últimos três meses?'), s({ meses: 3 }));
+  assert.deepEqual(p('quanto gastei com gatos nos últimos 6 meses?'), s({ meses: 6 }));
+  assert.deepEqual(p('quanto gastei no total com gatos?'), s({ tudo: true }));
+  assert.deepEqual(p('quanto gastei com gatos em novembro?'), s({ mes: 11 }));
+  assert.deepEqual(p('quanto gastei com gatos em março?'), s({ mes: 3 }));
+  assert.deepEqual(p('how much did I spend on gatos last month?'), s({ atras: 1 }));
+  assert.equal(p('quanto gastei no mês passado?'), null);
 });

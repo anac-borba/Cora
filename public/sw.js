@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'cora-shell-v59';
+const CACHE = 'cora-shell-v60';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'playfair.ttf'];
 
 self.addEventListener('install', (e) => {
@@ -20,4 +20,18 @@ self.addEventListener('fetch', (e) => {
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined)).then((r) => r || Response.error()))
   );
+});
+
+self.addEventListener('push', (e) => {
+  let a = {};
+  try { a = e.data.json(); } catch { a = {}; }
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(a.titulo || 'Cora', { body: a.texto || '', tag: a.tag, icon: 'icon-192.png' }),
+    a.tag !== 'ligados' && 'setAppBadge' in navigator ? navigator.setAppBadge().catch(() => { }) : null
+  ]));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => (l[0] ? l[0].focus() : self.clients.openWindow('./'))));
 });

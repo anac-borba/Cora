@@ -83,3 +83,5 @@ npm run dev   # http://localhost:3000, demo mode, password: demo-1234
 ```
 
 Licensed under MIT.
+
+Sign-in photo: [elementary/wallpapers](https://github.com/elementary/wallpapers), by Ryan Gorley featuring the work of [Brendon Porter](https://brendonporter.com), cropped and compressed, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Gabarito](https://github.com/naipefoundry/gabarito) and [Familjen Grotesk](https://github.com/Familjen/Familjen-Grotesk) fonts (OFL 1.1).

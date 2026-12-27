@@ -1,4 +1,5 @@
 import type { Falha } from './tipos';
+import { corDaBarra } from './aparencia';
 import { faceOn, faceStatus, setFaceUi } from './faceid';
 import { boot } from './main';
 import { $, campo } from './util';
@@ -13,6 +14,7 @@ export function show(which: 'login' | 'problem' | 'app'): void {
   $('#login').hidden = which !== 'login';
   $('#problem').hidden = which !== 'problem';
   $('#app').hidden = which !== 'app';
+  corDaBarra(which === 'login');
   if (which === 'login') {
     faceStatus().then(() => { setFaceUi(); if (!faceOn) $('#pw').focus(); });
   }

@@ -38,12 +38,11 @@ export async function faceStatus(): Promise<void> {
   if (!faceSupported()) return;
   try { const r = await fetch('/api/webauthn', { credentials: 'same-origin' }); const j = await r.json(); faceOn = !!j.enabled; } catch { }
 }
-export function setFaceUi(): void {
-  $('#faceBtn').hidden = !faceOn;
-  $('#faceOr').hidden = !faceOn;
-  $('#loginBtn').classList.toggle('primary', !faceOn);
-  $('#loginBtn').textContent = faceOn ? 'Entrar com senha' : 'Entrar';
-  $('#loginLead').textContent = faceOn ? 'Use o Face ID ou a sua senha.' : 'Informe sua senha para acessar o painel.';
+export function setFaceUi(senha = !faceOn): void {
+  $('#comRosto').hidden = senha;
+  $('#comSenha').hidden = !senha;
+  $('#usarRosto').hidden = !faceOn;
+  $('#login').classList.add('pronto');
 }
 interface Cena { reconheceu(): Promise<void>; falhou(): Promise<void>; sair(): void }
 function lendoRosto(): Cena {

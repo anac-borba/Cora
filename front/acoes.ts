@@ -9,14 +9,13 @@ import { addM, diffM, parseNum, priceChanges } from './calc';
 import { addExpense, enviarAgora, moveCat, off, offlineOn, saveNote, saveStore, syncNow, undoable } from './dados';
 import { budgetValue, catsList, DATA, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
 import { mudarCodigo } from './codigo';
-import { faceDisable, faceEnable, faceLogin } from './faceid';
+import { faceDisable, faceEnable, faceLogin, setFaceUi } from './faceid';
 import { t as T } from './idioma';
 import { closeDlg, closeSheet, dlg, openAdd, openAparelhos, openB, openCatEdit, openCats, openFilter, openGoal, openRemoved, openTx, openValue, pedirSenha, reopenDlg, setPickedColor } from './janelas';
 import { render } from './render';
 import { apagarInstantaneo } from './instantaneo';
 import { mudarAvisos } from './notificar';
 import { calGo, closePop, openPop, sortCal } from './telas/calendario';
-import { abrirSecao, type Secao } from './telas/config';
 import { txListHtml } from './telas/gastos';
 import { askPenny, PQ, readReceipt, receiptOf } from './telas/penny';
 import { $, BRL, campo, CUR, esc, perto, TODAY } from './util';
@@ -128,7 +127,8 @@ export const actions: Record<string, Acao> = {
   'aporte-auto': () => { STORE.invest = Object.assign(invCfg(), { monthly: null }); closeDlg(); saveStore(); },
   'set-theme': (el) => { applyTheme(el.dataset.id); render(); },
   'faceid-login': () => faceLogin(),
-  cfg: (el) => { abrirSecao(el.dataset.id as Secao); render(); $('#scroll').scrollTop = 0; },
+  'usar-senha': () => { setFaceUi(true); campo('#pw').focus(); },
+  'usar-rosto': () => { $('#loginMsg').hidden = true; setFaceUi(false); return faceLogin(); },
   avisos: () => mudarAvisos(),
   codigo: () => mudarCodigo(),
   'face-enable': () => faceEnable(),
@@ -194,7 +194,7 @@ document.addEventListener('click', (e) => {
   const el = perto(e, '[data-act],[data-tab]') as Botao | null;
   if (!el || el.disabled) return;
   if (el.closest('#sheet,#sheetB')) closeSheet();
-  if (el.dataset.tab) { abrirSecao(''); state.tab = el.dataset.tab as Aba; render(); $('#scroll').scrollTop = 0; return; }
+  if (el.dataset.tab) { state.tab = el.dataset.tab as Aba; render(); $('#scroll').scrollTop = 0; return; }
   actions[el.dataset.act]?.(el);
 });
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement && e.target.classList.contains('lg')) perto(e, '.ci-b')?.remove(); }, true);

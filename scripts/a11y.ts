@@ -85,15 +85,10 @@ async function main(): Promise<void> {
         await page.click('.h-av');
         await confere('menu');
         await page.click('.sh-i[data-tab=config]');
-        for (const [secao, janelas] of [['seguranca', ['aparelhos', 'toggle-offline']], ['dados', ['backup']]] as const) {
-          await page.click('[data-act=cfg][data-id=' + secao + ']');
-          await confere(secao);
-          for (const janela of janelas) {
-            await page.click('[data-act=' + janela + ']');
-            await confere('janela ' + janela);
-            await page.keyboard.press('Escape');
-          }
-          await page.click('.h-back');
+        for (const janela of ['aparelhos', 'toggle-offline', 'backup']) {
+          await page.click('[data-act=' + janela + ']');
+          await confere('janela ' + janela);
+          await page.keyboard.press('Escape');
         }
         await page.click('.dock [data-tab=inicio]'); await page.click('[data-act=budget]');
         await confere('janela budget');

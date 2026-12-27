@@ -113,7 +113,6 @@ async function main(): Promise<void> {
     check(/Security/.test(await page.locator('#view').innerText()), 'app troca para inglês');
     await page.click('[data-act=set-lang][data-id=pt]');
     check(/Segurança/.test(await page.locator('#view').innerText()), 'e volta para português');
-    await page.click('[data-act=cfg][data-id=dados]');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=export-csv]')]);
     check(/\.csv$/.test(dl.suggestedFilename()), 'exporta CSV');
 
@@ -123,7 +122,7 @@ async function main(): Promise<void> {
     const bkTxt = require('fs').readFileSync(bkPath, 'utf8');
     check(JSON.parse(bkTxt).app === 'cora', 'o backup é da Cora');
 
-    await page.click('.h-back');
+    await page.click('.dock [data-tab=inicio]');
     await page.click('.h-av'); await page.click('.sh-i[data-tab=invest]');
     await page.click('[data-act=goal]');
     await page.fill('#g-name', 'Viagem');
@@ -134,7 +133,7 @@ async function main(): Promise<void> {
     await page.click('#fGoal button[type=submit]');
     await page.waitForFunction(() => /guarde R\$/.test(document.body.innerText));
     check(/guarde R\$/.test(await page.locator('body').innerText()), 'meta com prazo mostra quanto guardar por mês');
-    await page.click('.h-av'); await page.click('.sh-i[data-tab=config]'); await page.click('[data-act=cfg][data-id=seguranca]');
+    await page.click('.h-av'); await page.click('.sh-i[data-tab=config]');
 
     await page.route('**/api/aparelhos', (r) => r.fulfill({ json: r.request().method() === 'POST' ? { ok: true } : { aparelhos: [{ id: 'a'.repeat(22), nome: 'Mac · Chrome', visto: Date.now(), este: true, faceId: false }, { id: 'b'.repeat(22), nome: 'iPhone · Safari', visto: Date.now() - 864e5, este: false, faceId: true }] } }));
     await page.click('[data-act=aparelhos]');
@@ -163,7 +162,7 @@ async function main(): Promise<void> {
     check(/Sem internet/.test(await page.locator('#banner').innerText()), 'sem internet, a senha certa mostra a última leitura');
     await page.unroute('**/api/**'); await page.unroute('**/api/aparelhos');
     await page.reload(); await page.waitForSelector('.dash');
-    await page.click('.h-av'); await page.click('.sh-i[data-tab=config]'); await page.click('[data-act=cfg][data-id=seguranca]');
+    await page.click('.h-av'); await page.click('.sh-i[data-tab=config]');
     await page.click('[data-act=toggle-offline]');
     check(await page.evaluate(() => !localStorage.getItem('mg-snap')), 'desligar apaga a cópia');
 

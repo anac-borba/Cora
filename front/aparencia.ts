@@ -42,12 +42,15 @@ function bit(mood: string, size: number, float = false): string {
   const vb = [0, 8, 100, 90], w = Math.round((size * 100) / 90);
   return '<svg class="bit' + (float ? ' float' : '') + '" width="' + w + '" height="' + size + '" viewBox="' + vb.join(' ') + '" role="img" aria-label="Mascote Penny"><path class="b" d="M26 44 C22 30 24 16 30 15 C37 14 46 24 48 34 Z"/><path class="b" d="M74 44 C78 30 76 16 70 15 C63 14 54 24 52 34 Z"/><ellipse class="b" cx="50" cy="64" rx="42" ry="33"/>' + critterEyes(mood) + '</svg>';
 }
+export function corDaBarra(entrando = !document.getElementById('login')!.hidden): void {
+  const m = document.getElementById('themeColor') as HTMLMetaElement | null, el = document.documentElement;
+  if (m) m.content = getComputedStyle(entrando ? document.getElementById('login')! : el).getPropertyValue(entrando ? '--topo' : '--bg').trim() || '#F5F5F7';
+}
 export function applyLook(): void {
   const L = lookNow();
   document.documentElement.dataset.accent = L.accent;
   try { localStorage.setItem('mg-look', JSON.stringify(L)); } catch { }
-  const m = document.getElementById('themeColor');
-  if (m) (m as HTMLMetaElement).content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#F5F5F7';
+  corDaBarra();
   const bb = document.getElementById('brandBit');
   if (bb) bb.innerHTML = bit('idle', 44, false);
 }

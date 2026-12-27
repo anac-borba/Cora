@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.13.0] - 2026-12-27
+### Alterado
+- Tela de entrar com foto: de dia no tema claro, com aurora no escuro. A senha só aparece ao tocar em "Usar senha"
+- Configurações em uma página só, em três grupos: Geral, Segurança e Seus dados
+
 ## [1.12.1] - 2026-12-27
 ### Corrigido
 - O app piscava ao abrir (preto, cinza, Penny e só então a tela). Agora abre direto na última leitura e só redesenha se houver novidade

@@ -162,3 +162,5 @@ Configure em **Settings → Environment Variables**:
 **Renovar a autorização:** o consentimento do Open Finance expira em 12 meses, e o app avisa 30 dias antes. Para renovar, entre no [Meu Pluggy](https://meu.pluggy.ai) e autorize o banco de novo.
 
 Leitura de cupom com [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache 2.0). Logos do [Simple Icons](https://simpleicons.org) (CC0) e desenhos do [Lucide](https://lucide.dev) (ISC). As marcas pertencem aos seus donos.
+
+Foto da tela de entrar: [elementary/wallpapers](https://github.com/elementary/wallpapers), de Ryan Gorley com trabalho de [Brendon Porter](https://brendonporter.com), recortada e comprimida, sob [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Fontes [Gabarito](https://github.com/naipefoundry/gabarito) e [Familjen Grotesk](https://github.com/Familjen/Familjen-Grotesk) (OFL 1.1).

@@ -9,46 +9,49 @@ import { CHV } from '../util';
 export const UP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
 export const DOWN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
-export type Secao = '' | 'seguranca' | 'dados';
-export let secao: Secao = '';
-export const abrirSecao = (s: Secao): void => { secao = s; };
-export const tituloConfig = (): string => ({ '': 'Configurações', seguranca: 'Segurança', dados: 'Dados' })[secao];
-
 const ICONES = {
-  idioma: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.400 2.400 3.600 5.300 3.600 8.500s-1.200 6.100-3.600 8.500c-2.400-2.400-3.600-5.300-3.600-8.500s1.200-6.100 3.600-8.500z"/>',
-  seguranca: '<path d="M12 3l7.500 3v5.500c0 4.500-3 7.700-7.500 9.500-4.500-1.800-7.500-5-7.500-9.500V6z"/>',
-  avisos: '<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10zM10 20a2.200 2.200 0 0 0 4 0"/>',
-  dados: '<ellipse cx="12" cy="6" rx="7.500" ry="3"/><path d="M4.500 6v12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3"/>'
+  tema: '<circle cx="12" cy="12" r="4"/><path d="M12 3v1.800M12 19.200V21M3 12h1.800M19.200 12H21M5.700 5.700l1.200 1.200M17.100 17.100l1.200 1.200M18.300 5.700l-1.200 1.200M6.900 17.100l-1.200 1.200"/>',
+  idioma: '<circle cx="12" cy="12" r="8.800"/><path d="M3.200 12h17.600M12 3.200c5 5.500 5 12.100 0 17.600-5-5.500-5-12.100 0-17.600"/>',
+  avisos: '<path d="M6 10a6 6 0 0 1 12 0c0 4.800 1.800 6.300 1.800 6.300H4.200S6 14.800 6 10M10 19.700a2.200 2.200 0 0 0 4 0"/>',
+  rosto: '<path d="M4 8.500V6.500A2.500 2.500 0 0 1 6.500 4h2M15.500 4h2A2.500 2.500 0 0 1 20 6.500v2M20 15.500v2a2.500 2.500 0 0 1-2.500 2.500h-2M8.500 20h-2A2.500 2.500 0 0 1 4 17.500v-2M9 9.500V11M15 9.500V11M12.200 9.500v3.200h-.9M9.300 15.200c1.700 1.200 3.700 1.200 5.400 0"/>',
+  codigo: '<circle cx="8" cy="15.500" r="4.500"/><path d="M11.300 12.200 20 3.500M16.500 7l3 3"/>',
+  offline: '<path d="M3.500 9.500a13 13 0 0 1 5-2.900M20.500 9.500A13 13 0 0 0 12.500 6M6.800 13.200a8 8 0 0 1 3.600-2M17.200 13.200a8 8 0 0 0-1.700-1.200M10 16.700a3.200 3.200 0 0 1 4 0M12 19.800h.01M4 3.500l16 17"/>',
+  aparelhos: '<rect x="7" y="3" width="10" height="18" rx="2.800"/><path d="M11 18h2"/>',
+  csv: '<rect x="4" y="3.500" width="16" height="17" rx="3"/><path d="M4 9h16M4 14.700h16M10.500 9v11.500"/>',
+  backup: '<path d="M7.200 18.500a4.300 4.300 0 0 1-.5-8.600 5.700 5.700 0 0 1 11-.4 4.500 4.500 0 0 1-.4 9M12 20.500v-8M9 15.200l3-3 3 3"/>',
+  restaurar: '<path d="M4 5v4.500h4.500M4.300 9.500A8.300 8.300 0 1 1 3.700 13M12 8v4.300l2.800 1.700"/>',
+  removidas: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.9 11.300a2 2 0 0 0 2 1.900h5.200a2 2 0 0 0 2-1.900L17.500 7M10.200 11v5M13.800 11v5"/>',
+  sair: '<path d="M14 4.500H7A2.500 2.500 0 0 0 4.500 7v10A2.500 2.500 0 0 0 7 19.500h7M10.500 12h10M17 8.500l3.500 3.500-3.500 3.500"/>'
 };
-const icone = (k: keyof typeof ICONES): string => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONES[k] + '</svg>';
-const linha = (label: string, right: string, ic = ''): string => '<div class="cf-r">' + ic + '<span class="cf-l">' + label + '</span>' + right + '</div>';
-const link = (attr: string, label: string, value = '', ic = ''): string => '<button type="button" class="cf-r" ' + attr + '>' + ic + '<span class="cf-l">' + label + '</span>' + (value ? '<span class="cf-v num">' + value + '</span>' : '') + CHV + '</button>';
-const chave = (act: string, label: string, on: boolean, off = false, ic = ''): string => linha(label, '<button type="button" class="sw" role="switch" aria-label="' + label + '" aria-checked="' + on + '" data-act="' + act + '"' + (off ? ' disabled' : '') + '><i></i></button>', ic);
-const cartao = (rows: string[]): string => '<div class="cf-c">' + rows.join('') + '</div>';
+type Icone = keyof typeof ICONES;
+const icone = (k: Icone): string => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONES[k] + '</svg>';
+const linha = (ic: Icone, label: string, right: string): string => '<div class="cf-r">' + icone(ic) + '<span class="cf-l">' + label + '</span>' + right + '</div>';
+const link = (ic: Icone, act: string, label: string, value = ''): string => '<button type="button" class="cf-r" data-act="' + act + '">' + icone(ic) + '<span class="cf-l">' + label + '</span>' + (value ? '<span class="cf-v num">' + value + '</span>' : '') + CHV + '</button>';
+const chave = (ic: Icone, act: string, label: string, on: boolean, off = false): string => linha(ic, label, '<button type="button" class="sw" role="switch" aria-label="' + label + '" aria-checked="' + on + '" data-act="' + act + '"' + (off ? ' disabled' : '') + '><i></i></button>');
+const escolha = (act: string, label: string, ops: Array<[string, string]>, atual: string, fixo = false): string => '<div class="seg" role="group" aria-label="' + label + '"' + (fixo ? ' translate="no"' : '') + '>' + ops.map(([id, nome]) => '<button type="button" data-act="' + act + '" data-id="' + id + '" aria-pressed="' + (id === atual) + '">' + nome + '</button>').join('') + '</div>';
+const grupo = (nome: string, linhas: string[]): string => '<section class="cf-g"><h3>' + nome + '</h3>' + linhas.join('') + '</section>';
 const removidas = (): number => Object.keys(STORE.hidden || {}).length + Object.keys(STORE.hideKeys || {}).length + Object.keys(STORE.fixedHidden || {}).length;
 
-function inicio(): string {
-  const escuro = document.documentElement.dataset.theme === 'dark', lingua = idioma.get();
-  const tema = (id: string, label: string, on: boolean): string => '<button type="button" class="cf-t ' + id + '" data-act="set-theme" data-id="' + id + '" aria-pressed="' + on + '"><i></i><i></i><span>' + label + '</span></button>';
-  const linguas = '<div class="seg" role="group" aria-label="Idioma" translate="no">' + ['pt', 'en'].map((id) => '<button type="button" data-act="set-lang" data-id="' + id + '" aria-pressed="' + (id === lingua) + '">' + id.toUpperCase() + '</button>').join('') + '</div>';
-  return '<div class="cf-ts" role="group" aria-label="Tema">' + tema('light', 'Claro', !escuro) + tema('dark', 'Escuro', escuro) + '</div>' +
-    cartao([linha('Idioma', linguas, icone('idioma')), ...(avisosPode ? [chave('avisos', 'Notificações', avisosOn, false, icone('avisos'))] : []), link('data-act="cfg" data-id="seguranca"', 'Segurança', '', icone('seguranca')), link('data-act="cfg" data-id="dados"', 'Dados', '', icone('dados'))]) +
-    '<button type="button" class="cf-out" data-act="logout">Sair</button>';
+export function viewConfig(): string {
+  const tema = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light', n = removidas();
+  return '<div class="cfg"><h2 class="cf-h">Configurações</h2>' +
+    grupo('Geral', [
+      linha('tema', 'Tema', escolha('set-theme', 'Tema', [['light', 'Claro'], ['dark', 'Escuro']], tema)),
+      linha('idioma', 'Idioma', escolha('set-lang', 'Idioma', [['pt', 'PT'], ['en', 'EN']], idioma.get(), true)),
+      ...(avisosPode ? [chave('avisos', 'avisos', 'Notificações', avisosOn)] : [])
+    ]) +
+    grupo('Segurança', [
+      chave('rosto', faceOn ? 'face-disable' : 'face-enable', 'Face ID', faceOn, faceBusy || !faceSupported()),
+      chave('codigo', 'codigo', 'Código ao entrar', codigoOn, !codigoPode),
+      chave('offline', 'toggle-offline', 'Ver sem internet', offlineOn()),
+      link('aparelhos', 'aparelhos', 'Aparelhos conectados')
+    ]) +
+    grupo('Seus dados', [
+      link('csv', 'export-csv', 'Exportar CSV'),
+      link('backup', 'backup', 'Fazer backup'),
+      link('restaurar', 'restore-backup', 'Restaurar backup'),
+      ...(n ? [link('removidas', 'removed', 'Transações removidas', String(n))] : [])
+    ]) +
+    '<section class="cf-g"><button type="button" class="cf-r cf-out" data-act="logout">' + icone('sair') + '<span class="cf-l">Sair</span></button></section>' +
+    '<input type="file" id="backupFile" accept="application/json,.json" hidden></div>';
 }
-function seguranca(): string {
-  return cartao([
-    chave(faceOn ? 'face-disable' : 'face-enable', 'Face ID', faceOn, faceBusy || !faceSupported()),
-    chave('codigo', 'Código ao entrar', codigoOn, !codigoPode),
-    chave('toggle-offline', 'Ver sem internet', offlineOn()),
-    link('data-act="aparelhos"', 'Aparelhos conectados')
-  ]);
-}
-function dados(): string {
-  const n = removidas();
-  return cartao([
-    link('data-act="export-csv"', 'Exportar CSV'),
-    link('data-act="backup"', 'Fazer backup'),
-    link('data-act="restore-backup"', 'Restaurar backup')
-  ].concat(n ? [link('data-act="removed"', 'Transações removidas', String(n))] : [])) + '<input type="file" id="backupFile" accept="application/json,.json" hidden>';
-}
-export const viewConfig = (): string => '<div class="cfg">' + { '': inicio, seguranca, dados }[secao]() + '</div>';

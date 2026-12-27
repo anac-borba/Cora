@@ -16,42 +16,30 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="shortcut icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/icon-180.png">
-<link rel="stylesheet" href="/styles.css?v=67">
+<link rel="stylesheet" href="/styles.css?v=68">
 </head>
 <body>
 
 <!-- Boas-vindas -->
 
 <!-- Entrar -->
-<main id="login" class="auth" hidden>
-  <aside class="auth-brand">
-    <div class="ab-top"><span>Cora</span></div>
-    <div class="ab-mid">
-      <h2>Suas finanças,<br>com clareza.</h2>
-      <div class="ab-chips"><span>Somente leitura</span><span>Open Finance</span><span>Sessão segura</span></div>
+<main id="login" class="en" hidden>
+  <div class="en-foto"><h1 translate="no">Cora</h1></div>
+  <form id="loginForm" class="en-folha" autocomplete="on">
+    <input class="sr-only" type="text" name="username" autocomplete="username" value="tsumi" tabindex="-1" aria-hidden="true" readonly>
+    <div id="comRosto" class="en-op">
+      <button type="button" class="en-b" id="faceBtn" data-act="faceid-login"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.500V6.500A2.500 2.500 0 0 1 6.500 4h2M15.500 4h2A2.500 2.500 0 0 1 20 6.500v2M20 15.500v2a2.500 2.500 0 0 1-2.500 2.500h-2M8.500 20h-2A2.500 2.500 0 0 1 4 17.500v-2M9 9.500V11M15 9.500V11M12.200 9.500v3.200h-.9M9.300 15.200c1.700 1.200 3.700 1.200 5.400 0"/></svg><span>Entrar com Face ID</span></button>
+      <button type="button" class="en-b vazio" data-act="usar-senha">Usar senha</button>
     </div>
-    <svg class="ab-bit" viewBox="0 8 100 90" aria-hidden="true"><path d="M26 44C22 30 24 16 30 15 37 14 46 24 48 34Z"/><path d="M74 44C78 30 76 16 70 15 63 14 54 24 52 34Z"/><ellipse cx="50" cy="64" rx="42" ry="33"/><rect class="e" x="36" y="56" width="8" height="20" rx="4"/><rect class="e" x="56" y="56" width="8" height="20" rx="4"/></svg>
-    <div class="ab-foot">Uso privado</div>
-  </aside>
-  <section class="auth-panel">
-    <form id="loginForm" class="auth-form" autocomplete="on">
-      <img class="auth-logo" src="/icon-192.png" alt="" width="84" height="84">
-      <h1>Cora</h1>
-      <p class="lead" id="loginLead">Informe sua senha para acessar o painel.</p>
-      <input class="sr-only" type="text" name="username" autocomplete="username" value="tsumi" tabindex="-1" aria-hidden="true" readonly>
-      <button type="button" class="btn primary block face" id="faceBtn" data-act="faceid-login" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v1.5M15 10v1.5M12 10v3.5h-.8M9 15.5c1.8 1.5 4.2 1.5 6 0"/></svg>Entrar com Face ID</button>
-      <div class="or" id="faceOr" hidden><span>ou use a senha</span></div>
-      <label for="pw" class="lbl" style="margin-top:0">Senha</label>
-      <div class="pw-wrap">
-        <input id="pw" class="input" type="password" name="password" autocomplete="current-password" required>
-        <button type="button" class="pw-eye" data-act="pwtoggle" aria-pressed="false" aria-label="Mostrar senha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-      </div>
-      <div id="codBox" hidden><label for="cod" class="lbl">Código de 6 dígitos</label><input id="cod" class="input" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div>
-      <p id="loginMsg" class="msg" role="alert" hidden></p>
-      <button class="btn primary block" type="submit" id="loginBtn">Entrar</button>
-      <p class="auth-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Conexão criptografada. Acesso apenas para você.</p>
-    </form>
-  </section>
+    <div id="comSenha" class="en-op">
+      <label for="pw" class="sr-only">Senha</label>
+      <div class="pw-wrap"><input id="pw" class="en-i" type="password" name="password" placeholder="Senha" autocomplete="current-password" required><button type="button" class="pw-eye" data-act="pwtoggle" aria-pressed="false" aria-label="Mostrar senha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div id="codBox" hidden><label for="cod" class="sr-only">Código de 6 dígitos</label><input id="cod" class="en-i" name="codigo" placeholder="Código de 6 dígitos" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div>
+      <button class="en-b" type="submit" id="loginBtn">Entrar</button>
+      <button type="button" class="en-b vazio" id="usarRosto" data-act="usar-rosto">Usar Face ID</button>
+    </div>
+    <p id="loginMsg" class="msg" role="alert" hidden></p>
+  </form>
 </main>
 
 <!-- Erro de configuração -->
@@ -127,6 +115,6 @@
   <span id="rostoVoz" class="sr-only" role="status"></span>
 </div>
 
-<script src="/app.js?v=67" defer></script>
+<script src="/app.js?v=68" defer></script>
 </body>
 </html>

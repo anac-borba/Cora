@@ -29,7 +29,6 @@ O app não tem nenhum caminho de código que movimente dinheiro: ele só faz con
 | Outro site agir em nome da pessoa (CSRF) | `SameSite=Strict` e verificação de origem nas ações | `api.test.ts` |
 | Aparelho perdido ou sessão roubada | Lista de aparelhos em Configurações; encerrar vale no servidor na hora e desliga o Face ID daquele aparelho. Sair também encerra a sessão no servidor | `aparelhos.test.ts` |
 | Acesso sem a pessoa saber | Aviso no Discord a cada login e a cada bloqueio, sem dados financeiros nem IP (opcional, `AVISO_WEBHOOK`) | `aparelhos.test.ts` |
-| Ler a cópia offline num aparelho desbloqueado | Cópia trancada com AES-256-GCM; a chave que abre fica trancada com uma senha própria (PBKDF2, 600 mil rodadas) | `exportar.test.ts` |
 | Backup cair em mãos erradas | Backup com senha, com a mesma criptografia | `exportar.test.ts` |
 | Phishing da passkey | Origem e domínio conferidos no que o aparelho assina | `webauthn.test.ts` |
 | Repetir uma resposta antiga do Face ID | Desafio aleatório, com validade de 5 minutos e uso único | `api.test.ts` |
@@ -52,10 +51,9 @@ A mesma revisão limitou a leitura de CBOR truncado, que podia prender o servido
 ## Limites conhecidos
 
 - **Aparelho desbloqueado.** A sessão dura 30 dias e o app não pede Face ID a cada abertura, por escolha de uso. Quem pegar o celular já desbloqueado abre o app. Encerre o aparelho em Aparelhos conectados se ele sumir.
-- **Última leitura no aparelho.** Para abrir na hora, o app guarda a última leitura no navegador, trancada com AES-256-GCM e uma chave que não pode ser exportada. Ela protege contra a cópia dos arquivos, não contra quem usa o aparelho desbloqueado. É apagada ao sair e quando a sessão deixa de valer, mas um aparelho encerrado só descobre isso quando voltar a ter internet.
+- **Última leitura no aparelho.** Para abrir na hora e sem internet, o app guarda a última leitura no navegador, trancada com AES-256-GCM e uma chave que não pode ser exportada. Ela protege contra a cópia dos arquivos, não contra quem usa o aparelho desbloqueado. É apagada ao sair e quando a sessão deixa de valer, mas um aparelho encerrado só descobre isso quando voltar a ter internet.
 - **Notificações na tela bloqueada.** Podem mostrar o nome da conta e o valor. Dá para esconder em Ajustes → Notificações → Pré-visualizações.
 - **Tarefa diária.** `/api/lembrar` roda uma vez por dia. Sem `CRON_SECRET`, ela pode ser chamada por qualquer um, mas só a primeira chamada depois das 8h faz algo e a resposta não traz dados.
-- **Cópia offline depende da senha escolhida.** A opção "Ver sem internet" fica desligada por padrão. Uma senha fraca pode ser adivinhada por quem copiar o armazenamento do navegador, e não há como recuperar uma senha esquecida: é só desligar e ligar de novo.
 - **Mudanças que ainda não subiram.** Metas, categorias e lançamentos feitos sem conexão ficam no `localStorage` até chegarem à nuvem e então são apagados de lá, inclusive ao sair da conta. Se a conexão não voltar, continuam no aparelho para não se perderem.
 - **Desafios do Face ID.** Com Redis, cada desafio é marcado como usado com `SET NX` (`api/webauthn.ts`), então vale uma vez só mesmo entre instâncias. Sem Redis, ou se ele cair, a lista volta para a memória da função, que reinicia e não é compartilhada.
 - **Redis fora do ar.** A lista de aparelhos encerrados fica no Redis. Se ele cair, a sessão volta a valer só pela assinatura até ele responder, para o app não parar. Sem Redis, para derrubar todas as sessões e passkeys, troque `SESSION_SECRET`.

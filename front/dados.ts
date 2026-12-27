@@ -1,19 +1,16 @@
 import type { Dados, Falha, Lancamento, Tx } from './tipos';
 import * as armazenamento from './armazenamento';
-import * as exportar from './exportar';
 import { apagarInstantaneo, guardarInstantaneo, lerInstantaneo } from './instantaneo';
 import { igual, Nuvem } from './sincronia';
 import { toast } from './avisos';
 import { seenFor } from './conversa';
 import { show, showProblem } from './entrar';
 import { buildTx, catsList, DATA, offlineAt, setData, setStore, STORE } from './estado';
-import { closeDlg, pedirSenha } from './janelas';
+import { closeDlg } from './janelas';
 import { render } from './render';
 import { $, wait } from './util';
 
-export const off = exportar.offline(localStorage);
-export const offlineOn = (): boolean => off.isOn();
-const snapSave = (): void => { void off.save(DATA); };
+['mg-offline', 'mg-cofre', 'mg-snap'].forEach((k) => { try { localStorage.removeItem(k); } catch { } });
 let storeMode: 'server' | 'local' = 'local', saveTimer = 0, ultimoErro = 0;
 let abertoDe = 0;
 export let syncing = false, lastAutoSync = 0;
@@ -66,23 +63,10 @@ export function autoSync(): void {
   lastAutoSync = Date.now(); syncNow(true);
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#scroll')) autoSync(); });
-async function abrirCopia(): Promise<boolean> {
-  if (!off.temCopia()) return false;
-  const abrir = async (senha?: string): Promise<boolean> => {
-    const sn = await off.load(senha);
-    if (sn) setData(sn.data, sn.at);
-    return !!sn;
-  };
-  try {
-    if (off.aberta()) return await abrir();
-    return await pedirSenha({ titulo: 'Sem internet', texto: 'Digite a senha da cópia offline para ver a última leitura.', botao: 'Abrir', tentar: abrir });
-  } catch { return false; }
-}
 export async function fetchData(refresh: boolean): Promise<boolean> {
   let r: Response;
   try { r = await fetch('/api/data' + (refresh ? '?refresh=1' : ''), { credentials: 'same-origin' }); } catch (e) {
     if (abertoDe) { setData(DATA, abertoDe); return true; }
-    if (await abrirCopia()) return true;
     throw e;
   }
   if (r.status === 401) { abertoDe = 0; await apagarInstantaneo(); show('login'); return false; }
@@ -94,7 +78,6 @@ export async function fetchData(refresh: boolean): Promise<boolean> {
     return true;
   }
   setData(j as Dados);
-  snapSave();
   return true;
 }
 /** Abre na hora com a última leitura, e o que é novo entra em seguida. */
@@ -150,7 +133,7 @@ export function saveStore(): void {
   if (storeMode === 'server') {
     clearTimeout(saveTimer);
     nuvem.anotar();
-    saveTimer = window.setTimeout(() => { nuvem.enviar(); }, 400);
+    saveTimer = window.setTimeout(() => { void nuvem.enviar().then(guardarParaAbrir); }, 400);
   } else {
     armazenamento.writeLocal(localStorage, STORE);
   }

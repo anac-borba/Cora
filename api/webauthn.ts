@@ -78,8 +78,8 @@ export default async function handler(req: Req, res: Res): Promise<void> {
       if (!(await sessaoAtiva(req))) return send(res, 401, { error: 'auth' });
       const ch = newChallenge('reg');
       return send(res, 200, { token: ch.token, publicKey: {
-        challenge: ch.challenge, rp: { name: 'Meus Gastos', id: rpId },
-        user: { id: Buffer.from('meus-gastos').toString('base64url'), name: 'meus-gastos', displayName: 'Meus Gastos' },
+        challenge: ch.challenge, rp: { name: 'Cora', id: rpId },
+        user: { id: Buffer.from('meus-gastos').toString('base64url'), name: 'Cora', displayName: 'Cora' },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
         authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
         timeout: 60000, attestation: 'none'

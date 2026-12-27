@@ -909,12 +909,7 @@ button.hl{cursor:pointer}
 .sh-open .msheet{transform:none}
 .msheet[hidden],.msheet-bg[hidden]{display:none}
 .m-grab{width:38px;height:5px;border-radius:3px;background:rgba(0,0,0,.18);margin:0 auto 16px}
-.sh-prof{display:flex;align-items:center;gap:14px;margin:0 4px 18px}.sh-prof b{display:block;font:800 22px/1.1 var(--ff-t)}.sh-prof small{color:var(--muted);font-size:14px}
 .h-av.big{width:54px;height:54px;font-size:22px;background:var(--card);display:grid;place-items:center;border-radius:50%;font-weight:700}
-.sh-grp{background:var(--card);border-radius:16px;padding:0 14px;margin-bottom:16px}
-.sh-i{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;border:0;background:none;color:var(--text);font:400 16px/1 inherit;font-family:inherit;text-align:left;position:relative;cursor:pointer}
-.sh-i i{width:30px;height:30px;border-radius:8px;flex:none}.sh-i span{flex:1}.sh-i svg{color:var(--muted);opacity:.6}
-.sh-i+.sh-i:before{content:"";position:absolute;left:42px;right:0;top:0;height:.5px;background:var(--border)}
 /* cartão (Revolut) */
 .cardsel{display:flex;gap:4px;margin:16px 0 12px;background:rgba(60,40,10,.07);border-radius:11px;padding:3px}
 .cs{flex:1;height:34px;border:0;border-radius:9px;background:none;color:var(--muted);font:500 14px/1 inherit;font-family:inherit;cursor:pointer;transition:background .25s var(--ease),color .25s}
@@ -1078,11 +1073,11 @@ body{background-image:none!important}
 
 /* ===== v7c: fonte única — títulos na mesma família do app (peso e tamanho dão a hierarquia) ===== */
 :root{--ff-t:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif}
-h1,h2,h3,.page-h h2,.dayh,.month-label,.sh-t,.sh-prof b,#txcard h2,.pn-empty h2,.rc-logo,.sec{font-family:var(--ff-t)!important}
+h1,h2,h3,.page-h h2,.dayh,.month-label,.sh-t,#txcard h2,.pn-empty h2,.rc-logo,.sec{font-family:var(--ff-t)!important}
 .page-h h2{font-weight:700;letter-spacing:-.03em}
 .month-label{font-weight:700!important;letter-spacing:-.03em;font-size:22px!important}
 .dayh{font-weight:700;font-size:16px;letter-spacing:-.01em}
-.sh-t,.sh-prof b{font-weight:700;letter-spacing:-.02em}
+.sh-t{font-weight:700;letter-spacing:-.02em}
 #txcard h2{font-weight:700;letter-spacing:-.02em}
 
 /* ===== v7d: fonte única também na boas-vindas, login e demais títulos ===== */
@@ -1136,15 +1131,6 @@ html,body{overscroll-behavior:none}
 .hact{gap:6px;font-size:12px}.hact i{width:50px;height:50px}
 @media (max-height:700px){.hh .mq{--s:68px!important}.hh .mq-sh{display:none}.hh-v.big{font-size:36px!important}.hacts{margin-top:8px}.hact i{width:44px;height:44px}.hh-m{height:28px}}
 /* perfil: atalhos com ícone e descrição */
-.sh-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.sh-tile{flex-direction:column!important;align-items:flex-start!important;justify-content:space-between;gap:14px!important;min-height:112px;padding:14px!important;background:var(--card);border-radius:20px;font:inherit!important}
-.sh-tile:before,.sh-i+.sh-tile:before{display:none!important}
-.sh-tile i,.sh-cfg i{display:grid;place-items:center;width:36px!important;height:36px!important;border-radius:11px!important}
-.sh-tile span,.sh-cfg span{display:flex;flex-direction:column;gap:3px;flex:none}
-.sh-tile b,.sh-cfg b{font:600 16px/1.2 inherit;font-family:inherit;letter-spacing:-.01em}
-.sh-tile small,.sh-cfg small{color:var(--muted);font-size:12.5px;line-height:1.3}
-.sh-grp.one{padding:0 14px}.sh-cfg{padding:14px 0!important;gap:14px!important}.sh-cfg span{flex:1}
-.sh-prof{margin-bottom:16px}
 
 /* v9: contraste do texto sobre o céu (tema claro) */
 :root:not([data-theme="dark"]) .hh-m,
@@ -1562,8 +1548,17 @@ button.cf-r:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 :root:not([data-theme="dark"]) .cf-r .sw[aria-checked="false"]{background:#DEDEE3}
 .cf-g:last-of-type{padding-top:14px}
 .cf-out{color:var(--muted)}
-body.on-cfg{--pt:#C4C4CB}
-:root[data-theme="dark"] body.on-cfg{--pt:#4A4A52}
+body{--pt:#C4C4CB}
+:root[data-theme="dark"] body{--pt:#4A4A52}
 :root:not([data-theme="dark"]) body.on-cfg,:root:not([data-theme="dark"]) .on-cfg #app,:root:not([data-theme="dark"]) .on-cfg .scroll,:root:not([data-theme="dark"]) .on-cfg .wrap{background:#fff}
 .on-cfg .head{display:none!important}
-:root:not([data-theme="dark"]) .en,:root:not([data-theme="dark"]) .cfg{--text:#17171A;--muted:#6A6B73;color:var(--text)}
+:root:not([data-theme="dark"]) .en,:root:not([data-theme="dark"]) .cfg,:root:not([data-theme="dark"]) #sheet{--text:#17171A;--muted:#6A6B73;color:var(--text)}
+#sheet{--folha:#fff;--foto:url(entrar-dia.webp);background:var(--folha);border-radius:34px 34px 0 0;padding:10px 24px calc(20px + env(safe-area-inset-bottom))}
+:root[data-theme="dark"] #sheet{--folha:#1D1D1F;--foto:url(entrar-noite.webp)}
+:root[data-theme="dark"] .m-grab{background:#46464D}
+.sh-eu{display:flex;align-items:center;gap:16px;padding:10px 0 12px}
+.sh-eu i{width:60px;height:60px;border-radius:50%;background:var(--foto) 30% 12%/210% auto}
+.sh-eu b{font:600 32px/1 "Familjen Grotesk",var(--ff-t);letter-spacing:-.04em}
+#sheet .cf-r{min-height:56px}
+#sheet .cf-g+.cf-g{margin-top:8px;padding-top:8px}
+#sheet{box-shadow:0 60px 0 var(--folha)}

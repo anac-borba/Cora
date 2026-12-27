@@ -97,3 +97,13 @@ export async function faceDisable(): Promise<void> {
   faceBusy = false; render();
   toast({ title: faceMsg, duration: 3200 });
 }
+/** Passkeys antigas ainda dizem "meus-gastos"; navegadores recentes deixam trocar o nome sem cadastrar de novo. */
+export async function faceNome(): Promise<void> {
+  const pk = window.PublicKeyCredential as unknown as { signalCurrentUserDetails?: (o: { rpId: string; userId: string; name: string; displayName: string }) => Promise<void> } | undefined;
+  if (!faceOn || !pk?.signalCurrentUserDetails) return;
+  try {
+    if (localStorage.getItem('mg-passkey') === 'Cora') return;
+    await pk.signalCurrentUserDetails({ rpId: location.hostname, userId: btoa('meus-gastos').replace(/=+$/, ''), name: 'Cora', displayName: 'Cora' });
+    localStorage.setItem('mg-passkey', 'Cora');
+  } catch { return; }
+}

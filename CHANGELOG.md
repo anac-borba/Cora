@@ -2,6 +2,13 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.13.1] - 2026-12-27
+### Alterado
+- Menu no mesmo visual das configurações: foto, ícones de linha e sem os quadrados coloridos
+- O Face ID mostra o nome Cora no lugar de "meus-gastos"
+### Removido
+- Opção "Ver sem internet": o app já abre sem internet, na última leitura
+
 ## [1.13.0] - 2026-12-27
 ### Alterado
 - Tela de entrar com foto: de dia no tema claro, com aurora no escuro. A senha só aparece ao tocar em "Usar senha"

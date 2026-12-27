@@ -6,8 +6,8 @@ import { applyTheme } from './aparencia';
 import { toast } from './avisos';
 import { dayLabel } from './blocos';
 import { addM, diffM, parseNum, priceChanges } from './calc';
-import { addExpense, enviarAgora, moveCat, off, offlineOn, saveNote, saveStore, syncNow, undoable } from './dados';
-import { budgetValue, catsList, DATA, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
+import { addExpense, enviarAgora, moveCat, saveNote, saveStore, syncNow, undoable } from './dados';
+import { budgetValue, catsList, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
 import { mudarCodigo } from './codigo';
 import { faceDisable, faceEnable, faceLogin, setFaceUi } from './faceid';
 import { t as T } from './idioma';
@@ -180,15 +180,10 @@ export const actions: Record<string, Acao> = {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast({ title: 'Exportei', message: TX.length + (TX.length === 1 ? ' transação' : ' transações'), tone: 'success', duration: 2400 });
   },
-  'toggle-offline': async () => {
-    if (offlineOn()) off.turnOff();
-    else await pedirSenha({ titulo: 'Ver sem internet', texto: 'Crie uma senha para esta cópia. Sem internet, o app pede ela antes de mostrar seus dados.', botao: 'Ligar', nova: true, tentar: async (senha) => { await off.turnOn(DATA, senha); return true; } });
-    render();
-  },
   aparelhos: () => openAparelhos(),
   'encerrar-aparelho': (el) => encerrar(el, { id: el.dataset.id }),
   'encerrar-outros': (el) => { if (confirm(T('Desconectar todos os outros aparelhos? Neles, será preciso entrar com a senha de novo.'))) return encerrar(el, { outros: true }); },
-  logout: async () => { await enviarAgora(); off.clear(); await apagarInstantaneo(); try { localStorage.removeItem('mg-uso'); } catch { } try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch { } location.reload(); }
+  logout: async () => { await enviarAgora(); await apagarInstantaneo(); try { localStorage.removeItem('mg-uso'); } catch { } try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch { } location.reload(); }
 };
 document.addEventListener('click', (e) => {
   const el = perto(e, '[data-act],[data-tab]') as Botao | null;

@@ -1,6 +1,5 @@
 import * as idioma from '../idioma';
 import { codigoOn, codigoPode } from '../codigo';
-import { offlineOn } from '../dados';
 import { avisosOn, avisosPode } from '../notificar';
 import { STORE } from '../estado';
 import { faceBusy, faceOn, faceSupported } from '../faceid';
@@ -15,7 +14,6 @@ const ICONES = {
   avisos: '<path d="M6 10a6 6 0 0 1 12 0c0 4.800 1.800 6.300 1.800 6.300H4.200S6 14.800 6 10M10 19.700a2.200 2.200 0 0 0 4 0"/>',
   rosto: '<path d="M4 8.500V6.500A2.500 2.500 0 0 1 6.500 4h2M15.500 4h2A2.500 2.500 0 0 1 20 6.500v2M20 15.500v2a2.500 2.500 0 0 1-2.500 2.500h-2M8.500 20h-2A2.500 2.500 0 0 1 4 17.500v-2M9 9.500V11M15 9.500V11M12.200 9.500v3.200h-.9M9.300 15.200c1.700 1.200 3.700 1.200 5.400 0"/>',
   codigo: '<circle cx="8" cy="15.500" r="4.500"/><path d="M11.300 12.200 20 3.500M16.500 7l3 3"/>',
-  offline: '<path d="M3.500 9.500a13 13 0 0 1 5-2.900M20.500 9.500A13 13 0 0 0 12.500 6M6.800 13.200a8 8 0 0 1 3.600-2M17.200 13.200a8 8 0 0 0-1.700-1.200M10 16.700a3.200 3.200 0 0 1 4 0M12 19.800h.01M4 3.500l16 17"/>',
   aparelhos: '<rect x="7" y="3" width="10" height="18" rx="2.800"/><path d="M11 18h2"/>',
   csv: '<rect x="4" y="3.500" width="16" height="17" rx="3"/><path d="M4 9h16M4 14.700h16M10.500 9v11.500"/>',
   backup: '<path d="M7.200 18.500a4.300 4.300 0 0 1-.5-8.600 5.700 5.700 0 0 1 11-.4 4.500 4.500 0 0 1-.4 9M12 20.500v-8M9 15.200l3-3 3 3"/>',
@@ -43,7 +41,6 @@ export function viewConfig(): string {
     grupo('Segurança', [
       chave('rosto', faceOn ? 'face-disable' : 'face-enable', 'Face ID', faceOn, faceBusy || !faceSupported()),
       chave('codigo', 'codigo', 'Código ao entrar', codigoOn, !codigoPode),
-      chave('offline', 'toggle-offline', 'Ver sem internet', offlineOn()),
       link('aparelhos', 'aparelhos', 'Aparelhos conectados')
     ]) +
     grupo('Seus dados', [

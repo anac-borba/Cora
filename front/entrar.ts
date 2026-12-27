@@ -10,7 +10,6 @@ function pedirCodigo(sim: boolean): void {
   if (sim) campo('#cod').focus();
 }
 export function show(which: 'login' | 'problem' | 'app'): void {
-  { const sk = document.getElementById('skeleton'); if (sk) sk.hidden = true; }
   $('#login').hidden = which !== 'login';
   $('#problem').hidden = which !== 'problem';
   $('#app').hidden = which !== 'app';

@@ -1634,5 +1634,4 @@ button.pt-r{cursor:pointer}
 @keyframes ro-pulo{40%{transform:scale(1.07)}}
 @keyframes ro-nega{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 @media (prefers-reduced-motion:reduce){.rosto,.rosto *{animation:none!important}.rosto.ok .ro-q,.rosto.ok .ro-f{opacity:0}.rosto.ok .ro-c,.rosto.ok .ro-v{stroke-dashoffset:0}}
-.skel{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--bg);animation:ro-in .3s .15s both}
-.skel[hidden]{display:none}
+@media (prefers-color-scheme:dark){body:has(#login[hidden]):has(#problem[hidden]):has(#app[hidden]){background:#000!important}}

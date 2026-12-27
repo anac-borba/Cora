@@ -40,7 +40,7 @@ function tickNumbers(root: ParentNode): void {
   if (!el) { return; }
   const to = parseFloat(el.dataset.tick!), key = state.tab + state.month, dur = 700, now = performance.now();
   if (tickLast && tickLast.key === key && tickLast.to === to && now - tickLast.t0 < dur) { }
-  else tickLast = { key, to, from: tickLast && tickLast.key === key ? tickLast.to : 0, t0: now };
+  else tickLast = { key, to, from: tickLast ? (tickLast.key === key ? tickLast.to : 0) : to, t0: now };
   const T = tickLast!;
   if (T.from === T.to || reduceMotion()) return;
   const step = (t: number): void => {
@@ -73,6 +73,7 @@ export function render(): void {
   const vw = $('#view'); vw.innerHTML = views[state.tab]();
   $('#tela').textContent = TELAS[state.tab];
   tickNumbers(vw);
+  if (lastTab === null) lastTab = state.tab;
   if (state.tab !== lastTab) { vw.classList.remove('go'); void vw.offsetWidth; vw.classList.add('go'); lastTab = state.tab; }
   renderBanner();
   if (state.tab === 'inicio') startBubble(); else stopBubble();

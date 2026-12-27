@@ -1,11 +1,12 @@
 import type { Dados, Falha, Lancamento, Tx } from './tipos';
 import * as armazenamento from './armazenamento';
 import * as exportar from './exportar';
-import { Nuvem } from './sincronia';
+import { apagarInstantaneo, guardarInstantaneo, lerInstantaneo } from './instantaneo';
+import { igual, Nuvem } from './sincronia';
 import { toast } from './avisos';
 import { seenFor } from './conversa';
 import { show, showProblem } from './entrar';
-import { buildTx, catsList, DATA, setData, setStore, STORE } from './estado';
+import { buildTx, catsList, DATA, offlineAt, setData, setStore, STORE } from './estado';
 import { closeDlg, pedirSenha } from './janelas';
 import { render } from './render';
 import { $, wait } from './util';
@@ -14,6 +15,7 @@ export const off = exportar.offline(localStorage);
 export const offlineOn = (): boolean => off.isOn();
 const snapSave = (): void => { void off.save(DATA); };
 let storeMode: 'server' | 'local' = 'local', saveTimer = 0, ultimoErro = 0;
+let abertoDe = 0;
 export let syncing = false, lastAutoSync = 0;
 export function agoText(): string {
   const m = DATA && DATA.meta; if (!m) return '';
@@ -47,7 +49,7 @@ export async function syncNow(silent: boolean): Promise<void> {
       }
     }
     if (await fetchData(true)) {
-      buildTx(); render();
+      buildTx(); render(); guardarParaAbrir();
       const n = DATA.transactions.length - before;
       if (status === 'LOGIN_ERROR' || status === 'WAITING_USER_INPUT') toast({ title: 'O banco pediu autorização', message: 'Entre no Meu Pluggy e autorize o Itaú de novo.', tone: 'error' });
       else if (n > 0) toast({ title: n === 1 ? '1 transação nova' : n + ' transações novas', tone: 'success', duration: 2600 });
@@ -79,17 +81,38 @@ async function abrirCopia(): Promise<boolean> {
 export async function fetchData(refresh: boolean): Promise<boolean> {
   let r: Response;
   try { r = await fetch('/api/data' + (refresh ? '?refresh=1' : ''), { credentials: 'same-origin' }); } catch (e) {
+    if (abertoDe) { setData(DATA, abertoDe); return true; }
     if (await abrirCopia()) return true;
     throw e;
   }
-  if (r.status === 401) { show('login'); return false; }
+  if (r.status === 401) { abertoDe = 0; await apagarInstantaneo(); show('login'); return false; }
   let j: unknown = null;
   try { j = await r.json(); } catch { }
-  if (!r.ok) { showProblem(r.status, j as Falha | null); return false; }
+  if (!r.ok) {
+    if (!abertoDe) { showProblem(r.status, j as Falha | null); return false; }
+    toast({ title: 'Não consegui atualizar agora', message: 'Mostrando a última leitura.', duration: 3200 });
+    return true;
+  }
   setData(j as Dados);
   snapSave();
   return true;
 }
+/** Abre na hora com a última leitura, e o que é novo entra em seguida. */
+export async function abrirRapido(): Promise<boolean> {
+  const i = await lerInstantaneo();
+  if (!i) return false;
+  storeMode = 'server'; abertoDe = i.at;
+  setData(i.data);
+  setStore(nuvem.abrir(armazenamento.withDefaults(i.store), i.rev));
+  return true;
+}
+const essencial = (): unknown => ({ ...DATA, meta: { ...DATA.meta, generatedAt: '', itemUpdatedAt: '' }, store: STORE, offline: offlineAt });
+export const mudouDesde = (antes: unknown): boolean => !igual(antes, JSON.parse(JSON.stringify(essencial())));
+export const foto = (): unknown => JSON.parse(JSON.stringify(essencial()));
+export function guardarParaAbrir(): void {
+  if (storeMode === 'server' && !offlineAt) void guardarInstantaneo({ data: DATA, store: STORE, rev: nuvem.versao, at: Date.now() });
+}
+export { syncUI };
 const saveFailed = (motivo: 'rede' | 'tamanho'): void => {
   if (Date.now() - ultimoErro <= 8000) return;
   ultimoErro = Date.now();
@@ -100,7 +123,8 @@ const nuvem = new Nuvem({
   trocar: (s) => { setStore(s); buildTx(); render(); }
 });
 export async function loadStore(): Promise<void> {
-  const r = await armazenamento.load(fetch, localStorage);
+  const antes = nuvem.versao, r = await armazenamento.load(fetch, localStorage);
+  if (abertoDe && (r.falhou || r.mode === 'local' || nuvem.versao !== antes)) return;
   storeMode = r.mode;
   if (!r.falhou) armazenamento.gravarModo(localStorage, r.mode);
   if (r.mode === 'local') { setStore(r.store); return; }

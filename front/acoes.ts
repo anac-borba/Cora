@@ -13,6 +13,7 @@ import { faceDisable, faceEnable, faceLogin } from './faceid';
 import { t as T } from './idioma';
 import { closeDlg, closeSheet, dlg, openAdd, openAparelhos, openB, openCatEdit, openCats, openFilter, openGoal, openRemoved, openTx, openValue, pedirSenha, reopenDlg, setPickedColor } from './janelas';
 import { render } from './render';
+import { apagarInstantaneo } from './instantaneo';
 import { mudarAvisos } from './notificar';
 import { calGo, closePop, openPop, sortCal } from './telas/calendario';
 import { abrirSecao, type Secao } from './telas/config';
@@ -187,7 +188,7 @@ export const actions: Record<string, Acao> = {
   aparelhos: () => openAparelhos(),
   'encerrar-aparelho': (el) => encerrar(el, { id: el.dataset.id }),
   'encerrar-outros': (el) => { if (confirm(T('Desconectar todos os outros aparelhos? Neles, será preciso entrar com a senha de novo.'))) return encerrar(el, { outros: true }); },
-  logout: async () => { await enviarAgora(); off.clear(); try { localStorage.removeItem('mg-uso'); } catch { } try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch { } location.reload(); }
+  logout: async () => { await enviarAgora(); off.clear(); await apagarInstantaneo(); try { localStorage.removeItem('mg-uso'); } catch { } try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch { } location.reload(); }
 };
 document.addEventListener('click', (e) => {
   const el = perto(e, '[data-act],[data-tab]') as Botao | null;

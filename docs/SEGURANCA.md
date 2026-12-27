@@ -52,6 +52,7 @@ A mesma revisão limitou a leitura de CBOR truncado, que podia prender o servido
 ## Limites conhecidos
 
 - **Aparelho desbloqueado.** A sessão dura 30 dias e o app não pede Face ID a cada abertura, por escolha de uso. Quem pegar o celular já desbloqueado abre o app. Encerre o aparelho em Aparelhos conectados se ele sumir.
+- **Última leitura no aparelho.** Para abrir na hora, o app guarda a última leitura no navegador, trancada com AES-256-GCM e uma chave que não pode ser exportada. Ela protege contra a cópia dos arquivos, não contra quem usa o aparelho desbloqueado. É apagada ao sair e quando a sessão deixa de valer, mas um aparelho encerrado só descobre isso quando voltar a ter internet.
 - **Notificações na tela bloqueada.** Podem mostrar o nome da conta e o valor. Dá para esconder em Ajustes → Notificações → Pré-visualizações.
 - **Tarefa diária.** `/api/lembrar` roda uma vez por dia. Sem `CRON_SECRET`, ela pode ser chamada por qualquer um, mas só a primeira chamada depois das 8h faz algo e a resposta não traz dados.
 - **Cópia offline depende da senha escolhida.** A opção "Ver sem internet" fica desligada por padrão. Uma senha fraca pode ser adivinhada por quem copiar o armazenamento do navegador, e não há como recuperar uma senha esquecida: é só desligar e ligar de novo.

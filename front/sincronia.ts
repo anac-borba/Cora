@@ -70,6 +70,8 @@ export class Nuvem {
     return limpar(juntar(p.base, p.store, store) as Guardado);
   }
 
+  get versao(): string | null { return this.rev; }
+
   temPendente(): boolean { return this.pendente() !== null; }
 
   anotar(): void {

@@ -2,6 +2,10 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.12.1] - 2026-12-27
+### Corrigido
+- O app piscava ao abrir (preto, cinza, Penny e só então a tela). Agora abre direto na última leitura e só redesenha se houver novidade
+
 ## [1.12.0] - 2026-12-27
 ### Adicionado
 - Notificações (Configurações → Notificações): conta que vence amanhã, assinatura que subiu e orçamento em 80% e 100%. Chegam entre 9h e 10h, só quando há algo
@@ -10,7 +14,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 ### Alterado
 - Sem período na pergunta, a Penny responde só sobre este mês
 - O app não pede mais Face ID ou senha a cada abertura: a sessão dura 30 dias
-- Ao abrir, aparece a Penny no lugar dos blocos cinzas
+- Os blocos cinzas da abertura saíram
 ### Removido
 - Tela de boas-vindas antes do login
 

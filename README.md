@@ -46,7 +46,6 @@ Eu controlava meus gastos numa planilha do Excel, mas era tudo manual e eu esque
 - Acompanha **investimentos** e **metas**
 - Entra com **Face ID / Touch ID** ou senha
 - Lê a **foto do cupom** no próprio aparelho, sem enviar a imagem
-- Mostra o **saldo de cada banco** conectado
 - Conversa em **texto livre**: "gastei 89 na shein", "cabe um tênis de 200?", "quanto gastei com ifood?"
 - Funciona em **português e inglês**
 - **Calendário** com todas as compras do mês e o que ainda vence

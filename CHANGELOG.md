@@ -2,7 +2,24 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.11.0] - 2026-12-27
+### Adicionado
+- A Penny responde "quanto gastei com os gatos?" com uma tabela das compras dos últimos 3 meses, o total de cada mês e a soma
+### Alterado
+- Ao descer o histórico do calendário, a barra de baixo some; volta ao subir um pouco a lista
+- Tema escuro em cinza neutro em todas as telas
+- Botões de foto e de enviar da Penny redesenhados
+- Configurações com só o essencial: tema em duas miniaturas, idioma, Segurança e Dados
+- O orçamento agora se altera no Início, tocando em "% do combinado", e as categorias, dentro de uma compra
+- Nenhum botão encolhe nem muda de lugar ao toque
+### Corrigido
+- A Penny só reconhecia a categoria escrita exatamente igual e só olhava o mês atual. Agora entende singular, plural e apelidos ("comida", "pet"), e conta compras sem categoria que citam o assunto no nome ou no descritivo
+- O calendário piscava ao trocar a ordem ou o mês
+- Dois toques rápidos davam zoom na página
+- Mancha quadrada no brilho da Penny
+### Removido
+- Saldo dos bancos no Início
+- Escolha da cor de destaque e o botão que escondia os logos
 
 ## [1.10.0] - 2026-12-27
 ### Adicionado

@@ -30,7 +30,6 @@ I tracked my spending in a spreadsheet, but it was all manual and I forgot to lo
 - Signs in with **Face ID / Touch ID** or a password
 - **Calendar** with every purchase of the month and what is still due
 - Reads a **receipt photo** on the device, without uploading it
-- Shows the **balance of each connected bank**
 - **Free-text chat**: "spent 30 at the bakery", "can I afford 200 shoes?", "how much did I spend on ifood?"
 - Available in **Portuguese and English**
 - **Exports** all transactions to CSV

@@ -75,14 +75,56 @@ function fixedCalendar(fx: Fixos): string {
     '<div class="sheet"><div class="rings" aria-hidden="true">' + rings + '</div>' +
     '<div class="ch"><h3 aria-level="2">' + esc(mName(ym).replace(/^./, (a) => a.toUpperCase())) + ' <span>' + y + '</span></h3><div>' + (off ? '<button type="button" class="ctoday" data-act="cal-today">Hoje</button>' : '') + '<button type="button" class="cnav" data-act="cal-prev" aria-label="Mês anterior"' + (off <= calMin() ? ' disabled' : '') + '>&#8249;</button><button type="button" class="cnav" data-act="cal-next" aria-label="Próximo mês"' + (off >= 11 ? ' disabled' : '') + '>&#8250;</button></div></div>' +
     '<div class="cwk">' + wk.map((w) => '<span>' + w + '</span>').join('') + '</div><div class="cg">' + cells.map(cell).join('') + '</div></div>' +
-    '<div class="cup"><div class="cup-h"><h3 aria-level="2">' + (off > 0 ? 'Próximas contas' : 'Histórico') + '</h3><div><button type="button" class="csort ic" data-act="all-tx" aria-label="Buscar transação">' + find + '</button><button type="button" class="csort" data-act="cal-sort">' + (c.sort === 'amount' ? 'Por valor' : 'Por data') + '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button></div></div><div class="cup-l" tabindex="0" role="region" aria-label="Histórico">' + rows + '</div></div></section>';
+    '<div class="cup"><div class="cup-h"><h3 aria-level="2">' + (off > 0 ? 'Próximas contas' : 'Histórico') + '</h3><div><button type="button" class="csort ic" data-act="all-tx" aria-label="Buscar transação">' + find + '</button><button type="button" class="csort" data-act="cal-sort">' + '<span>' + (c.sort === 'amount' ? 'Por valor' : 'Por data') + '</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button></div></div><div class="cup-l" tabindex="0" role="region" aria-label="Histórico">' + rows + '</div></div></section>';
+}
+function reaproveitarLogos(de: Element, para: Element, mover = false): void {
+  const prontos = new Map<string, HTMLImageElement[]>();
+  de.querySelectorAll<HTMLImageElement>('img.lg').forEach((i) => { if (i.complete && i.naturalWidth) { const l = prontos.get(i.src) || []; l.push(i); prontos.set(i.src, l); } });
+  para.querySelectorAll<HTMLImageElement>('img.lg').forEach((i) => {
+    const l = prontos.get(i.src);
+    if (l && l.length) i.replaceWith(mover && l.length > 1 ? l.pop()! : l[0].cloneNode(true));
+  });
+}
+export function sortCal(): void {
+  state.cal.sort = state.cal.sort === 'date' ? 'amount' : 'date';
+  const el = document.querySelector('.fcal .cup');
+  if (!el) { render(); return; }
+  const t = document.createElement('template');
+  t.innerHTML = fixedCalendar(fixed());
+  const novo = t.content.querySelector('.cup')!, lista = el.querySelector('.cup-l')!;
+  reaproveitarLogos(lista, novo, true);
+  lista.replaceChildren(...novo.querySelector('.cup-l')!.childNodes);
+  lista.scrollTop = 0;
+  const rotulo = (r: Element): Element => r.querySelector('[data-act="cal-sort"] span')!;
+  rotulo(el).textContent = rotulo(novo).textContent;
+}
+function dockSomeAoRolar(): void {
+  let alvo: EventTarget | null = null, y = 0, volta = 0;
+  document.addEventListener('scroll', (e) => {
+    const l = e.target;
+    if (!(l instanceof HTMLElement) || !l.classList.contains('cup-l')) return;
+    if (alvo !== l) { alvo = l; y = 0; }
+    const n = Math.max(0, Math.min(l.scrollTop, l.scrollHeight - l.clientHeight)), d = n - y;
+    y = n;
+    volta = d < 0 ? volta - d : 0;
+    if (n < 24 || volta > 12) document.body.classList.remove('dock-off');
+    else if (d > 2) document.body.classList.add('dock-off');
+  }, { passive: true, capture: true });
+  $('#dock').addEventListener('focusin', () => document.body.classList.remove('dock-off'));
 }
 export function refreshCal(focusDay?: number): void {
   const el = document.querySelector('.fcal');
   if (!el) { render(); return; }
   const t = document.createElement('template');
   t.innerHTML = fixedCalendar(fixed());
-  el.replaceWith(t.content.firstElementChild!);
+  const novo = t.content.firstElementChild!;
+  document.body.classList.remove('dock-off');
+  $('#view').classList.remove('go');
+  reaproveitarLogos(el, novo);
+  ['.ftot', '.sheet', '.cup'].forEach((q) => {
+    const de = el.querySelector(q)!, para = novo.querySelector(q)!;
+    if (de.outerHTML !== para.outerHTML) de.replaceWith(para);
+  });
   if (focusDay) { const b = document.querySelector<HTMLElement>('.fcal .cd[data-day="' + focusDay + '"]'); if (b) b.focus({ preventScroll: true }); }
 }
 export function calGo(delta: number): boolean {
@@ -150,6 +192,7 @@ function calKey(e: KeyboardEvent): void {
   if (b) { b.tabIndex = 0; b.focus(); }
 }
 export function calDrag(): void {
+  dockSomeAoRolar();
   let st: Arrasto | null = null, moved = false;
   const root = $('#scroll');
   root.addEventListener('pointerdown', (e) => {

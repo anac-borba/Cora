@@ -69,7 +69,20 @@ async function main(): Promise<void> {
     const rola = await page.evaluate(() => { const l = document.querySelector('.cup-l') as HTMLElement, s = document.querySelector('#scroll') as HTMLElement; l.scrollTop = 200; s.scrollTop = 200; return [l.scrollTop, s.scrollTop]; });
     check(rola[0]! > 0 && rola[1] === 0, 'só a lista de compras rola, a página fica parada');
 
+    await page.waitForSelector('body.dock-off');
+    await page.waitForTimeout(500);
+    check(!(await page.locator('.dock').isVisible()), 'a barra de baixo some ao descer o histórico');
+    await page.evaluate(() => { document.querySelector('.cup-l')!.scrollTop = 150; });
+    await page.waitForSelector('body:not(.dock-off)');
+    check(true, 'a barra volta ao subir um pouco a lista');
+    const intacto = await page.evaluate(() => { const a = document.querySelector('.fcal .sheet'); (document.querySelector('[data-act=cal-sort]') as HTMLElement).click(); return a === document.querySelector('.fcal .sheet'); });
+    check(intacto && /Por valor/.test(await page.locator('[data-act=cal-sort]').innerText()), 'trocar a ordem mexe só na lista, sem recriar o calendário');
+
     await page.click('.dock [data-tab=penny]');
+    await page.fill('#pnq', 'quanto gastei com os gatos?');
+    await page.press('#pnq', 'Enter');
+    await page.waitForSelector('.pt-r');
+    check(await page.locator('.pt-r').count() > 1 && await page.locator('.pt-d').count() > 1, 'Penny mostra a tabela das compras de uma categoria, por mês');
     await page.fill('#pnq', 'gastei 89 na shein');
     await page.press('#pnq', 'Enter');
     await page.waitForSelector('[data-act=undo-entry]');
@@ -94,9 +107,10 @@ async function main(): Promise<void> {
 
     await page.click('.h-av'); await page.click('.sh-i[data-tab=config]');
     await page.click('[data-act=set-lang][data-id=en]');
-    check(/Settings[\s\S]*Monthly budget/.test(await page.locator('#view').innerText()), 'app troca para inglês');
+    check(/Security/.test(await page.locator('#view').innerText()), 'app troca para inglês');
     await page.click('[data-act=set-lang][data-id=pt]');
-    check(/Configurações[\s\S]*Orçamento mensal/.test(await page.locator('#view').innerText()), 'e volta para português');
+    check(/Segurança/.test(await page.locator('#view').innerText()), 'e volta para português');
+    await page.click('[data-act=cfg][data-id=dados]');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=export-csv]')]);
     check(/\.csv$/.test(dl.suggestedFilename()), 'exporta CSV');
 
@@ -106,6 +120,7 @@ async function main(): Promise<void> {
     const bkTxt = require('fs').readFileSync(bkPath, 'utf8');
     check(JSON.parse(bkTxt).app === 'cora', 'o backup é da Cora');
 
+    await page.click('.h-back');
     await page.click('.h-av'); await page.click('.sh-i[data-tab=invest]');
     await page.click('[data-act=goal]');
     await page.fill('#g-name', 'Viagem');
@@ -116,7 +131,7 @@ async function main(): Promise<void> {
     await page.click('#fGoal button[type=submit]');
     await page.waitForFunction(() => /guarde R\$/.test(document.body.innerText));
     check(/guarde R\$/.test(await page.locator('body').innerText()), 'meta com prazo mostra quanto guardar por mês');
-    await page.click('.h-av'); await page.click('.sh-i[data-tab=config]');
+    await page.click('.h-av'); await page.click('.sh-i[data-tab=config]'); await page.click('[data-act=cfg][data-id=seguranca]');
 
     await page.route('**/api/aparelhos', (r) => r.fulfill({ json: r.request().method() === 'POST' ? { ok: true } : { aparelhos: [{ id: 'a'.repeat(22), nome: 'Mac · Chrome', visto: Date.now(), este: true, faceId: false }, { id: 'b'.repeat(22), nome: 'iPhone · Safari', visto: Date.now() - 864e5, este: false, faceId: true }] } }));
     await page.click('[data-act=aparelhos]');
@@ -145,7 +160,7 @@ async function main(): Promise<void> {
     check(/Sem internet/.test(await page.locator('#banner').innerText()), 'sem internet, a senha certa mostra a última leitura');
     await page.unroute('**/api/**'); await page.unroute('**/api/aparelhos');
     await page.reload(); await page.waitForSelector('.dash');
-    await page.click('.h-av'); await page.click('.sh-i[data-tab=config]');
+    await page.click('.h-av'); await page.click('.sh-i[data-tab=config]'); await page.click('[data-act=cfg][data-id=seguranca]');
     await page.click('[data-act=toggle-offline]');
     check(await page.evaluate(() => !localStorage.getItem('mg-snap')), 'desligar apaga a cópia');
 

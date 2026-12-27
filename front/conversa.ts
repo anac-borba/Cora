@@ -78,6 +78,14 @@ function clean(texto: string): string {
 const FIT = /\bcabe\b|\bposso\b|\bda (?:pra|para)\b|\bconsigo\b|\bvou (?:gastar|comprar|pagar)\b|\bquero (?:gastar|comprar)\b|\bvale\b|\be se eu\b|\bcan i\b(?:\s+(?:afford|buy|spend|get))?|\bcould i\b(?:\s+(?:afford|buy|spend))?|\bshould i (?:buy|spend|get)\b|\bafford\b|\bi want to (?:buy|spend)\b/;
 const ADD = /\b(?:gastei|paguei|comprei|torrei|saiu|deu|anota|anote|registra|registre|lanca|lance|spent|paid|bought|log|add)\b/;
 
+const radical = (s: string): string => strip(s).split(/[^a-z0-9]+/).filter((w) => w && !/^(?:os|as|o|a|e|de|do|da|dos|das|meus?|minhas?|the|my|and)$/.test(w)).map((w) => (w.length > 3 ? w.replace(/(?:inh[oa])?s?$/, '').replace(/[oa]$/, '') : w)).join(' ');
+const APELIDOS: Record<string, string> = { comida: 'alimentacao', refeicao: 'alimentacao', refeicoes: 'alimentacao', pet: 'gatos', pets: 'gatos', bichos: 'gatos', streaming: 'assinaturas' };
+export function mesmoAssunto(termo: string, nome: string): boolean {
+  const t = strip(termo).trim();
+  return radical(APELIDOS[t] || t) === radical(nome);
+}
+export const citado = (termo: string, texto: string): boolean => { const r = radical(termo); return !!r && (' ' + radical(texto) + ' ').includes(' ' + r + ' '); };
+
 export function parseMessage(text: string): Pedido | null {
   const src = Array.from(spoken(text || '').normalize('NFC').trim().slice(0, 200));
   const chars = src.map((c) => { const p = strip(c); return p.length === 1 ? p : ' '; });
@@ -93,7 +101,7 @@ export function parseMessage(text: string): Pedido | null {
 
   const ask = /\bquanto\b.*\b(?:gastei|gasto|foi|paguei|saiu|deu)\b\s*(?:(?:com|em|no|na|nos|nas|de|do|da|pro|pra)\s+)(.+)$/.exec(s) || /\bhow much\b.*\b(?:spend|spent|paid|pay|go|went)\b\s*(?:(?:on|at|in|for|to|with)\s+)(.+)$/.exec(s);
   if (ask) {
-    const term = clean(ask[1].replace(/\b(?:(?:n?est[ea]|esse|nesse|no)\s+mes|ate agora|hoje|por dia|this month|so far|today|per day)\b/g, ' '));
+    const term = clean(ask[1].replace(/\b(?:(?:(?:no|do|em)\s+)?(?:mes\s+passado|ultimo\s+mes)|last\s+month|(?:n?est[ea]|esse|nesse|no)\s+mes|ate agora|hoje|por dia|this month|so far|today|per day)\b/g, ' '));
     return term && !/^(?:mes|dia|total|tudo|media|month|day|all|average|\d+$)\b/.test(term) ? { type: 'sum', term } : null;
   }
 

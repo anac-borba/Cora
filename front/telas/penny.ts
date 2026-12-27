@@ -111,12 +111,19 @@ function pennyReply(r: Resposta): Fala {
     return { say: after < 0 ? 'Não cabe no combinado deste mês: faltariam ' + BRL(-after) + '.' : 'Cabe. Sobram ' + BRL(after) + ' para o resto do mês, ' + BRL(after / di.daysLeft) + ' por dia.',
       card: card(r.desc ? up(r.desc) : T('Compra'), r.amount, 'à vista', line('Resta do combinado', (di.left < 0 ? '− ' : '') + BRL(Math.abs(di.left)), di.left < 0) + (due > 0 ? line('Contas que ainda vencem', '− ' + BRL(due)) : '') + line('Depois da compra', (after < 0 ? '− ' : '') + BRL(Math.abs(after)), after < 0)) };
   }
-  const q = conversa.strip(r.term), c = catsList().find((x) => conversa.strip(x.name) === q || conversa.strip(T(x.name)) === q);
-  const hit = (t: Tx): boolean => (c ? t.category === c.id : conversa.strip(t.desc + ' ' + servicos.nameFor(t.desc)).includes(q));
-  const prev = addM(CUR, -1), now = expenseIn(CUR).filter(hit), before = sum(expenseIn(prev).filter(hit)), n = now.length;
-  if (!n && !before) return { say: 'Não achei gastos com “' + r.term + '” neste mês nem no passado.', card: '' };
+  const q = conversa.strip(r.term), c = catsList().find((x) => conversa.mesmoAssunto(r.term, x.name) || conversa.mesmoAssunto(r.term, T(x.name)));
+  const hit = (t: Tx): boolean => (c ? t.category === c.id || (!t.category && conversa.citado(r.term, t.desc + ' ' + (t.note || ''))) : conversa.strip(t.desc + ' ' + servicos.nameFor(t.desc) + ' ' + (t.note || '')).includes(q));
+  const meses = [CUR, addM(CUR, -1), addM(CUR, -2)].map((m) => ({ m, l: expenseIn(m).filter(hit) })), now = meses[0].l, n = now.length, todas = meses.flatMap((x) => x.l);
+  if (!todas.length) return { say: 'Não achei gastos com “' + r.term + '” nos últimos 3 meses.', card: '' };
   const name = c ? T(c.name) : servicos.known(r.term) ? servicos.nameFor(r.term) : up(r.term);
-  return { say: n > 1 ? 'Foram ' + n + ' compras em ' + mName(CUR) + '.' : n ? 'Foi 1 compra em ' + mName(CUR) + '.' : 'Nada em ' + mName(CUR) + ' até agora.', card: card(name, sum(now), esc(mName(CUR)), line(mName(prev) + ' inteiro', BRL(before)), c && c.id) };
+  const linha = (t: Tx): string => '<li><button type="button" class="pt-r" data-act="tx" data-id="' + esc(t.id) + '"><span translate="no">' + esc(servicos.nameFor(t.desc)) + '</span><small>' + esc(dShort(t.date)) + '</small><b>' + BRL(t.amount) + '</b></button></li>';
+  const tabela = meses.filter((x) => x.l.length).map(({ m, l }) => {
+    const v = l.length > 6 ? l.slice(0, 5) : l, resto = l.slice(v.length);
+    const ul = '<ul class="pt-l">' + v.map(linha).join('') + (resto.length ? '<li class="pt-r"><span>mais ' + resto.length + (resto.length > 1 ? ' compras' : ' compra') + '</span><small></small><b>' + BRL(sum(resto)) + '</b></li>' : '') + '</ul>';
+    return m === CUR ? ul : '<details class="pt-d"><summary class="pt-r"><span>' + esc(up(mName(m))) + '</span><small>' + l.length + (l.length > 1 ? ' compras' : ' compra') + '</small><b>' + BRL(sum(l)) + '</b></summary>' + ul + '</details>';
+  }).join('');
+  const total = meses.filter((x) => x.l.length).length > 1 ? line('Últimos 3 meses', BRL(sum(todas))) : '';
+  return { say: n > 1 ? 'Foram ' + n + ' compras em ' + mName(CUR) + '.' : n ? 'Foi 1 compra em ' + mName(CUR) + '.' : 'Nada em ' + mName(CUR) + ' até agora.', card: card(name, sum(now), esc(mName(CUR)), tabela + total, c && c.id) };
 }
 export const receiptOf = (key: string): Recibo | undefined => { return state.chat.map((m) => m.r).find((r): r is Recibo => r?.type === 'receipt' && r.key === key); };
 export async function readReceipt(file: File): Promise<void> {
@@ -151,5 +158,9 @@ export function askPenny(id: string | null, text: string, r?: Resposta): void {
   state.chat.push({ w: 'u', t: text });
   state.chat.push({ w: 'p', id, r });
   render();
-  requestAnimationFrame(() => { const sc = $('#scroll'); sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' }); });
+  requestAnimationFrame(() => {
+    const sc = $('#scroll'), q = Array.from(document.querySelectorAll('.pn-msgs .bu')).pop();
+    const top = r && r.type === 'sum' && q ? sc.scrollTop + q.getBoundingClientRect().top - sc.getBoundingClientRect().top - 72 : sc.scrollHeight;
+    sc.scrollTo({ top, behavior: 'smooth' });
+  });
 }

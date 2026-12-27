@@ -1,10 +1,10 @@
-import type { Aba, Destaque, Grupo, Guardado, Lancamento, Simulacao } from './tipos';
+import type { Aba, Grupo, Guardado, Lancamento, Simulacao } from './tipos';
 import type { Botao, Tx } from './tipos';
 import * as exportar from './exportar';
 import * as idioma from './idioma';
-import { applyTheme, lookNow } from './aparencia';
+import { applyTheme } from './aparencia';
 import { toast } from './avisos';
-import { dayLabel, logosOn } from './blocos';
+import { dayLabel } from './blocos';
 import { addM, diffM, parseNum, priceChanges } from './calc';
 import { addExpense, enviarAgora, moveCat, off, offlineOn, saveNote, saveStore, syncNow, undoable } from './dados';
 import { budgetValue, catsList, DATA, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
@@ -13,7 +13,8 @@ import { faceDisable, faceEnable, faceLogin } from './faceid';
 import { t as T } from './idioma';
 import { closeDlg, closeSheet, dlg, openAdd, openAparelhos, openB, openCatEdit, openCats, openFilter, openGoal, openRemoved, openTx, openValue, pedirSenha, reopenDlg, setPickedColor } from './janelas';
 import { render } from './render';
-import { calGo, closePop, openPop, refreshCal } from './telas/calendario';
+import { calGo, closePop, openPop, sortCal } from './telas/calendario';
+import { abrirSecao, type Secao } from './telas/config';
 import { txListHtml } from './telas/gastos';
 import { askPenny, PQ, readReceipt, receiptOf } from './telas/penny';
 import { $, BRL, campo, CUR, esc, perto, TODAY } from './util';
@@ -65,14 +66,13 @@ export const actions: Record<string, Acao> = {
   gomethod: (el) => { closeSheet(); goList(() => { state.dir = 'out'; state.filter = el.dataset.id; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
   goin: () => { goList(() => { state.dir = 'in'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
   'goto-uncat': () => { goList(() => { state.dir = 'out'; state.filter = 'uncat'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
-  'toggle-logos': () => { try { localStorage.setItem('mg-logos', logosOn() ? '0' : '1'); } catch { } render(); },
   'cal-prev': () => calGo(-1),
   'cal-next': () => calGo(1),
   'cal-day': (el) => openPop(Number(el.dataset.day)),
   'cal-today': () => calGo(-state.cal.off),
   'all-tx': () => { goList(() => { state.month = addM(CUR, Math.min(0, state.cal.off)); state.dir = 'out'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); $('#scroll').scrollTop = 0; },
   'cal-close': () => closePop(true),
-  'cal-sort': () => { state.cal.sort = state.cal.sort === 'date' ? 'amount' : 'date'; refreshCal(); },
+  'cal-sort': () => sortCal(),
   sheet: () => { $('#sheetBg').hidden = false; $('#sheet').hidden = false; requestAnimationFrame(() => document.body.classList.add('sh-open')); },
   'sheet-x': () => closeSheet(),
   ask: (el) => askPenny(el.dataset.id, (PQ.find((q) => q[0] === el.dataset.id) || [0, ''])[1]),
@@ -125,8 +125,8 @@ export const actions: Record<string, Acao> = {
   aporte: () => openValue('fAporte', 'Aporte mensal planejado', 'Quanto você pretende guardar por mês. No modo automático, o app usa a sobra média entre entradas e gastos.', plannedMonthly().v, '<button type="button" class="btn" data-act="aporte-auto">Automático</button>', 'Valor por mês (R$)'),
   'aporte-auto': () => { STORE.invest = Object.assign(invCfg(), { monthly: null }); closeDlg(); saveStore(); },
   'set-theme': (el) => { applyTheme(el.dataset.id); render(); },
-  'set-accent': (el) => { STORE.look = { ...lookNow(), accent: el.dataset.id as Destaque }; saveStore(); },
   'faceid-login': () => faceLogin(),
+  cfg: (el) => { abrirSecao(el.dataset.id as Secao); render(); $('#scroll').scrollTop = 0; },
   codigo: () => mudarCodigo(),
   'face-enable': () => faceEnable(),
   'face-disable': () => faceDisable(),
@@ -163,11 +163,6 @@ export const actions: Record<string, Acao> = {
   'budget-auto': () => { STORE.budget = null; closeDlg(); saveStore(); },
   cofrinho: () => openValue('fCof', 'Saldo do Cofrinho', 'Informe o saldo atual do seu Cofrinho no app do Itaú.', STORE.cofrinho),
   sync: () => { syncNow(false); },
-  refresh: async (el) => {
-    el.disabled = true; el.querySelector('.cf-l')!.textContent = 'Atualizando…';
-    await syncNow(false);
-    if (state.tab === 'config') render();
-  },
   backup: () => pedirSenha({ titulo: 'Fazer backup', texto: 'Com senha, só você abre o arquivo. Se esquecer a senha, não dá para recuperar. Deixe em branco para salvar sem senha.', botao: 'Salvar arquivo', nova: true, opcional: true, tentar: async (senha) => {
     const blob = new Blob([senha ? await exportar.backupComSenha(STORE, senha) : exportar.backupFrom(STORE)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cora-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -196,7 +191,7 @@ document.addEventListener('click', (e) => {
   const el = perto(e, '[data-act],[data-tab]') as Botao | null;
   if (!el || el.disabled) return;
   if (el.closest('#sheet,#sheetB')) closeSheet();
-  if (el.dataset.tab) { state.tab = el.dataset.tab as Aba; render(); $('#scroll').scrollTop = 0; return; }
+  if (el.dataset.tab) { abrirSecao(''); state.tab = el.dataset.tab as Aba; render(); $('#scroll').scrollTop = 0; return; }
   actions[el.dataset.act]?.(el);
 });
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement && e.target.classList.contains('lg')) perto(e, '.ci-b')?.remove(); }, true);

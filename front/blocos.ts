@@ -11,15 +11,14 @@ export const barRow = (label: string, right: string, pct: number, color: string,
   return act ? '<button type="button" class="rowbtn" ' + act + '>' + inner + '</button>' : '<div class="rowbtn static">' + inner + '</div>';
 };
 
-export const logosOn = (): boolean => { try { return localStorage.getItem('mg-logos') !== '0'; } catch { return true; } };
 const tile = (bg: string, inner: string, size: number): string => '<span class="ci" style="width:' + size + 'px;height:' + size + 'px;background:' + bg + '" aria-hidden="true">' + inner + '</span>';
 const glyphSvg = (d: string, size: number): string => '<svg width="' + Math.round(size * 0.56) + '" height="' + Math.round(size * 0.56) + '" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
 export interface ComIcone { desc: string; key?: string; kind?: string; category?: string | null }
 
 export function calIcon(x: ComIcone, size: number): string {
   if (x.kind === 'income') return tile('#16A34A', glyphSvg(servicos.GLYPHS.income, size), size);
-  const cat = x.category || KEYCAT[x.key || ''] || NOCAT, b = logosOn() ? servicos.brand(x.desc) : null;
-  const logo = b && b.src ? '<span class="ci-b ' + b.mode + '" style="background:' + b.bg + '"><img class="lg" src="' + esc(b.src) + '" alt="" decoding="async" referrerpolicy="no-referrer"' + (b.zoom !== 1 ? ' style="transform:scale(' + b.zoom + ')"' : '') + '></span>' : '';
+  const cat = x.category || KEYCAT[x.key || ''] || NOCAT, b = servicos.brand(x.desc);
+  const logo = b && b.src ? '<span class="ci-b ' + b.mode + '" style="background:' + b.bg + '"><img class="lg" src="' + esc(b.src) + '" alt="" decoding="sync" referrerpolicy="no-referrer"' + (b.zoom !== 1 ? ' style="transform:scale(' + b.zoom + ')"' : '') + '></span>' : '';
   return tile(catColor(cat), glyphSvg(servicos.glyph(x.desc, cat), size) + logo, size);
 }
 

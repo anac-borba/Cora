@@ -74,3 +74,16 @@ test('lançamento à mão some quando o mesmo gasto chega do banco', () => {
   assert.deepEqual(chat.reconcile([{ ...m, wait: false }], [t('b1', '2026-05-10')]), {});
   assert.deepEqual(chat.reconcile([m, { ...m, id: 'm2' }], [t('b1', '2026-05-10')]), { m1: 'b1' });
 });
+
+test('mensagem: categoria é reconhecida no singular, no plural e pelo apelido', () => {
+  for (const t of ['gatos', 'gato', 'os gatos', 'gatinhos', 'pet']) assert.ok(chat.mesmoAssunto(t, 'Gatos'), t);
+  assert.ok(chat.mesmoAssunto('alimentacao', 'Alimentação'));
+  assert.ok(chat.mesmoAssunto('comida', 'Alimentação'));
+  assert.ok(chat.mesmoAssunto('contas e planos', 'Contas e planos'));
+  assert.ok(!chat.mesmoAssunto('uber', 'Transporte'));
+  assert.ok(chat.citado('gatos', 'Pix enviado · ração do gato'));
+  assert.ok(!chat.citado('gatos', 'Regatas Brasil'));
+  assert.deepEqual(p('quanto gastei com os gatos?'), { type: 'sum', term: 'gatos' });
+  assert.deepEqual(p('Quanto gastei de alimentação?'), { type: 'sum', term: 'alimentacao' });
+  assert.deepEqual(p('quanto gastei com gatos no mês passado?'), { type: 'sum', term: 'gatos' });
+});

@@ -8,6 +8,7 @@ import { dayLabel, logosOn } from './blocos';
 import { addM, diffM, parseNum, priceChanges } from './calc';
 import { addExpense, enviarAgora, moveCat, off, offlineOn, saveNote, saveStore, syncNow, undoable } from './dados';
 import { budgetValue, catsList, DATA, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
+import { mudarCodigo } from './codigo';
 import { faceDisable, faceEnable, faceLogin } from './faceid';
 import { t as T } from './idioma';
 import { closeDlg, closeSheet, dlg, openAdd, openAparelhos, openB, openCatEdit, openCats, openFilter, openGoal, openRemoved, openTx, openValue, pedirSenha, reopenDlg, setPickedColor } from './janelas';
@@ -126,6 +127,7 @@ export const actions: Record<string, Acao> = {
   'set-theme': (el) => { applyTheme(el.dataset.id); render(); },
   'set-accent': (el) => { STORE.look = { ...lookNow(), accent: el.dataset.id as Destaque }; saveStore(); },
   'faceid-login': () => faceLogin(),
+  codigo: () => mudarCodigo(),
   'face-enable': () => faceEnable(),
   'face-disable': () => faceDisable(),
   pwtoggle: (el) => {
@@ -188,7 +190,7 @@ export const actions: Record<string, Acao> = {
   aparelhos: () => openAparelhos(),
   'encerrar-aparelho': (el) => encerrar(el, { id: el.dataset.id }),
   'encerrar-outros': (el) => { if (confirm(T('Desconectar todos os outros aparelhos? Neles, será preciso entrar com a senha de novo.'))) return encerrar(el, { outros: true }); },
-  logout: async () => { await enviarAgora(); off.clear(); try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch { } location.reload(); }
+  logout: async () => { await enviarAgora(); off.clear(); try { localStorage.removeItem('mg-uso'); } catch { } try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch { } location.reload(); }
 };
 document.addEventListener('click', (e) => {
   const el = perto(e, '[data-act],[data-tab]') as Botao | null;

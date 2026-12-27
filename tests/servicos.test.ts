@@ -17,8 +17,7 @@ test('descrição desconhecida não vira domínio', () => {
 
 test('endereço do ícone só leva o domínio e recusa lixo', () => {
   const u = iconUrl('netflix.com');
-  assert.match(u, /^https:\/\/t3\.gstatic\.com\/faviconV2\?/);
-  assert.match(u, /url=https%3A%2F%2Fnetflix\.com$/);
+  assert.equal(u, '/api/logo?d=netflix.com');
   assert.equal(iconUrl('javascript:alert(1)'), null);
   assert.equal(iconUrl('a b.com'), null);
   assert.equal(iconUrl(null), null);
@@ -52,7 +51,7 @@ test('ícone: marca local existe no projeto e a externa tem endereço', () => {
   const src = fs.readFileSync(path.join(__dirname, '../front/servicos.ts'), 'utf8');
   for (const m of src.matchAll(/\{ s: '([a-z]+)' \}/g)) assert.ok(fs.existsSync(path.join(__dirname, '../public/marcas', m[1] + '.svg')), m[1]);
   assert.equal(brand('Petlove').mode, 'mono');
-  assert.match(brand('Cinemark').src, /^https:\/\/t3\.gstatic\.com/);
+  assert.match(brand('Cinemark').src, /^\/api\/logo\?d=/);
   assert.equal(brand('Mercado Bairro'), null);
 });
 

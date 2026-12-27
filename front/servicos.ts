@@ -324,8 +324,7 @@ export function nameFor(desc: string): string {
   return d || String(desc || '');
 }
 
-export const ICON_HOST = 'https://t3.gstatic.com/faviconV2';
 export function iconUrl(domain: string | null): string | null {
   if (!domain || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) return null;
-  return ICON_HOST + '?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=128&url=' + encodeURIComponent('https://' + domain);
+  return ((globalThis as { CORA_LOGOS?: string }).CORA_LOGOS || '/api/logo?d=') + encodeURIComponent(domain.toLowerCase());
 }

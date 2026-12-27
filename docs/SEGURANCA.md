@@ -8,7 +8,7 @@ O Cora é usado por uma pessoa só, mas lê dados bancários reais. Este documen
 |---|---|---|
 | Chaves da Pluggy | Variáveis de ambiente na Vercel | Leitura dos dados bancários por outra pessoa |
 | Transações e saldos | Memória do servidor, por até 5 minutos, e tela do app | Exposição da vida financeira |
-| Metas, categorias e lançamentos manuais | Upstash Redis ou navegador | Exposição parcial |
+| Metas, categorias e lançamentos manuais | Upstash Redis, criptografados, ou navegador | Exposição parcial |
 | Senha e segredo da sessão | Variáveis de ambiente na Vercel | Acesso completo ao app |
 
 O app não tem nenhum caminho de código que movimente dinheiro: ele só faz consultas.
@@ -18,6 +18,11 @@ O app não tem nenhum caminho de código que movimente dinheiro: ele só faz con
 | Ameaça | Proteção | Teste |
 |---|---|---|
 | Adivinhar a senha | Bloqueio de 15 minutos por IP após 5 erros, atraso a cada erro e comparação em tempo constante | `api.test.ts` |
+| Adivinhar a senha a partir de muitos endereços | Limite de 30 erros por hora somando todos. O Face ID não é afetado | `protecao.test.ts` |
+| Senha descoberta | Código de 6 dígitos (TOTP, RFC 6238), opcional, de uso único. Se o Redis não responder, ninguém entra só com a senha | `protecao.test.ts` |
+| Aparelho esquecido aberto | O app trava após 5 minutos parado, e a sessão sem uso deixa de valer no servidor em 15 minutos (com Redis) | `protecao.test.ts` |
+| Vazamento do banco de dados no Upstash | Metas, categorias, lançamentos e a chave do código trancados com AES-256-GCM. A chave deriva de `SESSION_SECRET`, que só existe na Vercel | `protecao.test.ts` |
+| Google deduzir onde a pessoa compra | Os logos são buscados pelo servidor, com sessão e sem repassar IP nem cookies | `protecao.test.ts` |
 | Forjar ou alterar a sessão | Cookie assinado com HMAC-SHA256, com validade de 30 dias | `api.test.ts` |
 | Roubar a sessão por script (XSS) | Cookie `HttpOnly`, CSP sem scripts de fora nem embutidos e textos do banco escapados antes de ir para a tela | `api.test.ts` (cookie) |
 | Outro site agir em nome da pessoa (CSRF) | `SameSite=Strict` e verificação de origem nas ações | `api.test.ts` |
@@ -49,6 +54,8 @@ A mesma revisão limitou a leitura de CBOR truncado, que podia prender o servido
 - **Mudanças que ainda não subiram.** Metas, categorias e lançamentos feitos sem conexão ficam no `localStorage` até chegarem à nuvem e então são apagados de lá, inclusive ao sair da conta. Se a conexão não voltar, continuam no aparelho para não se perderem.
 - **Desafios do Face ID.** Com Redis, cada desafio é marcado como usado com `SET NX` (`api/webauthn.ts`), então vale uma vez só mesmo entre instâncias. Sem Redis, ou se ele cair, a lista volta para a memória da função, que reinicia e não é compartilhada.
 - **Redis fora do ar.** A lista de aparelhos encerrados fica no Redis. Se ele cair, a sessão volta a valer só pela assinatura até ele responder, para o app não parar. Sem Redis, para derrubar todas as sessões e passkeys, troque `SESSION_SECRET`.
+- **Bloqueio geral da senha.** Alguém pode errar 30 vezes de propósito para impedir a entrada com senha por até 1 hora. Com Face ID ativo, dá para entrar mesmo assim.
+- **Logos.** O Google ainda recebe os domínios das lojas, mas vindos do servidor da Vercel. Na demonstração, que não tem servidor, os logos vêm direto do Google.
 - **Nome do aparelho.** Vem do navegador e serve só para reconhecer na lista. Quem tem a sessão pode mudar esse texto.
 - **Contador de assinaturas da passkey não conferido.** Ele ajudaria a detectar uma chave clonada, mas as passkeys sincronizadas pelo iCloud costumam devolver sempre zero, então a checagem quase não acrescentaria proteção neste caso. A chave pública também fica em cookie do aparelho, sem lugar no servidor para guardar o contador.
 - **WebAuthn próprio.** Foi escrito para aprender e cobre só o necessário (ES256, sem atestado). Em um produto com usuários, o certo é usar uma biblioteca auditada.
@@ -60,8 +67,12 @@ A mesma revisão limitou a leitura de CBOR truncado, que podia prender o servido
 
 Em Configurações → Aparelhos conectados, toque em **Encerrar** ao lado dele. Na dúvida, use **Encerrar os outros**.
 
+## Se perder o código de 6 dígitos
+
+Entre com o Face ID. Se não der, crie `CODIGO_DESLIGADO` com o valor `1` na Vercel, publique de novo, entre com a senha e depois apague a variável.
+
 ## Se uma chave vazar
 
 1. Gerar um novo Client Secret no dashboard da Pluggy.
-2. Trocar `APP_PASSWORD` e `SESSION_SECRET` na Vercel e publicar de novo.
+2. Fazer um backup no app. Na Vercel, copiar o `SESSION_SECRET` atual para `SESSION_SECRET_ANTERIOR`, trocar `APP_PASSWORD` e `SESSION_SECRET` e publicar de novo. Sem o segredo anterior, o app não abre as metas e os lançamentos já gravados. Depois de alterar e salvar algo no app, e de desligar e ligar o código de 6 dígitos, dá para apagar o anterior.
 3. No Meu Pluggy, revogar o acesso e autorizar o banco outra vez.

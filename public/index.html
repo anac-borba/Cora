@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="shortcut icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/icon-180.png">
-<link rel="stylesheet" href="/styles.css?v=62">
+<link rel="stylesheet" href="/styles.css?v=63">
 </head>
 <body>
 
@@ -62,6 +62,7 @@
         <input id="pw" class="input" type="password" name="password" autocomplete="current-password" required>
         <button type="button" class="pw-eye" data-act="pwtoggle" aria-pressed="false" aria-label="Mostrar senha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
+      <div id="codBox" hidden><label for="cod" class="lbl">Código de 6 dígitos</label><input id="cod" class="input" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div>
       <p id="loginMsg" class="msg" role="alert" hidden></p>
       <button class="btn primary block" type="submit" id="loginBtn">Entrar</button>
       <p class="auth-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Conexão criptografada. Acesso apenas para você.</p>
@@ -134,6 +135,6 @@
 <div class="sh-tiles"><button type="button" class="sh-i sh-tile" data-tab="fixos"><i style="background:#E5845B"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 4l3 3-3 3M4 11V9a2 2 0 0 1 2-2h14M7 20l-3-3 3-3M20 13v2a2 2 0 0 1-2 2H4"/></svg></i><span><b>Fixos</b><small>Contas e assinaturas</small></span></button><button type="button" class="sh-i sh-tile" data-tab="invest"><i style="background:#4CAF7A"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/></svg></i><span><b>Guardado</b><small>Metas e rendimento</small></span></button><button type="button" class="sh-i sh-tile" data-act="goto-sim"><i style="background:#4FA6BD"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 13h.01M12 13h.01M15 13h.01M9 17h.01M12 17h.01M15 17h.01"/></svg></i><span><b>Simulador</b><small>E se eu guardar mais?</small></span></button><button type="button" class="sh-i sh-tile" data-act="manage-cats"><i style="background:#8F7BE0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/></svg></i><span><b>Categorias</b><small>Organize seus gastos</small></span></button></div><div class="sh-grp one"><button type="button" class="sh-i sh-cfg" data-tab="config"><i style="background:#8E8E93"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></i><span><b>Configurações</b><small>Tema, idioma, backup e mais</small></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div></div>
 <dialog id="dlg" class="dlg"></dialog>
 
-<script src="/app.js?v=62" defer></script>
+<script src="/app.js?v=63" defer></script>
 </body>
 </html>

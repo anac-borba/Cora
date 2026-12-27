@@ -3,6 +3,15 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
+
+## [1.10.0] - 2026-12-27
+### Adicionado
+- Código de 6 dígitos junto com a senha (opcional, Configurações → Código ao entrar). Cada código vale uma vez; o Face ID continua igual
+- O app trava depois de 5 minutos parado e pede Face ID ou senha. No servidor, uma sessão sem uso deixa de valer em 15 minutos
+- Limite de 30 senhas erradas por hora somando todos os endereços, além do bloqueio por IP
+### Alterado
+- Metas, categorias e lançamentos ficam criptografados no Upstash
+- Os logos que vinham do Google agora passam pelo servidor do app, e o Google não vê mais o aparelho
 ### Corrigido
 - Uma linha repetida pela Pluggy, ou a mesma conta vinda de duas conexões, contava o gasto duas vezes. Compras iguais com ids diferentes continuam separadas
 - Uma linha nula na resposta da Pluggy impedia o app de abrir

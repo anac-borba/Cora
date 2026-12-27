@@ -153,6 +153,8 @@ Configure em **Settings → Environment Variables**:
 | `PLUGGY_CLIENT_ID` | Client ID da aplicação no dashboard da Pluggy |
 | `PLUGGY_CLIENT_SECRET` | Client Secret da aplicação |
 | `PLUGGY_ITEM_IDS` | itemId do banco no Meu Pluggy (se for mais de um, separe por vírgula) |
+| `SESSION_SECRET_ANTERIOR` | Opcional. O segredo antigo, enquanto você troca o `SESSION_SECRET` |
+| `CODIGO_DESLIGADO` | Opcional. `1` dispensa o código de 6 dígitos, para emergência |
 | `DEMO` | Opcional. `1` mostra dados fictícios em vez de ler o banco |
 
 **Sincronizar entre aparelhos (opcional):** em **Storage**, adicione o **Upstash Redis** no plano gratuito. Ele cria sozinho `KV_REST_API_URL` e `KV_REST_API_TOKEN`. Depois, faça um novo deploy.

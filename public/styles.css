@@ -1622,3 +1622,7 @@ button.cp-r:active{background:var(--soft)}
 .fcal .cd.due .cw.many .ci:first-child{display:none}
 .head .h-back.mini{position:static;flex:0 0 32px;width:32px;height:44px;margin:0!important;padding:0!important;font-size:30px!important;line-height:1;text-align:center;order:0}
 .head:has(.h-back.mini:not([hidden])){margin-top:4px}
+
+.cod-k{display:block;width:100%;margin:10px 0 4px;padding:12px;border:0;border-radius:12px;background:var(--soft);color:var(--text);font-size:14px;line-height:1.5;text-align:center;cursor:pointer}
+.cod-k code{font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+a.btn.block{display:flex;align-items:center;justify-content:center;margin-top:14px;text-decoration:none}

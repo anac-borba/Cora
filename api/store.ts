@@ -1,5 +1,6 @@
 import { send, readJson, sameOrigin } from '../lib/http';
 import { sessaoAtiva } from '../lib/acesso';
+import { cifrado, cifrar, decifrar } from '../lib/cifra';
 import { kv, cmd } from '../lib/kv';
 import type { Req, Res } from '../lib/types';
 
@@ -13,6 +14,10 @@ if ARGV[1] ~= '*' and ARGV[1] ~= rev then return {0, rev, redis.call('GET', KEYS
 redis.call('SET', KEYS[1], ARGV[2])
 return {1, tostring(redis.call('INCR', KEYS[2]))}`;
 
+/** Tranca o que foi gravado antes da criptografia, se ninguém mexeu nesse meio-tempo. */
+const TRANCAR = `if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], ARGV[2]) end return 1`;
+const abrir = (v: string) => JSON.parse(cifrado(v) ? decifrar(v, 'store') : v);
+
 export default async function handler(req: Req, res: Res): Promise<void> {
   if (!(await sessaoAtiva(req))) return send(res, 401, { error: 'auth' });
   const c = kv();
@@ -21,7 +26,8 @@ export default async function handler(req: Req, res: Res): Promise<void> {
   try {
     if (req.method === 'GET') {
       const [store, rev] = (await cmd(c, ['MGET', KEY, REV])).result as Array<string | null>;
-      return send(res, 200, { store: store ? JSON.parse(store) : null, rev: String(rev || 0) });
+      if (store && !cifrado(store)) await cmd(c, ['EVAL', TRANCAR, 1, KEY, store, cifrar(store, 'store')]);
+      return send(res, 200, { store: store ? abrir(store) : null, rev: String(rev || 0) });
     }
     if (req.method === 'PUT') {
       if (!sameOrigin(req)) return send(res, 403, { error: 'origin' });
@@ -31,8 +37,8 @@ export default async function handler(req: Req, res: Res): Promise<void> {
       const novo = JSON.stringify(body.store);
       if (Buffer.byteLength(novo) > MAX) return send(res, 413, { error: 'too_large' });
       const esperada = body.rev === undefined ? '*' : body.rev === null ? '-' : String(body.rev);
-      const [gravou, rev, atual] = (await cmd(c, ['EVAL', GRAVAR, 2, KEY, REV, esperada, novo])).result as [number, string, string?];
-      if (!gravou) return send(res, 409, { error: 'conflict', rev, store: atual ? JSON.parse(atual) : null });
+      const [gravou, rev, atual] = (await cmd(c, ['EVAL', GRAVAR, 2, KEY, REV, esperada, cifrar(novo, 'store')])).result as [number, string, string?];
+      if (!gravou) return send(res, 409, { error: 'conflict', rev, store: atual ? abrir(atual) : null });
       return send(res, 200, { ok: true, rev });
     }
     return send(res, 405, { error: 'method' });

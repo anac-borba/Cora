@@ -32,7 +32,7 @@ export function reopenDlg(): void {
   dlg().scrollTop = top;
 }
 export const dlg = (): HTMLDialogElement => $<HTMLDialogElement>('#dlg');
-function openDlg(html: string): void { delete dlg().dataset.v; dlg().innerHTML = html; if (!dlg().open) dlg().showModal(); }
+export function openDlg(html: string): void { delete dlg().dataset.v; dlg().innerHTML = html; if (!dlg().open) dlg().showModal(); }
 export function closeDlg(): void { if (dlg().open) dlg().close(); }
 const cancelBtn = '<button type="button" class="btn" data-act="close">Cancelar</button>';
 interface PedidoSenha { titulo: string; texto: string; botao: string; nova?: boolean; opcional?: boolean; tentar: (senha: string) => Promise<boolean> }

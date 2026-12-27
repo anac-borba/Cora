@@ -1,9 +1,10 @@
 import type { Botao } from './tipos';
 import { actions, removeTx } from './acoes';
 import { syncNow } from './dados';
-import { TX } from './estado';
+import { parseNum } from './calc';
+import { state, TX } from './estado';
 import { closeSheet, dlg } from './janelas';
-import { saveOut, tellPenny } from './telas/penny';
+import { saveOut, simOut, tellPenny } from './telas/penny';
 import { $, BRL, campo, perto } from './util';
 
 let deslize: { r: HTMLElement; x: number; y: number; dx: number; on: boolean } | null = null;
@@ -79,6 +80,12 @@ document.addEventListener('pointercancel', soltaTrava);
 
 document.addEventListener('input', (e) => {
   const barra = e.target as HTMLInputElement;
+  if (barra.dataset.pv !== undefined) {
+    const n = Array.from(document.querySelectorAll('[data-pv]')).indexOf(barra), r = state.chat.flatMap((m) => (m.r?.type === 'sim' ? [m.r] : []))[n];
+    if (r) r.amount = parseNum(barra.value) || null;
+    $('.pv-o', barra.closest('.pc')!).innerHTML = simOut(barra.value);
+    return;
+  }
   if (barra.id !== 'sv') return;
   const m = Number(barra.value);
   $('#sv-out').innerHTML = saveOut(m);
@@ -93,7 +100,7 @@ document.addEventListener('submit', (e) => {
   tellPenny(t);
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && (!$('#sheet').hidden || !$('#sheetB').hidden)) closeSheet();
+  if (e.key === 'Escape' && !$('#sheetB').hidden) closeSheet();
   const caixa = perto(e, '.slide-k')?.parentElement;
   if (caixa && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); confirma(caixa); }
 });

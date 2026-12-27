@@ -166,4 +166,4 @@ export function openValue(formId: string, title: string, text: string, value: st
     '<div class="actions">' + cancelBtn + extra + '<button class="btn primary" type="submit">Salvar</button></div></form>');
   setTimeout(() => $('#v-val').focus(), 50);
 }
-export function closeSheet(): void { document.body.classList.remove('sh-open', 'shb-open'); $('#sheetBg').hidden = true; $('#sheet').hidden = true; $('#sheetB').hidden = true; }
+export function closeSheet(): void { document.body.classList.remove('shb-open'); $('#sheetBg').hidden = true; $('#sheetB').hidden = true; }

@@ -4,7 +4,7 @@ import fs from 'fs';
 const PORT = 3792;
 const BASE = 'http://localhost:' + PORT;
 const TELAS = ['inicio', 'gastos', 'penny', 'calendario', 'fixos', 'invest', 'config', 'simular'];
-const PERGUNTAS = ['spend', 'subs', 'day', 'save'];
+const PERGUNTAS = ['fixed', 'saved', 'sim', 'cats', 'spend', 'subs', 'day', 'save'];
 const REGRAS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
 type Achado = { id: string; help: string; nodes: Array<{ target: unknown[]; failureSummary?: string }> };
 
@@ -83,8 +83,6 @@ async function main(): Promise<void> {
         await confere('avisos');
         await page.keyboard.press('Escape');
         await page.click('.h-av');
-        await confere('menu');
-        await page.click('.sh-i[data-tab=config]');
         for (const janela of ['aparelhos', 'backup']) {
           await page.click('[data-act=' + janela + ']');
           await confere('janela ' + janela);

@@ -108,7 +108,18 @@ async function main(): Promise<void> {
     check(await page.locator('[data-act=undo-entry]').count() === 1, 'cupom confirmado vira lançamento');
     await page.click('[data-act=undo-entry]');
 
-    await page.click('.h-av'); await page.click('.sh-i[data-tab=config]');
+    for (const [id, abre] of [['fixed', '[data-tab=fixos]'], ['saved', '[data-tab=invest]'], ['cats', '[data-act=manage-cats]']] as const) {
+      await page.click('.chip-q[data-id=' + id + ']');
+      await page.waitForSelector('.pn-msgs .pill-b' + abre);
+    }
+    check(true, 'Penny traz fixos, guardado e categorias');
+    await page.click('.chip-q[data-id=sim]');
+    await page.fill('[data-pv]', '2000');
+    check(await page.locator('.pv-o .pt-r').count() === 4 && /12x R\$/.test(await page.locator('.pv-o').innerText()), 'Penny simula uma compra na conversa');
+    await page.locator('[data-act=goto-sim]').last().click();
+    check(await page.inputValue('#s-valor') === '2000', 'o valor segue para o simulador completo');
+    await page.click('.dock [data-tab=inicio]');
+    await page.click('.h-av');
     await page.click('[data-act=set-lang][data-id=en]');
     check(/Security/.test(await page.locator('#view').innerText()), 'app troca para inglês');
     await page.click('[data-act=set-lang][data-id=pt]');
@@ -123,7 +134,7 @@ async function main(): Promise<void> {
     check(JSON.parse(bkTxt).app === 'cora', 'o backup é da Cora');
 
     await page.click('.dock [data-tab=inicio]');
-    await page.click('.h-av'); await page.click('.sh-i[data-tab=invest]');
+    await page.click('.hact[data-tab=invest]');
     await page.click('[data-act=goal]');
     await page.fill('#g-name', 'Viagem');
     await page.fill('#g-target', '3000');
@@ -133,7 +144,7 @@ async function main(): Promise<void> {
     await page.click('#fGoal button[type=submit]');
     await page.waitForFunction(() => /guarde R\$/.test(document.body.innerText));
     check(/guarde R\$/.test(await page.locator('body').innerText()), 'meta com prazo mostra quanto guardar por mês');
-    await page.click('.h-av'); await page.click('.sh-i[data-tab=config]');
+    await page.click('.h-av');
 
     await page.route('**/api/aparelhos', (r) => r.fulfill({ json: r.request().method() === 'POST' ? { ok: true } : { aparelhos: [{ id: 'a'.repeat(22), nome: 'Mac · Chrome', visto: Date.now(), este: true, faceId: false }, { id: 'b'.repeat(22), nome: 'iPhone · Safari', visto: Date.now() - 864e5, este: false, faceId: true }] } }));
     await page.click('[data-act=aparelhos]');

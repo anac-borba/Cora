@@ -4,8 +4,8 @@ import { BRL, CUR, esc, mShort } from '../util';
 
 interface Cenario { id: string; label: string; start: number; n: number; parcela: number; total: number; sub: string; totals: number[]; worst: number; gap: number }
 
-function simulate(): { P: number; dsc: number; scen: Cenario[]; B: number; cur: Cenario } {
-  const P = parseNum(state.sim.valor);
+export function simulate(valor = state.sim.valor): { P: number; dsc: number; scen: Cenario[]; B: number; cur: Cenario } {
+  const P = parseNum(valor);
   const jur = parseNum(state.sim.juros) / 100;
   const dsc = Math.min(parseNum(state.sim.desc), 100);
   const pmt = (n: number): number => installment(P, jur, n);

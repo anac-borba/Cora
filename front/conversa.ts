@@ -113,6 +113,7 @@ export function parseMessage(text: string): Pedido | null {
     return m ? tidy(Array.from(from).slice(m.index, m.index + m[0].length).join('')) : c;
   };
 
+  if (/\bsimul/.test(s)) return { type: 'sim', amount: findAmount(s)?.v ?? null };
   const { per, resto } = periodo(s);
   const ask = /\bquanto\b.*\b(?:gastei|gasto|foi|paguei|saiu|deu)\b\s*(?:(?:com|em|no|na|nos|nas|de|do|da|pro|pra)\s+)(.+)$/.exec(resto) || /\bhow much\b.*\b(?:spend|spent|paid|pay|go|went)\b\s*(?:(?:on|at|in|for|to|with)\s+)(.+)$/.exec(resto);
   if (ask) {
@@ -145,6 +146,9 @@ export function parseMessage(text: string): Pedido | null {
 
 export function matchQuestion(text: string): string {
   const t = strip(text);
+  if (/\bfix[oa]s?\b|recorren|\brecurring\b|\bfixed\b/.test(t)) return 'fixed';
+  if (/guardad|guardei|\bmetas?\b|cofrinho|\bsaved\b|\bgoals?\b/.test(t)) return 'saved';
+  if (/categori|categor(?:y|ies)/.test(t)) return 'cats';
   if (/maior|mais caro|biggest|largest/.test(t)) return 'top';
   if (/vence|semana|conta|\bdue\b|week|\bbills?\b/.test(t)) return 'week';
   if (/passad|compar|antes|last month/.test(t)) return 'month';

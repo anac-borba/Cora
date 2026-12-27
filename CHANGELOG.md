@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.14.0] - 2026-12-27
+### Adicionado
+- A Penny mostra seus fixos, o que está guardado e as categorias do mês, e simula uma compra na conversa ("simular 2000")
+### Removido
+- Menu: o botão do canto abre direto as Configurações
+
 ## [1.13.1] - 2026-12-27
 ### Alterado
 - Menu no mesmo visual das configurações: foto, ícones de linha e sem os quadrados coloridos

@@ -74,9 +74,8 @@ export const actions: Record<string, Acao> = {
   'all-tx': () => { goList(() => { state.month = addM(CUR, Math.min(0, state.cal.off)); state.dir = 'out'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); $('#scroll').scrollTop = 0; },
   'cal-close': () => closePop(true),
   'cal-sort': () => sortCal(),
-  sheet: () => { $('#sheetBg').hidden = false; $('#sheet').hidden = false; requestAnimationFrame(() => document.body.classList.add('sh-open')); },
   'sheet-x': () => closeSheet(),
-  ask: (el) => askPenny(el.dataset.id, (PQ.find((q) => q[0] === el.dataset.id) || [0, ''])[1]),
+  ask: (el) => el.dataset.id === 'sim' ? askPenny(null, 'Simular uma compra', { type: 'sim', amount: null }) : askPenny(el.dataset.id, (PQ.find((q) => q[0] === el.dataset.id) || [0, ''])[1]),
   bells: () => {
     const unc = expenseIn(CUR).filter((t) => !t.category).length, pcs = priceChanges(TX, CUR);
     const rows: string[] = [];
@@ -86,7 +85,7 @@ export const actions: Record<string, Acao> = {
     if (li) rows.push('<button type="button" class="bl" data-act="goin"><b>' + esc(li.desc) + ' · ' + BRL(li.amount) + '</b><small>entrou ' + esc(dayLabel(li.date).toLowerCase()) + '</small></button>');
     openB('<h3 class="sh-t">Avisos</h3>' + (rows.join('') || '<p class="muted" style="padding:8px 4px 16px">Tudo em dia.</p>'));
   },
-  'goto-sim': () => { state.tab = 'simular'; render(); $('#scroll').scrollTop = 0; },
+  'goto-sim': (el) => { const pv = el.previousElementSibling?.querySelector<HTMLInputElement>('[data-pv]'); if (pv?.value) state.sim.valor = pv.value; state.tab = 'simular'; render(); $('#scroll').scrollTop = 0; },
   'goto-config': () => { state.tab = 'config'; render(); $('#scroll').scrollTop = 0; },
   pay: (el) => { state.sim.pay = el.dataset.id; render(); },
   tx: (el) => { closePop(); openTx(el.dataset.id); },
@@ -188,7 +187,7 @@ export const actions: Record<string, Acao> = {
 document.addEventListener('click', (e) => {
   const el = perto(e, '[data-act],[data-tab]') as Botao | null;
   if (!el || el.disabled) return;
-  if (el.closest('#sheet,#sheetB')) closeSheet();
+  if (el.closest('#sheetB')) closeSheet();
   if (el.dataset.tab) { state.tab = el.dataset.tab as Aba; render(); $('#scroll').scrollTop = 0; return; }
   actions[el.dataset.act]?.(el);
 });

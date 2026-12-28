@@ -25,7 +25,7 @@ const replaceOnce = (s: string, a: string, b: string) => {
   return s.replace(a, b);
 };
 
-const csp = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://t3.gstatic.com/faviconV2; connect-src 'self' https://monitor-de-erros.onrender.com; base-uri 'none'; form-action 'self'";
+const csp = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://t3.gstatic.com/faviconV2; connect-src 'self' https://81a0hhino9.execute-api.us-east-2.amazonaws.com; base-uri 'none'; form-action 'self'";
 edit('index.html', (s) => {
   s = s.replace(/(href|src)="\/(?!\/)/g, '$1="./');
   s = replaceOnce(s, '<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);

@@ -133,6 +133,8 @@ async function main(): Promise<void> {
     check(/Segurança/.test(await page.locator('#view').innerText()), 'e volta para português');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=export-csv]')]);
     check(/\.csv$/.test(dl.suggestedFilename()), 'exporta CSV');
+    const [rel] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=report-pdf]')]);
+    check(/^cora-\d{4}-\d{2}\.pdf$/.test(rel.suggestedFilename()) && require('fs').readFileSync(await rel.path(), 'latin1').startsWith('%PDF-1.4'), 'faz o relatório do mês em PDF');
 
     const [bk] = await Promise.all([page.waitForEvent('download'), (async () => { await page.click('[data-act=backup]'); await page.click('#fSenha [type=submit]'); })()]);
     check(/^cora-backup-.*\.json$/.test(bk.suggestedFilename()), 'faz backup em JSON');

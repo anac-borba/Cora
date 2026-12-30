@@ -33,6 +33,7 @@ I tracked my spending in a spreadsheet, but it was all manual and I forgot to lo
 - Reads a **receipt photo** on the device, without uploading it
 - **Free-text chat**: "spent 30 at the bakery", "can I afford 200 shoes?", "how much did I spend on ifood?"
 - Available in **Portuguese and English**
+- **Monthly PDF report** with the summary, categories against the average and every transaction
 - **Exports** all transactions to CSV
 - Opens without internet (app files only). Optionally keeps the last reading on the device, off by default
 

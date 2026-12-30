@@ -7,23 +7,32 @@ import { toast } from './avisos';
 import { dayLabel } from './blocos';
 import { addM, diffM, parseNum, priceChanges } from './calc';
 import { addExpense, enviarAgora, moveCat, saveNote, saveStore, syncNow, undoable } from './dados';
-import { budgetValue, catsList, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
+import { budgetValue, byCat, catColor, catLabel, catsList, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
 import { mudarCodigo } from './codigo';
 import { faceDisable, faceEnable, faceLogin, setFaceUi } from './faceid';
 import { t as T } from './idioma';
 import { closeDlg, closeSheet, dlg, openAdd, openAparelhos, openB, openCatEdit, openCats, openFilter, openGoal, openRemoved, openTx, openValue, pedirSenha, reopenDlg, setPickedColor } from './janelas';
 import { render } from './render';
+import { nameFor } from './servicos';
+import { mediasPorCategoria, relatorioDoMes } from './relatorio';
 import { apagarInstantaneo } from './instantaneo';
 import { mudarAvisos } from './notificar';
 import { calGo, closePop, openPop, sortCal } from './telas/calendario';
 import { txListHtml } from './telas/gastos';
 import { askPenny, PQ, readReceipt, receiptOf } from './telas/penny';
-import { $, BRL, campo, CUR, esc, perto, TODAY } from './util';
+import { $, BRL, campo, CUR, dShort, esc, mLong, perto, TODAY } from './util';
+import type { Mapa } from './tipos';
 
 function goList(setup: () => void): void {
   setup(); state.tab = 'gastos'; state.showAll = false; render();
   const el = $('#txcard');
   if (el) el.scrollIntoView({ block: 'start' });
+}
+function salvarArquivo(conteudo: Blob, nome: string): void {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(conteudo); a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 async function encerrar(el: Botao, body: object): Promise<void> {
   el.disabled = true;
@@ -171,12 +180,20 @@ export const actions: Record<string, Acao> = {
     return true;
   } }),
   'restore-backup': () => { $('#backupFile').click(); },
+  'report-pdf': () => {
+    const ym = state.month, gastos = expenseIn(ym), entradas = incomeIn(ym);
+    if (!gastos.length && !entradas.length) { toast({ title: 'Nada para mostrar neste mês', duration: 2400 }); return; }
+    const antes = [1, 2, 3].map((i) => expenseIn(addM(ym, -i))).filter((l) => l.length), medias: Mapa<number> = {};
+    antes.forEach((l) => byCat(l).forEach(([c, v]) => { medias[c] = (medias[c] || 0) + v / antes.length; }));
+    const bytes = relatorioDoMes({
+      nomeDoMes: mLong(ym), idioma: idioma.locale(), gastos, entradas, combinado: budgetValue(),
+      categorias: mediasPorCategoria(byCat(gastos), medias, catLabel, catColor), fixos: gastos.filter(isFixedTx)
+    }, { T, valor: BRL, dia: dShort, nome: nameFor });
+    salvarArquivo(new Blob([bytes as BlobPart], { type: 'application/pdf' }), 'cora-' + ym + '.pdf');
+    toast({ title: 'Relatório pronto', message: mLong(ym), tone: 'success', duration: 2400 });
+  },
   'export-csv': () => {
-    const blob = new Blob([exportar.csvFrom(TX, isFixedTx)], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'cora-transacoes.csv';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    salvarArquivo(new Blob([exportar.csvFrom(TX, isFixedTx)], { type: 'text/csv;charset=utf-8' }), 'cora-transacoes.csv');
     toast({ title: 'Exportei', message: TX.length + (TX.length === 1 ? ' transação' : ' transações'), tone: 'success', duration: 2400 });
   },
   aparelhos: () => openAparelhos(),

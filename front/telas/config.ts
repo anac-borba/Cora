@@ -1,9 +1,9 @@
 import * as idioma from '../idioma';
 import { codigoOn, codigoPode } from '../codigo';
 import { avisosOn, avisosPode } from '../notificar';
-import { STORE } from '../estado';
+import { state, STORE } from '../estado';
 import { faceBusy, faceOn, faceSupported } from '../faceid';
-import { CHV } from '../util';
+import { CHV, esc, mName } from '../util';
 
 export const UP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
 export const DOWN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -16,6 +16,7 @@ const ICONES = {
   codigo: '<circle cx="8" cy="15.500" r="4.500"/><path d="M11.300 12.200 20 3.500M16.500 7l3 3"/>',
   aparelhos: '<rect x="7" y="3" width="10" height="18" rx="2.800"/><path d="M11 18h2"/>',
   csv: '<rect x="4" y="3.500" width="16" height="17" rx="3"/><path d="M4 9h16M4 14.700h16M10.500 9v11.500"/>',
+  pdf: '<path d="M13.500 3.500H7A2.500 2.500 0 0 0 4.500 6v12A2.500 2.500 0 0 0 7 20.500h10a2.500 2.500 0 0 0 2.500-2.500V9.500zM13.500 3.500v6h6M8.500 13.500h7M8.500 16.700h4.500"/>',
   backup: '<path d="M7.200 18.500a4.300 4.300 0 0 1-.5-8.600 5.700 5.700 0 0 1 11-.4 4.500 4.500 0 0 1-.4 9M12 20.500v-8M9 15.200l3-3 3 3"/>',
   restaurar: '<path d="M4 5v4.500h4.500M4.300 9.500A8.300 8.300 0 1 1 3.700 13M12 8v4.300l2.800 1.700"/>',
   removidas: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.9 11.300a2 2 0 0 0 2 1.900h5.200a2 2 0 0 0 2-1.900L17.500 7M10.200 11v5M13.800 11v5"/>',
@@ -44,6 +45,7 @@ export function viewConfig(): string {
       link('aparelhos', 'aparelhos', 'Aparelhos conectados')
     ]) +
     grupo('Seus dados', [
+      link('pdf', 'report-pdf', 'Relatório em PDF', esc(mName(state.month))),
       link('csv', 'export-csv', 'Exportar CSV'),
       link('backup', 'backup', 'Fazer backup'),
       link('restaurar', 'restore-backup', 'Restaurar backup'),

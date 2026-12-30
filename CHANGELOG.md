@@ -2,6 +2,10 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.16.0] - 2026-12-30
+### Adicionado
+- Relatório do mês em PDF, em Configurações: o resumo com as categorias comparadas à média e todas as transações. O arquivo é montado no aparelho
+
 ## [1.15.0] - 2026-12-27
 ### Adicionado
 - "Registrar um gasto" na Penny: ela pergunta, você escreve "30 na padaria, no Pix" e ela anota

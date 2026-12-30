@@ -35,7 +35,7 @@ flowchart LR
 | Pasta | Responsabilidade |
 |---|---|
 | `front/` | Interface em TypeScript estrito. `telas/` tem um arquivo por tela; `estado.ts` guarda os dados e as análises; `dados.ts` fala com a API e salva; `render.ts` desenha a aba atual; `acoes.ts` responde aos toques e formulários; `gestos.ts` cuida do arrastar; `janelas.ts` dos diálogos; `faceid.ts` e `entrar.ts` do acesso |
-| `front/` (lógica pura, testada) | `calc.ts` as contas; `conversa.ts` o texto livre; `cupom.ts` a foto do cupom, que só baixa o leitor de `ocr/` no primeiro uso; `idioma.ts` o inglês, aplicado sobre a tela; `servicos.ts` as marcas e os ícones; `exportar.ts` o CSV e o backup; `instantaneo.ts` a última leitura, que abre o app na hora; `armazenamento.ts` a leitura e gravação |
+| `front/` (lógica pura, testada) | `calc.ts` as contas; `conversa.ts` o texto livre; `cupom.ts` a foto do cupom, que só baixa o leitor de `ocr/` no primeiro uso; `idioma.ts` o inglês, aplicado sobre a tela; `servicos.ts` as marcas e os ícones; `exportar.ts` o CSV e o backup; `relatorio.ts` e `pdf.ts` o relatório do mês; `instantaneo.ts` a última leitura, que abre o app na hora; `armazenamento.ts` a leitura e gravação |
 | `public/` | HTML, `styles.css` (variáveis CSS para claro, escuro e cor de destaque), ícones e logos. O `app.js` é gerado pelo esbuild e fica fora do repositório |
 | `api/` | Uma função por rota, em TypeScript. Cada uma valida método, origem e sessão antes de agir |
 | `lib/` | Código compartilhado e testável: cliente da Pluggy, normalização, sessão, WebAuthn, dados de demonstração |

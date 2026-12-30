@@ -8,8 +8,8 @@ const out = path.join(root, 'dist-demo');
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'public'), out, { recursive: true });
 fs.copyFileSync(path.join(root, 'demo/monitor.js'), path.join(out, 'monitor.js'));
-buildFront(path.join(out, 'app.js'));
-buildSync({ entryPoints: [path.join(root, 'demo/mock-api.ts')], outfile: path.join(out, 'mock-api.js'), bundle: true, minify: true, target: 'es2022', charset: 'utf8' });
+buildFront(path.join(out, 'app.js'), true);
+buildSync({ entryPoints: [path.join(root, 'demo/mock-api.ts')], outfile: path.join(out, 'mock-api.js'), bundle: true, minify: true, sourcemap: true, target: 'es2022', charset: 'utf8' });
 
 for (const [f, loader] of [['sw.js', 'js'], ['styles.css', 'css']] as const) {
   const p = path.join(out, f);

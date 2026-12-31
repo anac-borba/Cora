@@ -140,6 +140,11 @@ export function daysInfo(): { B: number; left: number; daysLeft: number; perDay:
   const B = budgetValue(), left = B - sum(expenseIn(CUR)), daysLeft = Math.max(1, dim - nowD.getDate() + 1);
   return { B, left, daysLeft, perDay: left > 0 ? left / daysLeft : 0 };
 }
+/** O que há nas contas agora, sem cartão nem investimento. Nulo quando o banco não mandou. */
+export function saldoEmConta(): number | null {
+  const s = (DATA.accounts || []).filter((a) => a.kind === 'checking' && a.balance != null).map((a) => a.balance!);
+  return s.length ? s.reduce((a, v) => a + v, 0) : null;
+}
 export const guessCat = (desc: string): string => suggestCategory(desc, TX, (id) => !!CATMAP[id]) || '';
 export const invCfg = (): Guardado['invest'] => Object.assign({ rate: 13, monthly: null }, STORE.invest || {});
 export function surplusAvg(): number | null {

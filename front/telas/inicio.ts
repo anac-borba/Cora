@@ -2,7 +2,8 @@ import * as servicos from '../servicos';
 import { mascot } from '../aparencia';
 import { sum } from '../calc';
 import { agoText, syncing } from '../dados';
-import { budgetValue, daysInfo, expenseIn, fixed, state, subsOf } from '../estado';
+import { budgetValue, daysInfo, expenseIn, fixed, saldoEmConta, state, subsOf, TX } from '../estado';
+import { preverFimDoMes } from '../previsao';
 import { calItems } from './calendario';
 import { $, BRL, CUR, esc, mName, money, TODAY } from '../util';
 
@@ -13,6 +14,8 @@ export function startBubble(): void {
   const el = $('#bub'); if (!el) return;
   const h = new Date().getHours(), sb = subsOf(CUR), unc = expenseIn(CUR).filter((t) => !t.category).length;
   const msgs = [(h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite') + ', Ana!'];
+  const fim = preverFimDoMes(saldoEmConta(), TX, TODAY), inteiro = (v: number): string => BRL(v).replace(/,\d\d$/, '');
+  if (fim) msgs.push('No fim do mês, sua conta deve ter ' + inteiro(fim.valor) + '. Pode variar ' + inteiro(fim.erro) + '.');
   if (sb.total > 0) msgs.push('Você paga ' + BRL(sb.total) + ' por mês em assinaturas.');
   if (unc) msgs.push(unc + (unc > 1 ? ' compras estão sem categoria.' : ' compra está sem categoria.'));
   let i = 0;

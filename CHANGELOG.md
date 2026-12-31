@@ -2,6 +2,10 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+### Adicionado
+- A Penny diz, no Início, quanto a conta deve ter no fim do mês: ela soma ao que há na conta o que costuma entrar e sair até lá. O quanto pode variar vem de refazer a mesma conta nos três últimos meses
+
 ## [1.16.0] - 2026-12-30
 ### Adicionado
 - Relatório do mês em PDF, em Configurações: o resumo com as categorias comparadas à média e todas as transações. O arquivo é montado no aparelho

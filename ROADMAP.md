@@ -27,4 +27,4 @@
 - [x] Nota do Lighthouse no README
 
 ## Próximos passos
-- [ ] Nada em aberto. O visual fica como está
+Nada em aberto no momento.

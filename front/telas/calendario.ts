@@ -22,7 +22,12 @@ export function calItems(fx: Fixos, off: number): Vencimento[] {
     .map((x) => Object.assign({}, x, { d: Math.min(x.day || 1, dim), ym, paid: paidKeys.has(x.key) }))
     .sort((a, b) => a.d - b.d || b.amount - a.amount);
 }
-const calMin = (): number => (TX.length ? Math.max(-12, Math.min(0, diffM(CUR, TX[TX.length - 1].date.slice(0, 7)))) : 0);
+/** As contas que vencem de hoje até daqui a `dias`, mesmo que o mês vire no caminho. */
+export function proximas(dias: number): Array<Vencimento & { iso: string }> {
+  const [y, m, d] = TODAY.split('-').map(Number), ate = new Date(y, m - 1, d + dias), fim = ate.getFullYear() + '-' + pad(ate.getMonth() + 1) + '-' + pad(ate.getDate());
+  return [0, 1].flatMap((off) => calItems(fixed(), off)).filter((x) => !x.paid).map((x) => ({ ...x, iso: x.ym + '-' + pad(x.d) })).filter((x) => x.iso >= TODAY && x.iso <= fim);
+}
+const calMin = (): number => (TX.length ? Math.max(-60, Math.min(0, diffM(CUR, TX[TX.length - 1].date.slice(0, 7)))) : 0);
 function calEntries(fx: Fixos, off: number): Item[] {
   const ym = addM(CUR, off), todayD = Number(TODAY.slice(8, 10));
   const spent: Item[] = off > 0 ? [] : expenseIn(ym).map((t) => ({ id: t.id, desc: t.desc, key: t.key, category: t.category, amount: t.amount, inst: t.inst, d: Number(t.date.slice(8, 10)) }));
@@ -61,11 +66,13 @@ function fixedCalendar(fx: Fixos): string {
   const rings = Array.from({ length: 12 }, () => '<i></i>').join('');
   const list = items.slice().sort((a, b) => (c.sort === 'amount' ? b.amount - a.amount : off > 0 ? a.d - b.d : b.d - a.d) || b.amount - a.amount);
   const wd = (x: Item): string => new Date(y, m - 1, x.d).toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '');
-  const rows = list.length
-    ? list.map((x) => {
-        const inner = calIcon(x, 40) + '<span class="cn"><b translate="no">' + esc(servicos.nameFor(x.desc)) + '</b><span>' + esc(wd(x)) + '</span>' + (x.inst ? '<span>' + x.inst.n + '/' + x.inst.total + '</span>' : '') + (x.due && off === 0 ? '<span class="cdue">a vencer</span>' : '') + '</span><b class="num">' + BRL(x.amount) + '</b>';
+  const linha = (x: Item): string => {
+        const inner = calIcon(x, 40) + '<span class="cn"><b translate="no">' + esc(servicos.nameFor(x.desc)) + '</b><span>' + esc(wd(x)) + '</span>' + (x.inst ? '<span>' + x.inst.n + '/' + x.inst.total + '</span>' : '') + '</span><b class="num">' + BRL(x.amount) + '</b>';
         return x.id ? '<button type="button" class="cu" data-act="tx" data-id="' + esc(x.id) + '">' + inner + '</button>' : '<div class="cu">' + inner + '</div>';
-      }).join('')
+      };
+  const feitas = list.filter((x) => !x.due), aVencer = list.filter((x) => x.due).sort((a, b) => (c.sort === 'amount' ? b.amount - a.amount : a.d - b.d)), soFuturo = !feitas.length && aVencer.length > 0;
+  const rows = list.length
+    ? feitas.map(linha).join('') + (feitas.length && aVencer.length ? '<h4 class="cu-t">A vencer</h4>' : '') + aVencer.map(linha).join('')
     : '<p class="muted small" style="padding:12px 0">Nada neste mês.</p>';
   const plus = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   const find = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.500 4.500"/></svg>';
@@ -75,7 +82,7 @@ function fixedCalendar(fx: Fixos): string {
     '<div class="sheet"><div class="rings" aria-hidden="true">' + rings + '</div>' +
     '<div class="ch"><h3 aria-level="2">' + esc(mName(ym).replace(/^./, (a) => a.toUpperCase())) + ' <span>' + y + '</span></h3><div>' + (off ? '<button type="button" class="ctoday" data-act="cal-today">Hoje</button>' : '') + '<button type="button" class="cnav" data-act="cal-prev" aria-label="Mês anterior"' + (off <= calMin() ? ' disabled' : '') + '>&#8249;</button><button type="button" class="cnav" data-act="cal-next" aria-label="Próximo mês"' + (off >= 11 ? ' disabled' : '') + '>&#8250;</button></div></div>' +
     '<div class="cwk">' + wk.map((w) => '<span>' + w + '</span>').join('') + '</div><div class="cg">' + cells.map(cell).join('') + '</div></div>' +
-    '<div class="cup"><div class="cup-h"><h3 aria-level="2">' + (off > 0 ? 'Próximas contas' : 'Histórico') + '</h3><div><button type="button" class="csort ic" data-act="all-tx" aria-label="Buscar transação">' + find + '</button><button type="button" class="csort" data-act="cal-sort">' + '<span>' + (c.sort === 'amount' ? 'Por valor' : 'Por data') + '</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button></div></div><div class="cup-l" tabindex="0" role="region" aria-label="Histórico">' + rows + '</div></div></section>';
+    '<div class="cup"><div class="cup-h"><h3 aria-level="2">' + (off > 0 || soFuturo ? 'Próximas contas' : 'Histórico') + '</h3><div><button type="button" class="csort ic" data-act="all-tx" aria-label="Buscar transação">' + find + '</button><button type="button" class="csort" data-act="cal-sort">' + '<span>' + (c.sort === 'amount' ? 'Por valor' : 'Por data') + '</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button></div></div><div class="cup-l" tabindex="0" role="region" aria-label="Histórico">' + rows + '</div></div></section>';
 }
 function reaproveitarLogos(de: Element, para: Element, mover = false): void {
   const prontos = new Map<string, HTMLImageElement[]>();

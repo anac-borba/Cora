@@ -1,8 +1,9 @@
 import type { Cupom, Grupo } from './tipos';
-import { slideHtml } from './blocos';
-import { catColor, catsList, isFixedTx, NOCAT, PALETTE, state, STORE, TX } from './estado';
+import { calIcon, slideHtml } from './blocos';
+import { catColor, catLabel, catsList, isFixedTx, NOCAT, PALETTE, state, STORE, TX } from './estado';
 import { t as T } from './idioma';
 import { DOWN, UP } from './telas/config';
+import { nameFor } from './servicos';
 import { filteredTx, METHODS } from './telas/gastos';
 import { $, $$, BRL, campo, dShort, esc, mName, pad, TODAY } from './util';
 
@@ -97,20 +98,25 @@ export function openAdd(type: string, pre?: Cupom | null): void {
 export function openTx(id: string): void {
   const t = TX.find((x) => x.id === id);
   if (!t) return;
-  const income = t.kind === 'income';
-  const canAll = income && !t.manual && t.key && t.key.indexOf('id:') !== 0;
-  openDlg('<h2>' + esc(t.desc) + '</h2><p class="muted small">' + (income ? '+ ' : '− ') + BRL(t.amount) + ' · ' + esc(t.method) + ' · ' + dShort(t.date) + '</p>' +
-    '<form id="fTx" data-id="' + esc(id) + '"><label class="lbl" for="t-note">Descritivo (opcional)</label>' +
-    '<input id="t-note" class="input" maxlength="80" autocomplete="off" placeholder="' + (income ? 'Ex.: meu pai me emprestou' : 'Ex.: presente da minha mãe') + '" value="' + esc(t.note || '') + '">' +
-    (income ? '' : '<div class="fxsw"><span><b>Gasto fixo</b><small>' + (t.inst && t.inst.total > 1 ? 'Parcelas já entram nos fixos sozinhas.' : 'Aparece em Fixos e conta nos meses que vêm.') + '</small></span><button type="button" class="sw" role="switch" aria-label="Gasto fixo" aria-checked="' + isFixedTx(t) + '"' + (t.inst && t.inst.total > 1 ? ' disabled' : '') + ' data-act="toggle-fixed" data-id="' + esc(id) + '"><i></i></button></div>') +
-    (income ? '' : '<span class="lbl">Categoria</span>' + (t.manual ? '' : '<p class="note" style="margin-bottom:6px">Vale para todas as compras parecidas, hoje e nas próximas.</p>') +
-      '<div class="cat-grid" style="margin-top:6px">' + catsList().map((c) => '<button type="button" class="btn" data-act="setcat" data-id="' + esc(id) + '" data-cat="' + esc(c.id) + '" aria-pressed="' + (t.category === c.id) + '"><span class="dot" style="margin:0;background:' + catColor(c.id) + '"></span>' + esc(c.name) + '</button>').join('') + '</div>' +
-      '<div style="margin-top:8px"><button type="button" class="linkbtn" data-act="manage-cats">Editar categorias</button></div>') +
+  const income = t.kind === 'income', valor = (n: number): string => n.toFixed(2).replace('.', ',');
+  const canAll = income && !t.manual && t.key && t.key.indexOf('id:') !== 0, parcelada = !!(t.inst && t.inst.total > 1);
+  const chave = (act: string, nome: string, ligada: boolean, extra = ''): string => '<button type="button" class="sw" role="switch" aria-label="' + nome + '" aria-checked="' + ligada + '" data-act="' + act + '"' + extra + '><i></i></button>';
+  const metodos = income ? ['Pix', 'Dinheiro', 'Transferência'] : ['Dinheiro', 'Pix', 'Cartão', 'Boleto'];
+  openDlg('<div class="tx-h">' + calIcon(t, 44) + '<div><h2 translate="no">' + esc(nameFor(t.desc)) + '</h2><p>' + (income ? '+ ' : '− ') + BRL(t.amount) + ' · ' + esc(t.method) + ' · ' + dShort(t.date) + '</p></div></div>' +
+    (t.back ? '<p class="tx-i">' + BRL(t.back) + ' de estorno já descontado.</p>' : '') + (t.total ? '<p class="tx-i">Sua parte de ' + BRL(t.total) + '.</p>' : '') +
+    '<form id="fTx" data-id="' + esc(id) + '"><label class="lbl" for="t-nome">Nome</label><input id="t-nome" class="input" maxlength="60" autocomplete="off" value="' + esc(nameFor(t.desc)) + '">' +
+    (t.manual ? '<div class="r2"><div><label class="lbl" for="t-val">' + (parcelada ? 'Valor da parcela (R$)' : 'Valor (R$)') + '</label><input id="t-val" class="input" inputmode="decimal" autocomplete="off" required value="' + valor(t.amount) + '"></div><div><label class="lbl" for="t-met">Pagamento</label><select id="t-met" class="input">' + Array.from(new Set(metodos.concat(t.method))).map((m) => '<option' + (m === t.method ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select></div></div>' +
+      (t.id.includes('~') ? '' : '<label class="lbl" for="t-data">Data</label><input id="t-data" type="date" class="input" max="' + TODAY + '" required value="' + t.date + '">')
+      : income ? '' : '<label class="lbl" for="t-parte">Minha parte (R$)</label><input id="t-parte" class="input" inputmode="decimal" autocomplete="off" placeholder="' + valor(t.total || t.amount) + '" value="' + (t.total ? valor(t.amount) : '') + '">') +
+    '<label class="lbl" for="t-note">Descritivo (opcional)</label><input id="t-note" class="input" maxlength="80" autocomplete="off" placeholder="' + (income ? 'Ex.: meu pai me emprestou' : 'Ex.: presente da minha mãe') + '" value="' + esc(t.note || '') + '">' +
+    (income ? '' : '<div class="tx-l"><span>Gasto fixo</span>' + (parcelada ? '<small>Parcela ' + t.inst!.n + ' de ' + t.inst!.total + '</small>' : chave('toggle-fixed', 'Gasto fixo', isFixedTx(t), ' data-id="' + esc(id) + '"')) + '</div>' +
+      '<details class="tx-c"><summary class="tx-l"><span>Categoria</span><small><i class="dot" style="background:' + catColor(t.category || NOCAT) + '"></i>' + esc(catLabel(t.category || NOCAT)) + '</small></summary>' +
+      (t.manual ? '' : '<div class="tx-l"><span>Mudar também as parecidas</span>' + chave('chave', 'Mudar também as parecidas', !(STORE.onlyCat || {})[t.id], ' id="t-todas"') + '</div>') +
+      '<div class="cat-grid">' + catsList().map((c) => '<button type="button" class="btn" data-act="setcat" data-id="' + esc(id) + '" data-cat="' + esc(c.id) + '" aria-pressed="' + (t.category === c.id) + '"><span class="dot" style="margin:0;background:' + catColor(c.id) + '"></span>' + esc(c.name) + '</button>').join('') + '</div>' +
+      '<button type="button" class="linkbtn" data-act="manage-cats">Editar categorias</button></details>') +
     '<div class="actions">' + cancelBtn + '<button class="btn primary" type="submit">Salvar</button></div></form>' +
-    '<div class="hr danger-zone" style="margin-top:16px"><div class="upper" style="margin-bottom:8px">Não é meu?</div><div class="actions" style="margin-top:0">' +
-    '<button type="button" class="btn danger" data-act="tx-remove" data-id="' + esc(id) + '">' + (t.manual ? 'Apagar lançamento' : 'Remover esta transação') + '</button>' +
-    (canAll ? slideHtml('tx-remove-all', id, 'Deslize para remover todas') : '') + '</div>' +
-    '<p class="note" style="margin-top:8px">Removida, ela deixa de entrar nas contas. Dá para restaurar em Configurações.</p></div>');
+    '<button type="button" class="tx-x" data-act="tx-remove" data-id="' + esc(id) + '">' + (t.manual ? 'Apagar lançamento' : 'Remover esta transação') + '</button>' +
+    (canAll ? slideHtml('tx-remove-all', id, 'Deslize para remover todas') : ''));
 }
 export function openFilter(keepScroll: boolean): void {
   const top = keepScroll ? dlg().scrollTop : 0;

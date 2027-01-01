@@ -1,5 +1,5 @@
 import { addM, budgetValue, detectFixed, diffM, priceChanges, sum } from '../front/calc';
-import { reconcile } from '../front/conversa';
+import { montar } from '../front/montar';
 import { nameFor } from '../front/servicos';
 import type { Guardado, Tx } from '../front/tipos';
 import type { AppData } from './types';
@@ -10,17 +10,13 @@ export interface Lembrete { id: string; titulo: Record<Lingua, string>; texto: R
 const reais = (n: number): string => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const mes = (t: Tx): string => t.date.slice(0, 7);
 
-function transacoes(d: AppData, s: Partial<Guardado>): Tx[] {
-  const fora = s.hidden || {}, chaves = s.hideKeys || {}, regras = s.rules || {}, manuais = s.manual || [];
-  const lista = d.transactions.filter((t) => !fora[t.id] && !(t.kind !== 'internal' && chaves[(t.dir === 'in' ? 'in:' : 'out:') + t.key])).map((t): Tx => ({ ...t, category: regras[t.key] || t.category }));
-  const juntas = reconcile(manuais, lista);
-  manuais.filter((m) => !juntas[m.id] && m.kind !== 'income').forEach((m) => lista.push({ id: m.id, date: m.date, desc: m.desc, amount: m.amount, dir: 'out', method: m.method, category: m.category || null, kind: 'expense', key: 'manual:' + m.id, inst: null, manual: true }));
-  return lista.filter((t) => t.kind === 'expense');
+function transacoes(d: AppData, s: Partial<Guardado>, hoje: string): Tx[] {
+  return montar(d.transactions, s, hoje).filter((t) => t.kind === 'expense');
 }
 
 /** Tudo o que vale avisar em `hoje` (AAAA-MM-DD). Quem chama descarta os que já foram enviados. */
 export function lembretes(d: AppData, s: Partial<Guardado>, hoje: string): Lembrete[] {
-  const tx = transacoes(d, s), cur = hoje.slice(0, 7), out: Lembrete[] = [];
+  const tx = transacoes(d, s, hoje), cur = hoje.slice(0, 7), out: Lembrete[] = [];
   const [ano, m, dia] = hoje.split('-').map(Number) as [number, number, number];
   const am = new Date(Date.UTC(ano, m - 1, dia + 1)).toISOString().slice(0, 10), dAm = Number(am.slice(8));
   const ultimo = new Date(Date.UTC(Number(am.slice(0, 4)), Number(am.slice(5, 7)), 0)).getUTCDate();

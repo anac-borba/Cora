@@ -2,9 +2,32 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.17.0] - 2027-01-01
 ### Adicionado
 - A Penny diz, no Início, quanto a conta deve ter no fim do mês: ela soma ao que há na conta o que costuma entrar e sair até lá. O quanto pode variar vem de refazer a mesma conta nos três últimos meses
+- Histórico guardado, criptografado: o app só lia 7 meses do banco, e agora os meses fechados ficam. Na primeira leitura, ele pede ao banco até 13 meses
+- A Penny faz mais pela conversa: anota entrada ("recebi 500 do meu pai"), vários gastos na mesma frase, compra parcelada e compra dividida, soma na meta ("guardei 200 para o videogame"), apaga o que você lançou, troca a categoria e ajuda a arrumar as compras sem categoria
+- A Penny entende "ontem", "esta semana", "semana passada", "na sexta" e "dia 15"
+- No detalhe da compra: mudar o nome da loja, pôr só a sua parte, trocar a categoria só daquela compra e, no que você lançou, corrigir valor, data e pagamento
+- A conversa com a Penny continua quando o app abre de novo
+### Alterado
+- A busca procura em todos os meses
+- Detalhe da compra mais curto: as categorias só abrem ao tocar
+- "Voltar" leva para a tela de onde você veio
+- Logos nas listas da Penny
+### Corrigido
+- "Quanto tenho na conta?" mostrava as contas a vencer, e não o saldo
+- "Este ano" somava tudo desde a primeira compra
+- "Gastei 50 no mercado dia 15" ia para hoje, com a data no nome
+- Entrada lançada à mão contava duas vezes quando chegava do banco
+- Estorno no cartão entrava como dinheiro recebido. Agora desconta da compra
+- No fim do mês, as contas do começo do mês seguinte não apareciam em "O que vence esta semana?"
+- "E se eu guardar?" usava 4% ao ano, e o simulador, R$ 300 por mês, em vez dos seus números
+- Com internet fraca, o app esperava a rede para abrir
+- Mês encerrado dizia "ainda pode gastar"
+- Em Transações, a seta do mês sumia atrás do sino, e um mês sem gastos mostrava barras em 0%
+- No começo do mês, o calendário mostrava primeiro a conta mais distante
+- Textos do simulador encostavam na borda, e sobrava bege no tema claro
 
 ## [1.16.0] - 2026-12-30
 ### Adicionado

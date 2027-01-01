@@ -1,5 +1,5 @@
 import { addM, installment, parseNum, projectPurchase } from '../calc';
-import { budgetValue, fixed, savedTotal, state, varAvg } from '../estado';
+import { budgetValue, fixed, plannedMonthly, savedTotal, state, varAvg } from '../estado';
 import { BRL, CUR, esc, mShort } from '../util';
 
 interface Cenario { id: string; label: string; start: number; n: number; parcela: number; total: number; sub: string; totals: number[]; worst: number; gap: number }
@@ -36,7 +36,8 @@ export function viewSimular(): string {
   const cofLine = S.P > 0 ? (S.P <= saved
     ? 'Pagando à vista com o que você tem guardado (' + BRL(saved) + '), ficariam ' + BRL(saved - S.P) + '.'
     : 'O que você tem guardado (' + BRL(saved) + ') não cobre essa compra.') : '';
-  const waitLine = S.P > 0 ? 'Juntando R$ 300,00 por mês, você chega a ' + BRL(S.P) + ' em ' + Math.ceil(S.P / 300) + ' meses, sem juros.' : '';
+  const guarda = plannedMonthly().v, espera = guarda > 0 ? Math.ceil(S.P / guarda) : 0;
+  const waitLine = S.P > 0 && espera ? 'Juntando ' + BRL(guarda) + ' por mês, você chega a ' + BRL(S.P) + ' em ' + espera + (espera > 1 ? ' meses' : ' mês') + ', sem juros.' : '';
 
   const opts = S.scen.map((o) =>
     '<button type="button" class="opt" data-act="pay" data-id="' + o.id + '" aria-pressed="' + (o.id === cur.id) + '"><span class="t">' + o.label + '</span><span class="small muted">' + esc(o.sub) + '</span>' +

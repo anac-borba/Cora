@@ -3,7 +3,8 @@ import { barRow, groupRows, item } from '../blocos';
 import { sum } from '../calc';
 import { avgByCat, byCat, catColor, catLabel, catOf, expenseIn, incomeIn, state, TX } from '../estado';
 import { pennyNote } from './penny';
-import { BRL, esc, mName, strip } from '../util';
+import { nameFor } from '../servicos';
+import { BRL, esc, mName, strip, TODAY } from '../util';
 
 const QUICK_OUT = [['all', 'Todas'], ['Cartão', 'Cartão'], ['Pix', 'Pix'], ['Boleto', 'Boletos'], ['parc', 'Parcelas'], ['Dinheiro', 'Dinheiro'], ['Outros', 'Outros'], ['uncat', 'Sem categoria']];
 const QUICK_IN = [['all', 'Todas'], ['Pix', 'Pix'], ['Dinheiro', 'Dinheiro'], ['Outros', 'Outros']];
@@ -19,13 +20,13 @@ function matchQuick(t: Tx, f: string): boolean {
 }
 export function filteredTx(): Tx[] {
   const want = state.dir === 'in' ? 'income' : 'expense';
-  let l = TX.filter((t) => t.kind === want && t.date.slice(0, 7) === state.month);
+  let l = TX.filter((t) => t.kind === want && (state.q.trim() ? t.date <= TODAY : t.date.slice(0, 7) === state.month));
   l = l.filter((t) => matchQuick(t, state.filter));
   const fl = state.fl;
   if (fl.methods.length) l = l.filter((t) => fl.methods.some((m) => (m === 'Parcelado' ? isParc(t) : t.method === m)));
   if (fl.cats.length && want === 'expense') l = l.filter((t) => fl.cats.includes(catOf(t)));
   if (fl.days.length) l = l.filter((t) => fl.days.includes(t.date.slice(8, 10)));
-  if (state.q) { const q = strip(state.q); l = l.filter((t) => strip(t.desc).includes(q) || strip(t.note).includes(q)); }
+  if (state.q) { const q = strip(state.q).trim(); l = l.filter((t) => strip([t.desc, t.orig, nameFor(t.desc), t.note].join(' ')).includes(q)); }
   return l;
 }
 function pillsHtml(): string {
@@ -41,7 +42,7 @@ export function txListHtml(): string {
   const l = filteredTx();
   const isIn = state.dir === 'in';
   const head = '<div class="sum-line"><span>' + l.length + (l.length === 1 ? ' transação' : ' transações') + '</span><b class="num">' + (isIn ? '+ ' : '− ') + BRL(sum(l)) + '</b></div>';
-  if (!l.length) return head + '<p class="muted" style="padding:16px 0">Nada encontrado com esses filtros neste mês.</p>';
+  if (!l.length) return head + '<p class="muted" style="padding:16px 0">' + (state.q.trim() ? 'Nada encontrado em nenhum mês.' : flCount() || state.filter !== 'all' ? 'Nada encontrado com esses filtros neste mês.' : isIn ? 'Nenhuma entrada neste mês.' : 'Nenhum gasto neste mês.') + '</p>';
   const shown = state.showAll ? l : l.slice(0, 30);
   return head + groupRows(shown) + (l.length > shown.length ? '<button type="button" class="btn block soft" style="margin-top:8px" data-act="more">Ver mais ' + (l.length - shown.length) + '</button>' : '');
 }
@@ -68,7 +69,7 @@ export function viewGastos(): string {
     const avg = avgByCat();
     const cur: Mapa<number> = {};
     byCat(list).forEach(([c, v]) => { cur[c] = v; });
-    const names = Array.from(new Set(Object.keys(cur).concat(Object.keys(avg)))).sort((a, b) => Math.max(cur[b] || 0, avg[b] || 0) - Math.max(cur[a] || 0, avg[a] || 0)).slice(0, 8);
+    const names = Object.keys(cur).sort((a, b) => Math.max(cur[b] || 0, avg[b] || 0) - Math.max(cur[a] || 0, avg[a] || 0)).slice(0, 8);
     const cmp = names.length
       ? names.map((c) => {
           const v = cur[c] || 0, a = avg[c] || 0;
@@ -76,11 +77,11 @@ export function viewGastos(): string {
           return barRow(catLabel(c), BRL(v) + (a > 0 ? ' <span class="muted">de ' + BRL(a) + '</span>' : ''), a > 0 ? (v / a) * 100 : (v > 0 ? 100 : 0), catColor(c), a > 0 ? (over ? '<span class="amber">' + Math.round((v / a) * 100) + '% da sua média · acima</span>' : Math.round((v / a) * 100) + '% da sua média') : 'Sem histórico para comparar', 'data-act="gocat" data-cat="' + esc(c) + '"');
         }).join('')
       : '<p class="muted">Sem dados ainda.</p>';
-    side = '<section class="card"><div><h2>Comparado com sua média</h2><p class="sub">Média dos últimos 3 meses · toque para filtrar</p></div><div class="list" style="gap:12px">' + cmp + '</div></section>';
+    side = !names.length ? '' : '<section class="card"><div><h2>Comparado com sua média</h2><p class="sub">Média dos últimos 3 meses · toque para filtrar</p></div><div class="list" style="gap:12px">' + cmp + '</div></section>';
   }
 
   return '<div class="page-h"><h2>Transações</h2></div>' + pennyNote('gastos') + '<div class="row-wrap top"><section class="card wide" id="txcard"><div class="split" style="align-items:center">' + seg + '</div>' +
-    '<div class="search-row"><div style="flex:1 1 auto"><label class="sr-only" for="q">Buscar transação</label><input id="q" class="input" type="search" placeholder="Buscar transação" value="' + esc(state.q) + '" autocomplete="off"></div>' +
+    '<div class="search-row"><div style="flex:1 1 auto"><label class="sr-only" for="q">Buscar transação</label><input id="q" class="input" type="search" placeholder="Buscar em todos os meses" value="' + esc(state.q) + '" autocomplete="off"></div>' +
     '<button type="button" class="icon-btn filt" data-act="filter-open" aria-label="Filtros avançados' + (n ? ', ' + n + ' ativos' : '') + '">' + FUNNEL + (n ? '<span class="badge">' + n + '</span>' : '') + '</button></div>' +
     '<div class="chips">' + quick + '</div>' + pillsHtml() + '<div id="txlist">' + txListHtml() + '</div></section>' + side + '</div>';
 }

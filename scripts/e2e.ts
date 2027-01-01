@@ -2,6 +2,7 @@ import { spawn } from 'child_process';
 
 const PORT = 3791;
 const BASE = 'http://localhost:' + PORT;
+const HOJE = '2026-12-23T15:00:00';
 
 async function waitUp(): Promise<void> {
   for (let i = 0; i < 60; i++) {
@@ -16,12 +17,13 @@ function check(ok: boolean, msg: string): void {
 }
 
 async function main(): Promise<void> {
-  const srv = spawn(process.execPath, ['--import', 'tsx', 'scripts/dev-server.ts'], { env: { ...process.env, PORT: String(PORT), DEMO: '1', APP_PASSWORD: 'demo-1234' }, stdio: 'ignore' });
+  const srv = spawn(process.execPath, ['--import', 'tsx', 'scripts/dev-server.ts'], { env: { ...process.env, PORT: String(PORT), DEMO: '1', DEMO_HOJE: HOJE, APP_PASSWORD: 'demo-1234' }, stdio: 'ignore' });
   try {
     await waitUp();
     const { chromium } = await import('playwright');
     const browser = await chromium.launch();
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })).newPage();
+    await page.clock.setFixedTime(new Date(HOJE));
     const erros: string[] = [];
     page.on('pageerror', (e: Error) => erros.push(e.message));
 
@@ -120,6 +122,17 @@ async function main(): Promise<void> {
     await page.waitForFunction(() => /Anotado\./.test(Array.from(document.querySelectorAll('.bp')).pop()!.textContent!));
     check(/Padaria.*30,00.*Pix/s.test(await page.locator('.pn-msgs .pc').last().innerText()), 'Penny registra um gasto sem precisar dizer "gastei"');
     await page.locator('[data-act=undo-entry]').last().click();
+    const fala = async (frase: string, resposta: RegExp): Promise<boolean> => {
+      await page.fill('#pnq', frase); await page.press('#pnq', 'Enter');
+      await page.waitForTimeout(150);
+      return resposta.test(await page.locator('.pn-msgs .bp').last().innerText());
+    };
+    check(await fala('quanto tenho na conta?', /fim do mês/), 'Penny responde o saldo');
+    check(await fala('gastei 30 na padaria e 20 no uber', /Anotei 2 gastos/), 'dois gastos na mesma frase viram dois lançamentos');
+    check(await fala('muda o uber para lazer', /Uber agora é Lazer/), 'Penny troca a categoria');
+    check(await fala('dividi a padaria', /15,00, a sua parte de R\$\s30,00/), 'Penny divide uma compra');
+    check(await fala('apaga a padaria', /Apaguei Padaria/), 'Penny apaga o que foi lançado');
+    check(await fala('recebi 500 do meu pai', /Anotei a entrada/), 'Penny anota uma entrada');
     await page.click('.chip-q[data-id=sim]');
     await page.fill('[data-pv]', '2000');
     check(await page.locator('.pv-o .pt-r').count() === 4 && /12x R\$/.test(await page.locator('.pv-o').innerText()), 'Penny simula uma compra na conversa');

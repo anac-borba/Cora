@@ -5,7 +5,7 @@ import { igual, Nuvem } from './sincronia';
 import { toast } from './avisos';
 import { seenFor } from './conversa';
 import { show, showProblem } from './entrar';
-import { buildTx, catsList, DATA, offlineAt, setData, setStore, STORE } from './estado';
+import { buildTx, catsList, DATA, offlineAt, setData, setStore, state, STORE } from './estado';
 import { closeDlg } from './janelas';
 import { render } from './render';
 import { $, wait } from './util';
@@ -87,13 +87,14 @@ export async function abrirRapido(): Promise<boolean> {
   storeMode = 'server'; abertoDe = i.at;
   setData(i.data);
   setStore(nuvem.abrir(armazenamento.withDefaults(i.store), i.rev));
+  if (!state.chat.length && Array.isArray(i.chat)) state.chat = i.chat.filter((m) => m.r?.type !== 'receipt' || m.r.stage === 'ask');
   return true;
 }
 const essencial = (): unknown => ({ ...DATA, meta: { ...DATA.meta, generatedAt: '', itemUpdatedAt: '' }, store: STORE, offline: offlineAt });
 export const mudouDesde = (antes: unknown): boolean => !igual(antes, JSON.parse(JSON.stringify(essencial())));
 export const foto = (): unknown => JSON.parse(JSON.stringify(essencial()));
 export function guardarParaAbrir(): void {
-  if (storeMode === 'server' && !offlineAt) void guardarInstantaneo({ data: DATA, store: STORE, rev: nuvem.versao, at: Date.now() });
+  if (storeMode === 'server' && !offlineAt) void guardarInstantaneo({ data: DATA, store: STORE, rev: nuvem.versao, at: Date.now(), chat: state.chat.slice(-30) });
 }
 export { syncUI };
 const saveFailed = (motivo: 'rede' | 'tamanho'): void => {
@@ -141,7 +142,7 @@ export function saveStore(): void {
 }
 export function saveNote(t: Tx, v: string): void {
   const nota = v.trim().slice(0, 80);
-  if (t.manual) { const m = (STORE.manual || []).find((x) => x.id === t.id); if (m) m.note = nota; return; }
+  if (t.manual) { const m = (STORE.manual || []).find((x) => x.id === idDoLancamento(t.id)); if (m) m.note = nota; return; }
   STORE.notes = STORE.notes || {};
   if (nota) STORE.notes[t.id] = nota; else delete STORE.notes[t.id];
 }
@@ -152,8 +153,11 @@ export function moveCat(id: string, d: number): void {
   const x = l[i]; l[i] = l[j]; l[j] = x;
   STORE.cats = l; saveStore();
 }
+let serie = 0;
+export const novoId = (): string => 'm' + Date.now().toString(36) + (serie++ % 36).toString(36);
+export const idDoLancamento = (id: string): string => id.split('~')[0]!;
 export function addExpense(e: Partial<Lancamento> & Pick<Lancamento, 'date' | 'desc' | 'amount' | 'method'>): Lancamento {
-  const entry: Lancamento = { id: 'm' + Date.now().toString(36), kind: 'expense', ...e };
+  const entry: Lancamento = { kind: 'expense', ...e, id: novoId() };
   if (entry.method !== 'Dinheiro') { entry.wait = true; entry.seen = seenFor(entry, DATA.transactions); }
   STORE.manual = STORE.manual || [];
   STORE.manual.push(entry);

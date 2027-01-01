@@ -6,7 +6,7 @@ import { applyTheme } from './aparencia';
 import { toast } from './avisos';
 import { dayLabel } from './blocos';
 import { addM, diffM, parseNum, priceChanges } from './calc';
-import { addExpense, enviarAgora, moveCat, saveNote, saveStore, syncNow, undoable } from './dados';
+import { addExpense, enviarAgora, guardarParaAbrir, idDoLancamento, moveCat, novoId, saveNote, saveStore, syncNow, undoable } from './dados';
 import { budgetValue, byCat, catColor, catLabel, catsList, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
 import { mudarCodigo } from './codigo';
 import { faceDisable, faceEnable, faceLogin, setFaceUi } from './faceid';
@@ -19,7 +19,7 @@ import { apagarInstantaneo } from './instantaneo';
 import { mudarAvisos } from './notificar';
 import { calGo, closePop, openPop, sortCal } from './telas/calendario';
 import { txListHtml } from './telas/gastos';
-import { askPenny, PQ, readReceipt, receiptOf } from './telas/penny';
+import { askPenny, mudarCategoria, PQ, readReceipt, receiptOf } from './telas/penny';
 import { $, BRL, campo, CUR, dShort, esc, mLong, perto, TODAY } from './util';
 import type { Mapa } from './tipos';
 
@@ -46,16 +46,35 @@ export function removeTx(t: Tx): void {
   closeDlg();
   if (row) row.classList.add('dust');
   setTimeout(() => undoable(t.manual ? 'Lançamento apagado' : 'Transação removida', t.desc.slice(0, 40), () => {
-    if (t.manual) STORE.manual = STORE.manual.filter((x) => x.id !== t.id);
+    if (t.manual) STORE.manual = STORE.manual.filter((x) => x.id !== idDoLancamento(t.id));
     else { STORE.hidden = STORE.hidden || {}; STORE.hidden[t.id] = { d: t.desc.slice(0, 60), a: t.amount, dt: t.date, dir: t.dir }; }
   }), row ? 420 : 0);
+}
+function salvarDetalhes(t: Tx): void {
+  saveNote(t, campo('#t-note').value);
+  const nome = campo('#t-nome').value.trim().slice(0, 60), novo = nome !== nameFor(t.desc);
+  if (t.manual) {
+    const m = STORE.manual.find((x) => x.id === idDoLancamento(t.id));
+    if (!m) return;
+    if (novo && nome) m.desc = nome;
+    const v = parseNum(campo('#t-val').value), data = campo('#t-data')?.value;
+    if (v > 0) { m.amount = v; if (m.total && v >= m.total) delete m.total; }
+    if (data && data <= TODAY) m.date = data;
+    m.method = campo('#t-met').value;
+    return;
+  }
+  if (novo) { const n = { ...STORE.names }; if (!nome || nome === nameFor(t.orig || t.desc)) delete n[t.key]; else n[t.key] = nome; STORE.names = n; }
+  if (t.kind !== 'expense') return;
+  const parte = parseNum(campo('#t-parte').value), partes = { ...STORE.shares };
+  if (parte > 0 && parte < (t.total || t.amount)) partes[t.id] = parte; else delete partes[t.id];
+  STORE.shares = partes;
 }
 export type Acao = (el: Botao) => unknown;
 export const actions: Record<string, Acao> = {
   close: closeDlg,
   reload: () => location.reload(),
   theme: () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); if (state.tab === 'config') render(); },
-  prev: () => { if (diffM(state.month, CUR) < 12) { state.month = addM(state.month, -1); state.showAll = false; state.fl.days = []; render(); } },
+  prev: () => { if (diffM(state.month, CUR) < Math.max(12, TX.length ? diffM(TX[TX.length - 1]!.date.slice(0, 7), CUR) : 0)) { state.month = addM(state.month, -1); state.showAll = false; state.fl.days = []; render(); } },
   next: () => { if (diffM(CUR, state.month) < 2) { state.month = addM(state.month, 1); state.showAll = false; state.fl.days = []; render(); } },
   add: () => openAdd(state.tab === 'gastos' && state.dir === 'in' ? 'in' : 'out'),
   'add-in': () => openAdd('in'),
@@ -101,9 +120,9 @@ export const actions: Record<string, Acao> = {
   setcat: (el) => {
     const t = TX.find((x) => x.id === el.dataset.id);
     if (!t) return;
-    if ($('#t-note')) saveNote(t, campo('#t-note').value);
-    if (t.manual) { const m = STORE.manual.find((x) => x.id === t.id); if (m) m.category = el.dataset.cat; }
-    else { STORE.rules = STORE.rules || {}; STORE.rules[t.key] = el.dataset.cat; }
+    const todas = $('#t-todas');
+    if ($('#t-nome')) salvarDetalhes(t);
+    mudarCategoria(t, el.dataset.cat, !todas || todas.getAttribute('aria-checked') === 'true');
     closeDlg(); saveStore(); toast({ title: 'Categoria alterada', tone: 'success', duration: 2200 });
   },
   'toggle-fixed': (el) => {
@@ -159,7 +178,10 @@ export const actions: Record<string, Acao> = {
     const m = state.chat.find((x) => x.r === r); if (m) m.r = { type: 'add', id: e.id };
     saveStore();
   },
-  'undo-entry': (el) => { STORE.manual = (STORE.manual || []).filter((m) => m.id !== el.dataset.id); saveStore(); },
+  'undo-entry': (el) => { const ids = el.dataset.id.split(','); STORE.manual = (STORE.manual || []).filter((m) => !ids.includes(m.id)); saveStore(); },
+  chave: (el) => el.setAttribute('aria-checked', String(el.getAttribute('aria-checked') !== 'true')),
+  'nova-conversa': () => { state.chat = []; render(); guardarParaAbrir(); $('#scroll').scrollTop = 0; },
+  'cat-fila': (el) => { const t = TX.find((x) => x.id === el.dataset.id); if (t) { mudarCategoria(t, el.dataset.cat, true); saveStore(); } },
   'set-lang': (el) => { idioma.save(el.dataset.id); idioma.set(el.dataset.id, document); render(); },
   'manage-cats': () => openCats(),
   'cat-edit': (el) => openCatEdit(el.dataset.id || ''),
@@ -205,7 +227,7 @@ document.addEventListener('click', (e) => {
   const el = perto(e, '[data-act],[data-tab]') as Botao | null;
   if (!el || el.disabled) return;
   if (el.closest('#sheetB')) closeSheet();
-  if (el.dataset.tab) { state.tab = el.dataset.tab as Aba; render(); $('#scroll').scrollTop = 0; return; }
+  if (el.dataset.tab) { const voltou = el.classList.contains('h-back'); state.tab = el.dataset.tab as Aba; render(); $('#scroll').scrollTop = voltou && state.tab === 'penny' ? $('#scroll').scrollHeight : 0; return; }
   actions[el.dataset.act]?.(el);
 });
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement && e.target.classList.contains('lg')) perto(e, '.ci-b')?.remove(); }, true);
@@ -246,16 +268,16 @@ document.addEventListener('submit', (e) => {
     const inc = f.dataset.type === 'in';
     const addSnap = JSON.stringify(STORE);
     STORE.manual = STORE.manual || [];
-    const entry: Lancamento = { id: 'm' + Date.now().toString(36), date: campo('#a-date').value || TODAY, desc: campo('#a-desc').value.trim(), amount, method: campo('#a-met').value, kind: inc ? 'income' : 'expense' };
+    const entry: Lancamento = { id: novoId(), date: campo('#a-date').value || TODAY, desc: campo('#a-desc').value.trim(), amount, method: campo('#a-met').value, kind: inc ? 'income' : 'expense' };
     if (inc) entry.note = campo('#a-note').value.trim().slice(0, 80);
-    if (inc) STORE.manual.push(entry); else addExpense(Object.assign(entry, { category: campo('#a-cat').value }));
+    addExpense(inc ? entry : Object.assign(entry, { category: campo('#a-cat').value }));
     state.month = entry.date.slice(0, 7);
     if (state.tab === 'gastos') { state.dir = inc ? 'in' : 'out'; state.filter = 'all'; state.fl = { methods: [], cats: [], days: [] }; }
     closeDlg(); saveStore();
     toast({ title: inc ? 'Entrada lançada' : 'Saída lançada', message: BRL(amount) + (entry.desc ? ' · ' + entry.desc.slice(0, 28) : ''), tone: 'success', duration: 4200, action: { label: 'Desfazer', fn: () => { setStore(JSON.parse(addSnap)); saveStore(); } } });
   } else if (f.id === 'fTx') {
     const t = TX.find((x) => x.id === f.dataset.id);
-    if (t) saveNote(t, campo('#t-note').value);
+    if (t) salvarDetalhes(t);
     closeDlg(); saveStore();
   } else if (f.id === 'fRate') {
     const v = parseNum(campo('#v-val').value);

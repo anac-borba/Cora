@@ -2,7 +2,8 @@ import type { Categoria, Dados, Estado, Fixos, Guardado, Investment, Mapa, Tx } 
 import * as armazenamento from './armazenamento';
 import * as calc from './calc';
 import { addM, detectFixed, sum } from './calc';
-import { reconcile, suggestCategory } from './conversa';
+import { suggestCategory } from './conversa';
+import { montar } from './montar';
 import { CUR, TODAY } from './util';
 
 const DEFAULT_CATS: Categoria[] = [
@@ -36,7 +37,7 @@ export const catLabel = (id: string): string => (id === NOCAT ? NOCAT : catName(
 export const catColor = (id: string): string => (CATMAP[id] && HEX.test(CATMAP[id].color) ? CATMAP[id].color : '#D97706');
 export const catOf = (t: Tx): string => t.category || NOCAT;
 const defaultStore = armazenamento.defaultStore;
-export const state: Estado = { chat: [], tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, q: '', showAll: false, cal: { off: 0, sort: 'date' }, sim: { valor: '2000', juros: '0', desc: '0', pay: 'card12' } };
+export const state: Estado = { chat: [], tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, q: '', showAll: false, cal: { off: 0, sort: 'date' }, volta: 'inicio', sim: { valor: '2000', juros: '0', desc: '0', pay: 'card12' } };
 export let DATA = null as unknown as Dados;
 export let STORE: Guardado = defaultStore();
 export let TX: Tx[] = [];
@@ -48,28 +49,8 @@ export function setData(d: Dados, copiaDe: number | null = null): void { DATA = 
 export function setStore(s: Partial<Guardado>): void { STORE = armazenamento.withDefaults(s); }
 export function buildTx() {
   rebuildCats();
-  const rules = STORE.rules || {};
-  const hidden = STORE.hidden || {}, hk = STORE.hideKeys || {}, notes = STORE.notes || {};
-  const list = DATA.transactions
-    .filter((t) => !hidden[t.id] && !(t.kind !== 'internal' && hk[(t.dir === 'in' ? 'in:' : 'out:') + t.key]))
-    .map((t) => Object.assign({}, t, { note: notes[t.id] || '' }));
-  const merged = reconcile(STORE.manual || [], list);
-  (STORE.manual || []).forEach((m) => {
-    if (merged[m.id]) {
-      const b = list.find((t) => t.id === merged[m.id]);
-      if (b && !b.category && !rules[b.key]) b.category = m.category || null;
-      if (b && !b.note) b.note = m.note || '';
-      return;
-    }
-    const inc = m.kind === 'income';
-    list.push({
-      id: m.id, account: 'manual', date: m.date, desc: m.desc, amount: m.amount, dir: inc ? 'in' : 'out', method: m.method || 'Dinheiro',
-      category: inc ? null : (m.category || null), kind: inc ? 'income' : 'expense', key: 'manual:' + m.id, status: 'POSTED', inst: null, manual: true, note: m.note || ''
-    });
-  });
-  list.forEach((t) => { if (t.kind === 'expense' && !t.manual && rules[t.key]) t.category = rules[t.key]; });
+  const list = montar(DATA.transactions, STORE, TODAY);
   list.forEach((t) => { if (t.kind !== 'internal' && t.category && !CATMAP[t.category]) t.category = null; });
-  list.sort((a, b) => b.date.localeCompare(a.date));
   TX = list;
   KEYCAT = {};
   list.forEach((t) => { if (t.kind === 'expense' && t.category && !KEYCAT[t.key]) KEYCAT[t.key] = t.category; });

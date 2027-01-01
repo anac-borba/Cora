@@ -33,6 +33,8 @@ export function limpar(o: Partial<Guardado>): Guardado {
   s.goals = lista(s.goals, (g) => ['target', 'saved', 'monthly'].every((k) => g[k] === undefined || numero(g[k]) !== null));
   s.rules = mapa(s.rules, texto); s.notes = mapa(s.notes, texto); s.fixedHidden = mapa(s.fixedHidden, sim);
   if (s.fixedMarked !== undefined) s.fixedMarked = mapa(s.fixedMarked, sim);
+  (['names', 'onlyCat'] as const).forEach((k) => { if (s[k] !== undefined) s[k] = mapa(s[k], texto); });
+  if (s.shares !== undefined) s.shares = mapa(s.shares, (v) => (numero(v) ?? 0) > 0);
   s.hidden = mapa(s.hidden, ehObj); s.hideKeys = mapa(s.hideKeys, ehObj);
   s.budget = numero(s.budget); s.cofrinho = numero(s.cofrinho); s.catCount = numero(s.catCount) ?? p.catCount;
   if (!Array.isArray(s.cats)) s.cats = null;

@@ -39,7 +39,7 @@ test('mensagem: não registra o que não é um gasto', () => {
     const r = p(s);
     assert.notEqual(r && r.type, 'add', s);
   }
-  assert.equal(p('comprei um tênis de 300 em 3x').type, 'installments');
+  assert.deepEqual(chat.parseMessage('comprei um tênis de 300 em 3x', '2027-01-01'), { type: 'parc', amount: 100, n: 3, desc: 'Tênis', ago: 0 });
 });
 
 test('mensagem: pergunta se cabe e quanto foi', () => {
@@ -98,7 +98,7 @@ test('mensagem: sem dizer o período é só este mês; com período, vale o que 
   assert.deepEqual(p('quanto gastei com gatos em novembro?'), s({ mes: 11 }));
   assert.deepEqual(p('quanto gastei com gatos em março?'), s({ mes: 3 }));
   assert.deepEqual(p('how much did I spend on gatos last month?'), s({ atras: 1 }));
-  assert.equal(p('quanto gastei no mês passado?'), null);
+  assert.deepEqual(p('quanto gastei no mês passado?'), { type: 'sum', term: '', per: { atras: 1 } });
 });
 
 test('mensagem: os quatro assuntos do antigo menu caem na Penny', () => {
@@ -106,4 +106,35 @@ test('mensagem: os quatro assuntos do antigo menu caem na Penny', () => {
   assert.deepEqual(p('simular 2000'), { type: 'sim', amount: 2000 });
   assert.deepEqual(p('simula um videogame de 2.000 em 12x'), { type: 'sim', amount: 2000 });
   assert.deepEqual(p('simular uma compra'), { type: 'sim', amount: null });
+});
+
+test('mensagem: a data dita na frase vale, e não vira parte do nome', () => {
+  const q = (s: string) => { const r = chat.parseMessage(s, '2027-01-06'); return [r.desc, r.amount, r.ago]; };
+  assert.deepEqual(q('gastei 50 no mercado dia 15'), ['Mercado', 50, 22]);
+  assert.deepEqual(q('dia 2 gastei 50 no mercado'), ['Mercado', 50, 4]);
+  assert.deepEqual(q('gastei 50 no mercado dia 3 de dezembro'), ['Mercado', 50, 34]);
+  assert.deepEqual(q('gastei 50 no mercado em 5/1'), ['Mercado', 50, 1]);
+  assert.deepEqual(q('gastei 50 no mercado na sexta'), ['Mercado', 50, 5]);
+  assert.deepEqual(q('gastei 50 no mercado na quarta'), ['Mercado', 50, 0]);
+});
+
+test('mensagem: vários gastos, entrada, parcelas e compra dividida', () => {
+  const H = '2027-01-06', p2 = (s: string) => chat.parseMessage(s, H), v = (s: string) => chat.parseVarios(s, H)?.map((r: { desc: string; amount: number; ago: number }) => [r.desc, r.amount, r.ago]) ?? null;
+  assert.deepEqual(v('ontem gastei 30 na padaria, 20 no uber e 15 na farmácia'), [['Padaria', 30, 1], ['Uber', 20, 1], ['Farmácia', 15, 1]]);
+  for (const s of ['30 na padaria, no Pix', 'gastei 12 no café e pão', 'paguei 30 reais e 50 centavos no pão', 'gastei 100 no jantar e dividi com a Bia']) assert.equal(v(s), null, s);
+  assert.deepEqual(p2('recebi 200 do cliente no pix ontem'), { type: 'income', amount: 200, desc: 'Cliente', method: 'Pix', ago: 1 });
+  assert.deepEqual(p2('comprei um notebook em 10x de 350'), { type: 'parc', amount: 350, n: 10, desc: 'Notebook', ago: 0 });
+  assert.deepEqual(p2('gastei 100 no jantar e dividi com a Bia'), { type: 'add', amount: 100, desc: 'Jantar', method: null, ago: 0, split: 2 });
+  assert.deepEqual(p2('dividi 90 no uber por 3'), { type: 'add', amount: 90, desc: 'Uber', method: null, ago: 0, split: 3 });
+  assert.deepEqual(p2('dividi o jantar por 3'), { type: 'split', term: 'jantar', n: 3 });
+  assert.deepEqual(p2('guardei 200 para o videogame'), { type: 'save', amount: 200, term: 'videogame' });
+  assert.deepEqual(p2('apaga a padaria'), { type: 'del', term: 'padaria' });
+  assert.deepEqual(p2('muda a padaria para lazer'), { type: 'recat', term: 'padaria', cat: 'lazer' });
+});
+
+test('pergunta: saldo não é conta a vencer, e este ano não é desde sempre', () => {
+  for (const s of ['quanto tenho na conta?', 'qual meu saldo?']) assert.equal(chat.matchQuestion(s), 'balance');
+  assert.equal(chat.matchQuestion('quais contas vencem?'), 'week');
+  assert.deepEqual(chat.parseMessage('quanto gastei com ifood este ano?').per, { ano: true });
+  assert.deepEqual(chat.parseMessage('quanto gastei ontem?'), { type: 'sum', term: '', per: { dia: 1 } });
 });

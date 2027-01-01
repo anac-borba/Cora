@@ -20,6 +20,14 @@ export interface Tx {
   purchaseDate?: string | null;
   manual?: boolean;
   note?: string;
+  /** Crédito que devolve uma compra. */
+  refund?: boolean;
+  /** Quanto desta compra já voltou por estorno. */
+  back?: number;
+  /** Valor inteiro, quando `amount` é só a parte da pessoa. */
+  total?: number;
+  /** O nome que veio do banco, quando a pessoa deu outro. */
+  orig?: string;
 }
 
 export interface Lancamento {
@@ -33,6 +41,10 @@ export interface Lancamento {
   note?: string;
   wait?: boolean;
   seen?: string[];
+  /** Valor inteiro de uma compra dividida; `amount` é a parte da pessoa. */
+  total?: number;
+  /** Número de parcelas; `amount` é o valor de cada uma. */
+  parc?: number;
 }
 
 export interface Categoria { id: string; name: string; color: string }
@@ -53,6 +65,9 @@ export interface Guardado {
   hidden: Mapa<{ d: string; a: number; dt: string; dir: string }>;
   hideKeys: Mapa<{ n: string }>;
   notes: Mapa<string>;
+  names?: Mapa<string>;
+  shares?: Mapa<number>;
+  onlyCat?: Mapa<string>;
   invest: { rate: number; monthly: number | null };
   look: Visual;
 }
@@ -74,14 +89,19 @@ export interface Fixos { items: Fixo[]; at: (mes: number) => number }
 
 export interface Cupom { amount: number; desc: string; date: string; method: string; category?: string }
 export interface Recibo { type: 'receipt'; key: string; stage: 'reading' | 'ask' | 'fail' | 'edit' | 'no'; data?: Cupom | null }
-export interface Periodo { atras?: number; meses?: number; mes?: number; tudo?: boolean }
+export interface Periodo { atras?: number; meses?: number; mes?: number; tudo?: boolean; ano?: boolean; dia?: number; semana?: 0 | 1 }
 export type Pedido =
-  | { type: 'installments'; amount: number }
+  | { type: 'parc'; amount: number; n: number; desc: string; ago: number }
+  | { type: 'income'; amount: number; desc: string; method: string | null; ago: number }
+  | { type: 'save'; amount: number; term: string }
+  | { type: 'split'; term: string; n: number }
+  | { type: 'del'; term: string }
+  | { type: 'recat'; term: string; cat: string }
   | { type: 'sum'; term: string; per?: Periodo }
   | { type: 'sim'; amount: number | null }
   | { type: 'fit'; amount: number; desc: string }
-  | { type: 'add'; amount: number; desc: string; method: string | null; ago: number };
-export type Resposta = Recibo | { type: 'add'; id: string; guess?: boolean } | Exclude<Pedido, { type: 'add' }>;
+  | { type: 'add'; amount: number; desc: string; method: string | null; ago: number; split?: number };
+export type Resposta = Recibo | { type: 'add'; id: string; guess?: boolean } | { type: 'adds'; ids: string[]; guess?: boolean } | { type: 'feito'; say: string; tx?: string; volta?: string } | Extract<Pedido, { type: 'sum' | 'sim' | 'fit' }>;
 export interface Mensagem { w: 'u' | 'p'; t?: string; id?: string | null; r?: Resposta }
 
 export type Aba = 'inicio' | 'gastos' | 'simular' | 'penny' | 'fixos' | 'calendario' | 'invest' | 'config';
@@ -99,6 +119,8 @@ export interface Estado {
   showAll: boolean;
   cal: { off: number; sort: 'date' | 'amount' };
   sim: Simulacao;
+  /** De onde a pessoa veio, para o botão de voltar. */
+  volta: Aba;
 }
 
 export type Tom = 'default' | 'success' | 'error' | 'danger';

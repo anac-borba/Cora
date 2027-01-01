@@ -1,4 +1,6 @@
 import { bankOf, normalizeAccount, normalizeInvestment, normalizeTx, semRepetir } from './normalize';
+import { comHistorico, ler, type Historico } from './historico';
+import { kv } from './kv';
 import * as pluggy from './pluggy';
 import type { Account, AppData, Investment, Page, PluggyAccount, PluggyInvestment, Tx } from './types';
 
@@ -6,9 +8,21 @@ function isoDate(d: Date): string {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
+const MESES = 7, TUDO = 13;
+
+/** O que o banco manda mais o histórico guardado. Na primeira vez, pede ao banco tudo o que ele ainda tem. */
 export async function carregar(c: pluggy.Creds): Promise<AppData> {
+  const redis = kv();
+  let h: Historico | null = null;
+  if (redis) try { h = await ler(redis); } catch { console.error('histórico não lido'); }
+  const primeira = h !== null && !Object.keys(h.meses).length;
+  const atual = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 7);
+  return comHistorico(redis, await doBanco(c, primeira ? TUDO : MESES), h, atual);
+}
+
+async function doBanco(c: pluggy.Creds, meses: number): Promise<AppData> {
   const now = new Date();
-  const from = isoDate(new Date(now.getFullYear(), now.getMonth() - 7, 1));
+  const from = isoDate(new Date(now.getFullYear(), now.getMonth() - meses, 1));
   const to = isoDate(new Date(now.getFullYear() + 1, now.getMonth(), now.getDate()));
 
   const accounts: Account[] = [];

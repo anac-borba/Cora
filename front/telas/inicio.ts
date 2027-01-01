@@ -2,10 +2,10 @@ import * as servicos from '../servicos';
 import { mascot } from '../aparencia';
 import { sum } from '../calc';
 import { agoText, syncing } from '../dados';
-import { budgetValue, daysInfo, expenseIn, fixed, saldoEmConta, state, subsOf, TX } from '../estado';
+import { budgetValue, daysInfo, expenseIn, saldoEmConta, state, subsOf, TX } from '../estado';
 import { preverFimDoMes } from '../previsao';
-import { calItems } from './calendario';
-import { $, BRL, CUR, esc, mName, money, TODAY } from '../util';
+import { proximas } from './calendario';
+import { $, BRL, CUR, esc, mName, money, TODAY, ymdOf } from '../util';
 
 let bubT = 0;
 export const stopBubble = (): void => clearInterval(bubT);
@@ -33,8 +33,8 @@ export function viewInicio(): string {
   const used = B > 0 ? Math.min(1, spent / B) : 0, over = B > 0 && spent > B;
   const C = 2 * Math.PI * 68;
   const todayTx = isCur ? expenseIn(CUR).filter((t) => t.date === TODAY) : [];
-  const nxt = isCur ? calItems(fixed(), 0).filter((x) => !x.paid && x.d >= td)[0] : null;
-  const when = nxt ? (nxt.d === td ? 'hoje' : nxt.d === td + 1 ? 'amanhã' : 'dia ' + nxt.d) : '';
+  const nxt = isCur ? proximas(31)[0] : null;
+  const when = nxt ? (nxt.iso === TODAY ? 'hoje' : nxt.iso === ymdOf(new Date(Number(TODAY.slice(0, 4)), Number(TODAY.slice(5, 7)) - 1, td + 1)) ? 'amanhã' : 'dia ' + nxt.d) : '';
   const cap = isCur ? 'dia ' + td + ' de ' + dimN + (B > 0 ? ' · ' + Math.round((spent / B) * 100) + '% do combinado' : '') : 'mês encerrado';
   const rw = (a: string, b: string, c: string): string => '<div class="hh-rw"><span>' + a + '<small>' + b + '</small></span><b class="num">' + c + '</b></div>';
   const rows = '<div class="hh-rows">' +
@@ -44,7 +44,7 @@ export function viewInicio(): string {
   return '<div class="dash hh"><div class="hh-l"><div class="hh-bub" id="bub" aria-live="polite"></div>' + ring + '</div><div class="hh-r">' +
     '<div class="hh-m">' + ch(['prev', 'Mês anterior', '<path d="m15 6-6 6 6 6"/>']) + '<span>' + esc(mName(ym)) + '</span>' + ch(['next', 'Próximo mês', '<path d="m9 6 6 6-6 6"/>']) + '</div>' +
     (isCur ? '<button type="button" class="hh-k" data-act="budget">' + esc(cap) + '</button>' : '<p class="hh-k">' + esc(cap) + '</p>') +
-    '<div class="big hh-v" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</div><p class="hh-s">' + (left >= 0 ? 'ainda pode gastar' : 'acima do combinado') + (perDay ? ' · ' + BRL(perDay).replace(/,\d\d$/, '') + ' por dia' : '') + '</p>' +
+    '<div class="big hh-v" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</div><p class="hh-s">' + (left < 0 ? 'acima do combinado' : isCur ? 'ainda pode gastar' : 'sobrou') + (perDay ? ' · ' + BRL(perDay).replace(/,\d\d$/, '') + ' por dia' : '') + '</p>' +
     rows + '<button type="button" class="hh-sync' + (syncing ? ' spin' : '') + '" data-act="sync"' + (syncing ? ' disabled' : '') + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5M20 20v-4h-4"/></svg><span>' + esc(syncing ? 'Buscando no banco…' : agoText()) + '</span></button>' +
     '</div></div>';
 }

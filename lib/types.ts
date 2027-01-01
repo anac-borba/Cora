@@ -34,6 +34,7 @@ export interface Tx {
   status: string;
   inst: Installment | null;
   purchaseDate: string | null;
+  refund?: boolean;
 }
 
 export interface Investment {

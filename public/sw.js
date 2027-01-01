@@ -1,5 +1,6 @@
 'use strict';
-const CACHE = 'cora-shell-v65';
+const CACHE = 'cora-shell-v66';
+const ESPERA = 1200;
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'playfair.ttf', 'fontes/gabarito.woff2', 'fontes/familjen-grotesk-600.woff2', 'entrar-dia.webp', 'entrar-noite.webp'];
 
 self.addEventListener('install', (e) => {
@@ -14,11 +15,14 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/api/') || url.pathname.includes('/ocr/')) return;
+  const rede = fetch(req).then((res) => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+    return res;
+  });
+  e.waitUntil(rede.catch(() => { }));
+  const demorou = new Promise((ok) => { setTimeout(() => caches.match(req).then((hit) => { if (hit) ok(hit); }), ESPERA); });
   e.respondWith(
-    fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-      return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined)).then((r) => r || Response.error()))
+    Promise.race([rede, demorou]).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined)).then((r) => r || Response.error()))
   );
 });
 

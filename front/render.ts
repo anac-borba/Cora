@@ -1,6 +1,6 @@
 import type { Aba } from './tipos';
 import { applyLook, lookNow } from './aparencia';
-import { DATA, expenseIn, offlineAt, state } from './estado';
+import { DATA, expenseIn, offlineAt, state, TX } from './estado';
 import { locale as LOC } from './idioma';
 import { closePop, viewCalendario } from './telas/calendario';
 import { viewConfig } from './telas/config';
@@ -10,7 +10,7 @@ import { startBubble, stopBubble, viewInicio } from './telas/inicio';
 import { viewInvest } from './telas/invest';
 import { PQ, viewPenny } from './telas/penny';
 import { viewSimular } from './telas/simular';
-import { $, $$, CUR, esc, mLong, money, reduceMotion, TODAY } from './util';
+import { $, $$, CUR, esc, mLong, money, mShort, reduceMotion, TODAY } from './util';
 
 function moveInd(): void {
   const row = document.querySelector<HTMLElement>('.tabs-in'); if (!row) return;
@@ -55,18 +55,20 @@ export function render(): void {
   { const lk = JSON.stringify(lookNow()); if (lk !== lastLook) { lastLook = lk; applyLook(); } }
   if (!DATA) return;
   closePop();
+  const principal = (t: Aba): boolean => t === 'inicio' || t === 'penny' || t === 'calendario';
+  if (lastTab && lastTab !== state.tab && principal(lastTab) && !principal(state.tab)) state.volta = lastTab;
   const shown = state.tab === 'simular' ? 'config' : state.tab;
   $$('.tab').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === shown ? 'page' : 'false'));
   moveInd();
-  $('#monthLabel').textContent = state.month.slice(0, 4) === TODAY.slice(0, 4) ? mLong(state.month).replace(/( de)? \d{4}$/, '') : mLong(state.month);
+  $('#monthLabel').textContent = state.month.slice(0, 4) === TODAY.slice(0, 4) ? mLong(state.month).replace(/( de)? \d{4}$/, '') : mShort(state.month).replace(/^./, (a) => a.toUpperCase()) + ' ' + state.month.slice(0, 4);
   const mt = state.tab === 'gastos';
   $('.month').hidden = !mt;
   const dockT = state.tab === 'inicio' || state.tab === 'penny' || state.tab === 'calendario';
-  { const hb = $('.h-back'), sub = state.tab === 'gastos'; hb.hidden = dockT; hb.dataset.tab = sub ? 'calendario' : 'inicio'; hb.textContent = sub ? '‹' : '‹ Início'; hb.classList.toggle('mini', sub); hb.setAttribute('aria-label', sub ? 'Voltar para Gastos' : 'Início'); $('#hTitle').hidden = state.tab !== 'calendario'; } $('#dock').hidden = false; $('#sky').hidden = true;
+  { const hb = $('.h-back'), sub = state.tab === 'gastos'; hb.hidden = dockT; hb.dataset.tab = state.volta; hb.textContent = sub ? '‹' : '‹ ' + TELAS[state.volta]; hb.classList.toggle('mini', sub); hb.setAttribute('aria-label', 'Voltar para ' + TELAS[state.volta]); $('#hTitle').hidden = state.tab !== 'calendario'; } $('#dock').hidden = false; $('#sky').hidden = true;
   document.body.classList.remove('dock-off'); document.body.classList.toggle('on-home', state.tab === 'inicio'); document.body.classList.toggle('on-penny', state.tab === 'penny'); document.body.classList.toggle('on-cal', state.tab === 'calendario'); document.body.classList.toggle('on-cfg', state.tab === 'config');
   $$('#dock [data-tab]').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === (shown === 'gastos' ? 'calendario' : shown) ? 'page' : 'false'));
   $('#pnIn').hidden = state.tab !== 'penny';
-  $('#pnChips').innerHTML = PQ.map((q) => '<button type="button" class="chip-q" data-act="ask" data-id="' + q[0] + '">' + q[1] + '</button>').join('');
+  $('#pnChips').innerHTML = (TX.some((t) => t.kind === 'expense' && !t.category) ? [PQ[0]!, ['uncat', 'Arrumar categorias'] as [string, string], ...PQ.slice(1)] : PQ).map((q) => '<button type="button" class="chip-q" data-act="ask" data-id="' + q[0] + '">' + q[1] + '</button>').join('');
   { const un = expenseIn(CUR).filter((t) => !t.category).length; $('#bellDot').hidden = !un; }
   $('#subtitle').textContent = DATA.meta.demo ? 'Dados de exemplo' : 'Itaú';
   const views: Record<Aba, () => string> = { inicio: viewInicio, gastos: viewGastos, simular: viewSimular, penny: viewPenny, fixos: viewFixos, calendario: viewCalendario, invest: viewInvest, config: viewConfig };

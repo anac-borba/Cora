@@ -129,6 +129,8 @@ export function diaNoBrasil(data: unknown): string {
   return Number.isNaN(t) ? s.slice(0, 10) : new Date(t - 3 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
+const ESTORNO = /\b(?:estorno|estornad[oa]|devoluc(?:ao|oes)|devolvid[oa]|cancelament[o]|cancelad[oa]|reversao|refund)\b/;
+
 export function normalizeTx(t: PluggyTx, acc: Pick<Account, 'kind'>): Tx {
   const isCard = acc.kind === 'card';
   const desc = String(t.description || t.descriptionRaw || 'Sem descrição').trim();
@@ -140,6 +142,7 @@ export function normalizeTx(t: PluggyTx, acc: Pick<Account, 'kind'>): Tx {
 
   let kind: TxKind = dir === 'out' ? 'expense' : 'income';
   if (isInternal(desc)) kind = 'internal';
+  const refund = kind === 'income' && (ESTORNO.test(strip(desc)) || (isCard && !/cashback|bonus|desconto/.test(strip(desc))));
 
   const meta = t.creditCardMetadata || {};
   let inst = Number(meta.totalInstallments) > 1
@@ -162,10 +165,11 @@ export function normalizeTx(t: PluggyTx, acc: Pick<Account, 'kind'>): Tx {
     method: methodOf(t, isCard),
     category: kind === 'internal' ? null : categorize(desc, t.category),
     kind,
-    key: merchantKey(desc, t.id),
+    key: merchantKey(refund ? strip(desc).replace(ESTORNO, ' ') : desc, t.id),
     status: t.status || 'POSTED',
     inst,
-    purchaseDate: meta.purchaseDate ? diaNoBrasil(meta.purchaseDate) : null
+    purchaseDate: meta.purchaseDate ? diaNoBrasil(meta.purchaseDate) : null,
+    ...(refund && { refund })
   };
 }
 

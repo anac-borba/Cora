@@ -3,6 +3,7 @@ import fs from 'fs';
 
 const PORT = 3792;
 const BASE = 'http://localhost:' + PORT;
+const HOJE = '2026-12-23T15:00:00';
 const TELAS = ['inicio', 'gastos', 'penny', 'calendario', 'fixos', 'invest', 'config', 'simular'];
 const PERGUNTAS = ['reg', 'fixed', 'saved', 'sim', 'cats', 'spend', 'subs', 'day', 'save'];
 const REGRAS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
@@ -18,7 +19,7 @@ async function sobe(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const srv = spawn(process.execPath, ['--import', 'tsx', 'scripts/dev-server.ts'], { env: { ...process.env, PORT: String(PORT), DEMO: '1', APP_PASSWORD: 'demo-1234' }, stdio: 'ignore' });
+  const srv = spawn(process.execPath, ['--import', 'tsx', 'scripts/dev-server.ts'], { env: { ...process.env, PORT: String(PORT), DEMO: '1', DEMO_HOJE: HOJE, APP_PASSWORD: 'demo-1234' }, stdio: 'ignore' });
   const vistos = new Map<string, { help: string; onde: Set<string>; resumo: string }>();
   let verificadas = 0;
   try {
@@ -30,6 +31,7 @@ async function main(): Promise<void> {
       for (const tema of ['light', 'dark'] as const) {
         const ctx = await browser.newContext({ viewport, colorScheme: tema, reducedMotion: 'reduce', bypassCSP: true, locale: 'pt-BR' });
         const page = await ctx.newPage();
+        await page.clock.setFixedTime(new Date(HOJE));
         const confere = async (tela: string): Promise<void> => {
           await page.waitForTimeout(250);
           const achados = await page.evaluate(async (regras) => {

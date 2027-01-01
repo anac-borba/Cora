@@ -22,7 +22,7 @@ O app não tem nenhum caminho de código que movimente dinheiro: ele só faz con
 | Senha descoberta | Código de 6 dígitos (TOTP, RFC 6238), opcional, de uso único. Se o Redis não responder, ninguém entra só com a senha | `protecao.test.ts` |
 | Notificações lidas no caminho | Conteúdo cifrado para o aparelho (RFC 8291); a Apple só transporta. A inscrição fica trancada no Redis, e quem sai ou tem o aparelho encerrado deixa de receber | `avisos.test.ts` |
 | Usar o servidor para chamar outros endereços | As inscrições só valem para os serviços de push da Apple, do Google, da Mozilla e da Microsoft | `avisos.test.ts` |
-| Vazamento do banco de dados no Upstash | Metas, categorias, lançamentos e a chave do código trancados com AES-256-GCM. A chave deriva de `SESSION_SECRET`, que só existe na Vercel | `protecao.test.ts` |
+| Vazamento do banco de dados no Upstash | Metas, categorias, lançamentos, o histórico dos meses fechados e a chave do código trancados com AES-256-GCM. A chave deriva de `SESSION_SECRET`, que só existe na Vercel | `protecao.test.ts` |
 | Google deduzir onde a pessoa compra | Os logos são buscados pelo servidor, com sessão e sem repassar IP nem cookies | `protecao.test.ts` |
 | Forjar ou alterar a sessão | Cookie assinado com HMAC-SHA256, com validade de 30 dias | `api.test.ts` |
 | Roubar a sessão por script (XSS) | Cookie `HttpOnly`, CSP sem scripts de fora nem embutidos e textos do banco escapados antes de ir para a tela | `api.test.ts` (cookie) |
@@ -77,5 +77,5 @@ Entre com o Face ID. Se não der, crie `CODIGO_DESLIGADO` com o valor `1` na Ver
 ## Se uma chave vazar
 
 1. Gerar um novo Client Secret no dashboard da Pluggy.
-2. Fazer um backup no app. Na Vercel, copiar o `SESSION_SECRET` atual para `SESSION_SECRET_ANTERIOR`, trocar `APP_PASSWORD` e `SESSION_SECRET` e publicar de novo. Sem o segredo anterior, o app não abre as metas e os lançamentos já gravados. Depois de alterar e salvar algo no app, e de desligar e ligar o código de 6 dígitos, dá para apagar o anterior.
+2. Fazer um backup no app. Na Vercel, copiar o `SESSION_SECRET` atual para `SESSION_SECRET_ANTERIOR`, trocar `APP_PASSWORD` e `SESSION_SECRET` e publicar de novo. Sem o segredo anterior, o app não abre as metas e os lançamentos já gravados. Depois de abrir o app e tocar em atualizar (isso tranca o histórico de novo), alterar e salvar algo, e desligar e ligar o código de 6 dígitos, dá para apagar o anterior.
 3. No Meu Pluggy, revogar o acesso e autorizar o banco outra vez.

@@ -1,6 +1,6 @@
-import type { Dados, Guardado } from './tipos';
+import type { Dados, Guardado, Mensagem } from './tipos';
 
-export interface Instantaneo { data: Dados; store: Guardado; rev: string | null; at: number }
+export interface Instantaneo { data: Dados; store: Guardado; rev: string | null; at: number; chat?: Mensagem[] }
 const LOJA = 'abrir', VALE_MS = 30 * 86400_000;
 
 function banco<T>(modo: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {

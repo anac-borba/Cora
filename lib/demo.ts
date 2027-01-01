@@ -20,7 +20,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (y: number, m: number, d: number) => y + '-' + pad(m + 1) + '-' + pad(d);
 
 export function demoData(): AppData {
-  const now = process.env.DEMO_HOJE ? new Date(process.env.DEMO_HOJE) : new Date();
+  const dia = typeof process === 'undefined' ? '' : process.env.DEMO_HOJE, now = dia ? new Date(dia) : new Date();
   const todayIso = iso(now.getFullYear(), now.getMonth(), now.getDate());
   const txs: Tx[] = [];
   let seq = 0;

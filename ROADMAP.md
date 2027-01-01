@@ -27,4 +27,4 @@
 - [x] Nota do Lighthouse no README
 
 ## Próximos passos
-- [ ] Redesenhar os cartões de metas e configurações no estilo do Início
+- [ ] Nada em aberto. O visual fica como está

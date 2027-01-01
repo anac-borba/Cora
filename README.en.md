@@ -57,7 +57,7 @@ Bank credentials live only on the server. The demo is a static site with no serv
 | No production dependencies | Less third-party code near bank data | More code to maintain and test |
 | Front end without a framework | One-person app, few screens, little code sent to the phone | Screens build HTML as text, so all outside data goes through an escaping function |
 | Rules instead of AI to categorize | Free, instant, no purchase leaves for another service | Unknown merchants need a manual correction |
-| Signed-cookie session, no database | No session store to keep or leak | Cannot end a single device; the secret must be rotated |
+| Signed-cookie session, with the device list in Redis | One device can be signed out, along with its Face ID, under Connected devices | If Redis goes down, a signed-out device works again until it responds |
 | WebAuthn written from scratch | I wanted to learn how passkeys work inside | In a product with users I would use an audited library |
 
 Threats, protections and known limits: **[docs/SEGURANCA.md](docs/SEGURANCA.md)** (Portuguese).

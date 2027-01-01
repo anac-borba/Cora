@@ -87,7 +87,7 @@ A avaliação revelou erros que passavam despercebidos: "im**posto**" virava Tra
 | Sem dependências em produção, fora o leitor de cupom | Menos código de terceiros perto de dados bancários | Mais código para manter e testar |
 | Front-end sem framework | Um app de uma pessoa, com poucas telas, abre rápido e leva pouco código ao celular | As telas montam HTML em texto, então todo dado de fora passa por uma função que escapa os caracteres |
 | Regras em vez de IA para categorizar | Grátis, instantâneo e nenhuma compra sai para outro serviço | Estabelecimento desconhecido precisa de correção manual |
-| Sessão em cookie assinado, sem banco | Nada de sessão para guardar ou vazar | Não dá para encerrar um único aparelho; é preciso trocar o segredo |
+| Sessão em cookie assinado, com a lista de aparelhos no Redis | Dá para encerrar um aparelho só, e o Face ID dele, em Aparelhos conectados | Se o Redis cair, um aparelho encerrado volta a valer até ele responder |
 | WebAuthn feito do zero | Eu queria entender como a passkey funciona por dentro | Em um produto com usuários, eu usaria uma biblioteca auditada |
 
 Ameaças consideradas, proteções e limites conhecidos: **[docs/SEGURANCA.md](docs/SEGURANCA.md)**. Mais detalhes em [como foi feito](docs/COMO-FOI-FEITO.md), [arquitetura](docs/ARQUITETURA.md), [decisões de projeto](docs/DECISOES.md) e [roadmap](ROADMAP.md). Quer contribuir? Veja o [CONTRIBUTING.md](CONTRIBUTING.md). Caminho do código até a produção: [docs/DEPLOY.md](docs/DEPLOY.md).

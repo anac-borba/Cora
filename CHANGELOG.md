@@ -2,6 +2,19 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.18.0] - 2027-01-01
+### Adicionado
+- Penny responde quanto dos próximos meses já está comprometido, a fatura do cartão, quando as parcelas acabam, as contas anuais, como foi o mês e a retrospectiva do ano
+- Avisos novos no celular: mês fechado, cobrança repetida ou fora do normal, conta que pode ficar negativa, fatura perto de vencer, limite de categoria, meta atingida ou com prazo vencido, conta anual chegando e banco sem atualizar
+- Tocar na notificação abre o assunto dela, e o sino mostra os mesmos avisos e as contas da semana
+- Limite por categoria, na edição da categoria ou pela Penny ("limite de 600 para alimentação")
+- Siri e Apple Pay, pelo app Atalhos: uma chave que só lança gastos e não lê nada. Passo a passo em [docs/ATALHO-IPHONE.md](docs/ATALHO-IPHONE.md)
+- Esconder os valores com um toque no número do Início
+- Uma cópia por dia das anotações, guardada por 30 dias, em Restaurar backup
+- Simulador com qualquer número de parcelas
+### Alterado
+- O rendimento usa o CDI do dia, do Banco Central, até você digitar a sua taxa
+
 ## [1.17.0] - 2027-01-01
 ### Adicionado
 - A Penny diz, no Início, quanto a conta deve ter no fim do mês: ela soma ao que há na conta o que costuma entrar e sair até lá. O quanto pode variar vem de refazer a mesma conta nos três últimos meses

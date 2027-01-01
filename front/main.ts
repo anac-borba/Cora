@@ -1,6 +1,8 @@
 import * as idioma from './idioma';
 import { initTheme } from './aparencia';
-import { abrirRapido, autoSync, fetchData, foto, guardarParaAbrir, loadStore, mudouDesde, syncUI } from './dados';
+import { alvoDaAbertura } from './alvo';
+import { atalhoStatus } from './atalho';
+import { abrirRapido, autoSync, buscarTaxa, fetchData, foto, guardarParaAbrir, loadStore, mudouDesde, syncUI } from './dados';
 import { show, showProblem } from './entrar';
 import { buildTx } from './estado';
 import { codigoStatus } from './codigo';
@@ -25,6 +27,9 @@ export async function boot(): Promise<void> {
   autoSync();
   void avisosStatus();
   void faceNome();
+  void buscarTaxa();
+  void atalhoStatus();
+  alvoDaAbertura();
 }
 initTheme();
 calDrag();

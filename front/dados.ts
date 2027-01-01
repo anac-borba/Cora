@@ -5,7 +5,7 @@ import { igual, Nuvem } from './sincronia';
 import { toast } from './avisos';
 import { seenFor } from './conversa';
 import { show, showProblem } from './entrar';
-import { buildTx, catsList, DATA, offlineAt, setData, setStore, state, STORE } from './estado';
+import { buildTx, catsList, DATA, offlineAt, setCdi, setData, setStore, state, STORE } from './estado';
 import { closeDlg } from './janelas';
 import { render } from './render';
 import { $, wait } from './util';
@@ -63,6 +63,10 @@ export function autoSync(): void {
   lastAutoSync = Date.now(); syncNow(true);
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#scroll')) autoSync(); });
+export async function buscarTaxa(): Promise<void> {
+  if (DATA.meta.demo) return;
+  try { const v = Number((await (await fetch('/api/data?taxa=1', { credentials: 'same-origin' })).json()).cdi); if (v > 0) setCdi(v); } catch { return; }
+}
 export async function fetchData(refresh: boolean): Promise<boolean> {
   let r: Response;
   try { r = await fetch('/api/data' + (refresh ? '?refresh=1' : ''), { credentials: 'same-origin' }); } catch (e) {

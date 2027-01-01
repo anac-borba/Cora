@@ -23,6 +23,7 @@ O app não tem nenhum caminho de código que movimente dinheiro: ele só faz con
 | Notificações lidas no caminho | Conteúdo cifrado para o aparelho (RFC 8291); a Apple só transporta. A inscrição fica trancada no Redis, e quem sai ou tem o aparelho encerrado deixa de receber | `avisos.test.ts` |
 | Usar o servidor para chamar outros endereços | As inscrições só valem para os serviços de push da Apple, do Google, da Mozilla e da Microsoft | `avisos.test.ts` |
 | Vazamento do banco de dados no Upstash | Metas, categorias, lançamentos, o histórico dos meses fechados e a chave do código trancados com AES-256-GCM. A chave deriva de `SESSION_SECRET`, que só existe na Vercel | `protecao.test.ts` |
+| Alguém pegar a chave do atalho do iPhone | Ela só acrescenta lançamentos, não lê nada e não abre sessão. Fica no banco só como resumo SHA-256, com limite de 30 lançamentos por hora, e deixa de valer ao trocar ou desligar | `atalho.test.ts` |
 | Google deduzir onde a pessoa compra | Os logos são buscados pelo servidor, com sessão e sem repassar IP nem cookies | `protecao.test.ts` |
 | Forjar ou alterar a sessão | Cookie assinado com HMAC-SHA256, com validade de 30 dias | `api.test.ts` |
 | Roubar a sessão por script (XSS) | Cookie `HttpOnly`, CSP sem scripts de fora nem embutidos e textos do banco escapados antes de ir para a tela | `api.test.ts` (cookie) |

@@ -37,7 +37,7 @@ export const catLabel = (id: string): string => (id === NOCAT ? NOCAT : catName(
 export const catColor = (id: string): string => (CATMAP[id] && HEX.test(CATMAP[id].color) ? CATMAP[id].color : '#D97706');
 export const catOf = (t: Tx): string => t.category || NOCAT;
 const defaultStore = armazenamento.defaultStore;
-export const state: Estado = { chat: [], tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, q: '', showAll: false, cal: { off: 0, sort: 'date' }, volta: 'inicio', sim: { valor: '2000', juros: '0', desc: '0', pay: 'card12' } };
+export const state: Estado = { chat: [], tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, q: '', showAll: false, cal: { off: 0, sort: 'date' }, volta: 'inicio', sim: { n: '12', valor: '2000', juros: '0', desc: '0', pay: 'card12' } };
 export let DATA = null as unknown as Dados;
 export let STORE: Guardado = defaultStore();
 export let TX: Tx[] = [];
@@ -127,7 +127,12 @@ export function saldoEmConta(): number | null {
   return s.length ? s.reduce((a, v) => a + v, 0) : null;
 }
 export const guessCat = (desc: string): string => suggestCategory(desc, TX, (id) => !!CATMAP[id]) || '';
-export const invCfg = (): Guardado['invest'] => Object.assign({ rate: 13, monthly: null }, STORE.invest || {});
+let cdi = 0;
+try { cdi = Number(localStorage.getItem('mg-cdi')) || 0; } catch { cdi = 0; }
+export function setCdi(v: number): void { cdi = v; try { localStorage.setItem('mg-cdi', String(v)); } catch { return; } }
+/** A taxa é a que a pessoa digitou ou, sem isso, o CDI de hoje. */
+export const taxaMinha = (): boolean => !!STORE.invest?.mine || (STORE.invest?.rate ?? 13) !== 13;
+export const invCfg = (): Guardado['invest'] => { const c = Object.assign({ rate: 13, monthly: null }, STORE.invest || {}); return taxaMinha() || !cdi ? c : { ...c, rate: cdi }; };
 export function surplusAvg(): number | null {
   const rows: number[] = [];
   for (let i = 1; i <= 3; i++) {

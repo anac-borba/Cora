@@ -36,10 +36,10 @@ export default async function handler(req: Req, res: Res): Promise<void> {
     if (!peguei) return send(res, 200, { ok: true });
     for (const l of lista) {
       const marca = 'cora:avisos:foi:' + crypto.createHash('sha256').update(l.id).digest('base64url').slice(0, 22);
-      if ((await cmd(c, ['SET', marca, '1', 'NX', 'EX', 45 * DIA])).result !== 'OK') continue;
+      if ((await cmd(c, ['SET', marca, '1', 'NX', 'EX', 400 * DIA])).result !== 'OK') continue;
       let chegou = false;
       for (const i of quem) {
-        try { if (await enviar(i.sub, { titulo: l.titulo[i.lingua], texto: l.texto[i.lingua], tag: l.id })) chegou = true; else await apagar(c, i); } catch (e) { console.error('aviso não enviado', e instanceof Error ? e.message : ''); }
+        try { if (await enviar(i.sub, { titulo: l.titulo[i.lingua], texto: l.texto[i.lingua], tag: l.id, ir: l.ir })) chegou = true; else await apagar(c, i); } catch (e) { console.error('aviso não enviado', e instanceof Error ? e.message : ''); }
       }
       if (!chegou) await cmd(c, ['DEL', marca]);
     }

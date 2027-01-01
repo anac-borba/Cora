@@ -68,7 +68,9 @@ export interface Guardado {
   names?: Mapa<string>;
   shares?: Mapa<number>;
   onlyCat?: Mapa<string>;
-  invest: { rate: number; monthly: number | null };
+  limits?: Mapa<number>;
+  yearly?: Mapa<boolean>;
+  invest: { rate: number; monthly: number | null; mine?: boolean };
   look: Visual;
 }
 
@@ -94,11 +96,12 @@ export type Pedido =
   | { type: 'parc'; amount: number; n: number; desc: string; ago: number }
   | { type: 'income'; amount: number; desc: string; method: string | null; ago: number }
   | { type: 'save'; amount: number; term: string }
+  | { type: 'limit'; amount: number; term: string }
   | { type: 'split'; term: string; n: number }
   | { type: 'del'; term: string }
   | { type: 'recat'; term: string; cat: string }
   | { type: 'sum'; term: string; per?: Periodo }
-  | { type: 'sim'; amount: number | null }
+  | { type: 'sim'; amount: number | null; n?: number }
   | { type: 'fit'; amount: number; desc: string }
   | { type: 'add'; amount: number; desc: string; method: string | null; ago: number; split?: number };
 export type Resposta = Recibo | { type: 'add'; id: string; guess?: boolean } | { type: 'adds'; ids: string[]; guess?: boolean } | { type: 'feito'; say: string; tx?: string; volta?: string } | Extract<Pedido, { type: 'sum' | 'sim' | 'fit' }>;
@@ -107,7 +110,7 @@ export interface Mensagem { w: 'u' | 'p'; t?: string; id?: string | null; r?: Re
 export type Aba = 'inicio' | 'gastos' | 'simular' | 'penny' | 'fixos' | 'calendario' | 'invest' | 'config';
 export type Grupo = 'methods' | 'cats' | 'days';
 export type Filtros = Record<Grupo, string[]>;
-export interface Simulacao { valor: string; juros: string; desc: string; pay: string }
+export interface Simulacao { n: string; valor: string; juros: string; desc: string; pay: string }
 export interface Estado {
   chat: Mensagem[];
   tab: Aba;

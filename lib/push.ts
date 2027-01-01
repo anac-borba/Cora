@@ -39,7 +39,7 @@ export function trancar(texto: string, keys: Inscricao['keys'], par?: { privada:
 }
 
 /** Devolve false quando o aparelho cancelou a inscrição e ela pode ser apagada. */
-export async function enviar(i: Inscricao, aviso: { titulo: string; texto: string; tag: string }): Promise<boolean> {
+export async function enviar(i: Inscricao, aviso: { titulo: string; texto: string; tag: string; ir?: string }): Promise<boolean> {
   const v = vapid(), parte = (o: object): string => Buffer.from(JSON.stringify(o)).toString('base64url');
   const corpo = parte({ typ: 'JWT', alg: 'ES256' }) + '.' + parte({ aud: new URL(i.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://github.com/anac-borba/Cora' });
   const assinatura = crypto.sign('sha256', Buffer.from(corpo), { key: crypto.createPrivateKey({ key: v.jwk, format: 'jwk' }), dsaEncoding: 'ieee-p1363' }).toString('base64url');

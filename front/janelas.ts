@@ -3,6 +3,7 @@ import { calIcon, slideHtml } from './blocos';
 import { catColor, catLabel, catsList, isFixedTx, NOCAT, PALETTE, state, STORE, TX } from './estado';
 import { t as T } from './idioma';
 import { DOWN, UP } from './telas/config';
+import { anuais } from './planos';
 import { nameFor } from './servicos';
 import { filteredTx, METHODS } from './telas/gastos';
 import { $, $$, BRL, campo, dShort, esc, mName, pad, TODAY } from './util';
@@ -74,6 +75,15 @@ export async function openAparelhos(): Promise<void> {
     (a.este ? '' : '<button type="button" class="btn small" data-act="encerrar-aparelho" data-id="' + esc(a.id) + '" aria-label="Encerrar ' + esc(a.nome) + '">Encerrar</button>') + '</div>').join('') + '</div>',
     '<button type="button" class="btn danger" data-act="encerrar-outros">Encerrar os outros</button>');
 }
+export async function openCopias(): Promise<void> {
+  const acoes = '<div class="actions">' + cancelBtn + '<button type="button" class="btn primary" data-act="escolher-arquivo">Escolher arquivo</button></div>';
+  const corpo = (html: string): void => { openDlg('<h2>Restaurar</h2>' + html + acoes); dlg().dataset.v = 'copias'; };
+  corpo('<p class="muted">Carregando…</p>');
+  let dias: string[] = [];
+  try { const r = await fetch('/api/store?copias=1', { credentials: 'same-origin' }); dias = (await r.json()).dias || []; } catch { dias = []; }
+  if (!dlg().open || dlg().dataset.v !== 'copias') return;
+  corpo(dias.length ? '<p class="muted small">O Cora guarda uma cópia por dia das suas anotações, por 30 dias.</p><div class="cf-list">' + dias.map((d) => '<div class="cl-r"><div class="cl-n"><span>' + esc(dShort(d)) + '</span></div><button type="button" class="btn small" data-act="restaurar-copia" data-id="' + esc(d) + '">Voltar a este dia</button></div>').join('') + '</div>' : '<p class="muted small">Ainda não há cópias automáticas. Você pode usar um arquivo de backup.</p>');
+}
 const catOptions = (sel: string): string => '<option value="">Sem categoria</option>' + catsList().map((c) => '<option value="' + esc(c.id) + '"' + (c.id === sel ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
 
 export function openAdd(type: string, pre?: Cupom | null): void {
@@ -110,6 +120,7 @@ export function openTx(id: string): void {
       : income ? '' : '<label class="lbl" for="t-parte">Minha parte (R$)</label><input id="t-parte" class="input" inputmode="decimal" autocomplete="off" placeholder="' + valor(t.total || t.amount) + '" value="' + (t.total ? valor(t.amount) : '') + '">') +
     '<label class="lbl" for="t-note">Descritivo (opcional)</label><input id="t-note" class="input" maxlength="80" autocomplete="off" placeholder="' + (income ? 'Ex.: meu pai me emprestou' : 'Ex.: presente da minha mãe') + '" value="' + esc(t.note || '') + '">' +
     (income ? '' : '<div class="tx-l"><span>Gasto fixo</span>' + (parcelada ? '<small>Parcela ' + t.inst!.n + ' de ' + t.inst!.total + '</small>' : chave('toggle-fixed', 'Gasto fixo', isFixedTx(t), ' data-id="' + esc(id) + '"')) + '</div>' +
+      (parcelada || t.manual ? '' : '<div class="tx-l"><span>Todo ano</span>' + chave('toggle-year', 'Todo ano', anuais(TX, STORE.yearly || {}, TODAY).some((a) => a.key === t.key), ' data-id="' + esc(id) + '"') + '</div>') +
       '<details class="tx-c"><summary class="tx-l"><span>Categoria</span><small><i class="dot" style="background:' + catColor(t.category || NOCAT) + '"></i>' + esc(catLabel(t.category || NOCAT)) + '</small></summary>' +
       (t.manual ? '' : '<div class="tx-l"><span>Mudar também as parecidas</span>' + chave('chave', 'Mudar também as parecidas', !(STORE.onlyCat || {})[t.id], ' id="t-todas"') + '</div>') +
       '<div class="cat-grid">' + catsList().map((c) => '<button type="button" class="btn" data-act="setcat" data-id="' + esc(id) + '" data-cat="' + esc(c.id) + '" aria-pressed="' + (t.category === c.id) + '"><span class="dot" style="margin:0;background:' + catColor(c.id) + '"></span>' + esc(c.name) + '</button>').join('') + '</div>' +
@@ -145,6 +156,7 @@ export function openCatEdit(id: string): void {
   const c = catsList().find((x) => x.id === id) || { id: '', name: '', color: PALETTE[Math.floor(Math.random() * PALETTE.length)]! };
   openDlg('<h2>' + (id ? 'Editar categoria' : 'Nova categoria') + '</h2><form id="fCat" data-id="' + esc(c.id) + '"' + (back ? ' data-back="1"' : '') + '>' +
     '<label class="lbl" for="c-name">Nome</label><input id="c-name" class="input" required maxlength="24" autocomplete="off" value="' + esc(c.name) + '">' +
+    '<label class="lbl" for="c-lim">Limite por mês (opcional)</label><input id="c-lim" class="input" inputmode="decimal" autocomplete="off" value="' + esc(String((STORE.limits || {})[c.id] || '').replace('.', ',')) + '">' +
     '<span class="lbl">Cor</span><div class="swatches" id="swatches">' + swatchesHtml(c.color) + '</div>' +
     '<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><label class="lbl" for="c-color" style="margin:0">Outra cor</label><input id="c-color" type="color" value="' + c.color + '"></div>' +
     '<input type="hidden" id="c-hex" value="' + c.color + '">' +

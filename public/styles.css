@@ -1584,3 +1584,6 @@ body{--pt:#C4C4CB}
   .head .h-back:not(.mini){position:static;flex:0 0 auto;height:44px;margin:0!important;padding:0 8px!important;order:0}
 }
 .pc-v .cur{margin-right:.18em}
+button.hh-v{display:block;width:100%;border:0;padding:0;background:none;color:inherit;font-family:inherit;text-align:center;cursor:pointer}
+.at-v{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.pc-v+.pt-l,.pc-v+ul{margin-top:10px}

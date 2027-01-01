@@ -10,6 +10,7 @@ window.fetch = async (input, init) => {
   switch (url.pathname) {
     case '/api/data': return json(demoData());
     case '/api/store': return json({ mode: 'local' });
+    case '/api/lancar': return json({ pode: false, ligado: false });
     case '/api/aparelhos': return json({ mode: 'local' });
     case '/api/codigo': return json({ disponivel: false, ligado: false });
     case '/api/avisos': return json({ chave: null });

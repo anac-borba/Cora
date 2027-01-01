@@ -2,16 +2,18 @@ import type { Aba, Grupo, Guardado, Lancamento, Simulacao } from './tipos';
 import type { Botao, Tx } from './tipos';
 import * as exportar from './exportar';
 import * as idioma from './idioma';
+import { abrirAlvo } from './alvo';
 import { applyTheme } from './aparencia';
+import { abrirAtalho, criarAtalho, desligarAtalho } from './atalho';
 import { toast } from './avisos';
 import { dayLabel } from './blocos';
 import { addM, diffM, parseNum, priceChanges } from './calc';
 import { addExpense, enviarAgora, guardarParaAbrir, idDoLancamento, moveCat, novoId, saveNote, saveStore, syncNow, undoable } from './dados';
-import { budgetValue, byCat, catColor, catLabel, catsList, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
+import { budgetValue, byCat, catColor, catLabel, catsList, DATA, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
 import { mudarCodigo } from './codigo';
 import { faceDisable, faceEnable, faceLogin, setFaceUi } from './faceid';
 import { t as T } from './idioma';
-import { closeDlg, closeSheet, dlg, openAdd, openAparelhos, openB, openCatEdit, openCats, openFilter, openGoal, openRemoved, openTx, openValue, pedirSenha, reopenDlg, setPickedColor } from './janelas';
+import { closeDlg, closeSheet, dlg, openAdd, openAparelhos, openB, openCatEdit, openCats, openCopias, openFilter, openGoal, openRemoved, openTx, openValue, pedirSenha, reopenDlg, setPickedColor } from './janelas';
 import { render } from './render';
 import { nameFor } from './servicos';
 import { mediasPorCategoria, relatorioDoMes } from './relatorio';
@@ -19,10 +21,19 @@ import { apagarInstantaneo } from './instantaneo';
 import { mudarAvisos } from './notificar';
 import { calGo, closePop, openPop, sortCal } from './telas/calendario';
 import { txListHtml } from './telas/gastos';
-import { askPenny, mudarCategoria, PQ, readReceipt, receiptOf } from './telas/penny';
-import { $, BRL, campo, CUR, dShort, esc, mLong, perto, TODAY } from './util';
+import { askPenny, mudarCategoria, nomeDaPergunta, readReceipt, receiptOf } from './telas/penny';
+import { lembretes } from '../lib/lembretes';
+import type { AppData } from '../lib/types';
+import { proximas } from './telas/calendario';
+import { $, BRL, campo, CUR, dShort, esc, esconder, mLong, oculto, perto, reais, semValor, TODAY } from './util';
 import type { Mapa } from './tipos';
 
+function restaurar(st: Partial<Guardado>, pergunta: string): void {
+  if (!confirm(T(pergunta))) return;
+  const before = JSON.stringify(STORE);
+  closeDlg(); setStore(st); saveStore();
+  toast({ title: 'Backup restaurado', tone: 'success', duration: 5200, action: { label: 'Desfazer', fn: () => { setStore(JSON.parse(before)); saveStore(); } } });
+}
 function goList(setup: () => void): void {
   setup(); state.tab = 'gastos'; state.showAll = false; render();
   const el = $('#txcard');
@@ -94,6 +105,7 @@ export const actions: Record<string, Acao> = {
   gocat: (el) => { goList(() => { state.dir = 'out'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [el.dataset.cat], days: [] }; }); },
   gomethod: (el) => { closeSheet(); goList(() => { state.dir = 'out'; state.filter = el.dataset.id; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
   goin: () => { goList(() => { state.dir = 'in'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
+  alvo: (el) => { closeSheet(); abrirAlvo(el.dataset.id); },
   'goto-uncat': () => { goList(() => { state.dir = 'out'; state.filter = 'uncat'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
   'cal-prev': () => calGo(-1),
   'cal-next': () => calGo(1),
@@ -103,10 +115,15 @@ export const actions: Record<string, Acao> = {
   'cal-close': () => closePop(true),
   'cal-sort': () => sortCal(),
   'sheet-x': () => closeSheet(),
-  ask: (el) => { el.dataset.id === 'sim' ? askPenny(null, 'Simular uma compra', { type: 'sim', amount: null }) : askPenny(el.dataset.id, (PQ.find((q) => q[0] === el.dataset.id) || [0, ''])[1]); if (el.dataset.id === 'reg') campo('#pnq').focus(); },
+  ask: (el) => { el.dataset.id === 'sim' ? askPenny(null, 'Simular uma compra', { type: 'sim', amount: null }) : askPenny(el.dataset.id, nomeDaPergunta(el.dataset.id)); if (el.dataset.id === 'reg') campo('#pnq').focus(); },
   bells: () => {
     const unc = expenseIn(CUR).filter((t) => !t.category).length, pcs = priceChanges(TX, CUR);
-    const rows: string[] = [];
+    const rows: string[] = [], lg = idioma.get(), vence = proximas(7);
+    lembretes(DATA as unknown as AppData, STORE, TODAY).filter((l) => !/^(conta|reajuste):/.test(l.id)).slice(0, 5).forEach((l) => {
+      const corpo = '<b translate="no">' + esc(semValor(l.titulo[lg])) + '</b><small translate="no">' + esc(semValor(l.texto[lg])) + '</small>';
+      rows.push(l.ir ? '<button type="button" class="bl" data-act="alvo" data-id="' + esc(l.ir) + '">' + corpo + '</button>' : '<div class="bl">' + corpo + '</div>');
+    });
+    vence.slice(0, 3).forEach((x) => rows.push('<button type="button" class="bl" data-act="alvo" data-id="week"><b translate="no">' + esc(nameFor(x.desc)) + ' · ' + BRL(x.amount) + '</b><small>vence ' + (x.iso === TODAY ? 'hoje' : 'dia ' + x.d) + '</small></button>'));
     if (unc) rows.push('<button type="button" class="bl" data-act="goto-uncat"><b>' + unc + (unc > 1 ? ' compras sem categoria' : ' compra sem categoria') + '</b><small>Classifique uma vez e o app lembra</small></button>');
     pcs.slice(0, 3).forEach((p) => rows.push('<div class="bl"><b>' + esc(p.desc) + (p.to > p.from ? ' subiu ' : ' baixou ') + Math.abs(p.pct) + '%</b><small>de ' + BRL(p.from) + ' para ' + BRL(p.to) + '</small></div>'));
     const li = incomeIn(CUR).slice().sort((x, y) => String(y.date).localeCompare(String(x.date)))[0];
@@ -149,7 +166,7 @@ export const actions: Record<string, Acao> = {
   'restore-key': (el) => { if (STORE.hideKeys) delete STORE.hideKeys[el.dataset.key]; saveStore(); reopenDlg(); },
   'cat-up': (el) => { moveCat(el.dataset.id, -1); reopenDlg(); },
   'cat-down': (el) => { moveCat(el.dataset.id, 1); reopenDlg(); },
-  rate: () => openValue('fRate', 'Rendimento estimado', 'Percentual bruto ao ano usado nas previsões. Confira a taxa do seu Cofrinho no app do Itaú.', String(invCfg().rate).replace('.', ','), '', 'Taxa (% ao ano)'),
+  rate: () => openValue('fRate', 'Rendimento estimado', 'Percentual bruto ao ano usado nas previsões. Confira a taxa do seu Cofrinho no app do Itaú.', String(invCfg().rate).replace('.', ','), '<button type="button" class="btn" data-act="taxa-auto">Usar o CDI</button>', 'Taxa (% ao ano)'),
   aporte: () => openValue('fAporte', 'Aporte mensal planejado', 'Quanto você pretende guardar por mês. No modo automático, o app usa a sobra média entre entradas e gastos.', plannedMonthly().v, '<button type="button" class="btn" data-act="aporte-auto">Automático</button>', 'Valor por mês (R$)'),
   'aporte-auto': () => { STORE.invest = Object.assign(invCfg(), { monthly: null }); closeDlg(); saveStore(); },
   'set-theme': (el) => { applyTheme(el.dataset.id); render(); },
@@ -179,6 +196,27 @@ export const actions: Record<string, Acao> = {
     saveStore();
   },
   'undo-entry': (el) => { const ids = el.dataset.id.split(','); STORE.manual = (STORE.manual || []).filter((m) => !ids.includes(m.id)); saveStore(); },
+  ocultar: () => { esconder(!oculto); render(); if (state.tab === 'inicio') toast({ title: oculto ? 'Valores escondidos' : 'Valores à mostra', duration: 1600 }); },
+  atalho: () => abrirAtalho(),
+  'atalho-criar': () => criarAtalho(),
+  'atalho-fim': () => desligarAtalho(),
+  copiar: async (el) => { try { await navigator.clipboard.writeText(el.dataset.v); el.textContent = 'Copiado'; } catch { toast({ title: 'Não consegui copiar', duration: 2400 }); } },
+  'restaurar-copia': async (el) => {
+    try {
+      const r = await fetch('/api/store?copia=' + el.dataset.id, { credentials: 'same-origin' });
+      if (!r.ok) throw new Error('copia');
+      restaurar((await r.json()).store, 'Voltar ao que era nesse dia? O que você anotou depois sai.');
+    } catch { toast({ title: 'Não consegui restaurar', message: 'Tente de novo em instantes.', tone: 'danger' }); }
+  },
+  'escolher-arquivo': () => { $('#backupFile').click(); },
+  'toggle-year': (el) => {
+    const t = TX.find((x) => x.id === el.dataset.id);
+    if (!t) return;
+    const liga = el.getAttribute('aria-checked') !== 'true';
+    STORE.yearly = { ...STORE.yearly, [t.key]: liga };
+    el.setAttribute('aria-checked', String(liga)); saveStore();
+  },
+  'taxa-auto': () => { STORE.invest = { rate: 13, monthly: STORE.invest?.monthly ?? null }; closeDlg(); saveStore(); },
   chave: (el) => el.setAttribute('aria-checked', String(el.getAttribute('aria-checked') !== 'true')),
   'nova-conversa': () => { state.chat = []; render(); guardarParaAbrir(); $('#scroll').scrollTop = 0; },
   'cat-fila': (el) => { const t = TX.find((x) => x.id === el.dataset.id); if (t) { mudarCategoria(t, el.dataset.cat, true); saveStore(); } },
@@ -201,16 +239,16 @@ export const actions: Record<string, Acao> = {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cora-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     return true;
   } }),
-  'restore-backup': () => { $('#backupFile').click(); },
-  'report-pdf': () => {
-    const ym = state.month, gastos = expenseIn(ym), entradas = incomeIn(ym);
+  'restore-backup': () => openCopias(),
+  'report-pdf': (el) => {
+    const ym = el.dataset.ym || state.month, gastos = expenseIn(ym), entradas = incomeIn(ym);
     if (!gastos.length && !entradas.length) { toast({ title: 'Nada para mostrar neste mês', duration: 2400 }); return; }
     const antes = [1, 2, 3].map((i) => expenseIn(addM(ym, -i))).filter((l) => l.length), medias: Mapa<number> = {};
     antes.forEach((l) => byCat(l).forEach(([c, v]) => { medias[c] = (medias[c] || 0) + v / antes.length; }));
     const bytes = relatorioDoMes({
       nomeDoMes: mLong(ym), idioma: idioma.locale(), gastos, entradas, combinado: budgetValue(),
       categorias: mediasPorCategoria(byCat(gastos), medias, catLabel, catColor), fixos: gastos.filter(isFixedTx)
-    }, { T, valor: BRL, dia: dShort, nome: nameFor });
+    }, { T, valor: reais, dia: dShort, nome: nameFor });
     salvarArquivo(new Blob([bytes as BlobPart], { type: 'application/pdf' }), 'cora-' + ym + '.pdf');
     toast({ title: 'Relatório pronto', message: mLong(ym), tone: 'success', duration: 2400 });
   },
@@ -244,10 +282,7 @@ document.addEventListener('change', (e) => {
         if (!(await pedirSenha({ titulo: 'Restaurar backup', texto: 'Digite a senha deste arquivo.', botao: 'Abrir', tentar: async (senha) => { st = await exportar.abrirBackup(txt, senha); return true; } }))) return;
       } else st = exportar.parseBackup(txt);
       if (!st) return;
-      if (!confirm(T('Restaurar este backup? Os lançamentos, categorias e metas de agora serão substituídos pelos do arquivo.'))) return;
-      const before = JSON.stringify(STORE);
-      setStore(st); saveStore();
-      toast({ title: 'Backup restaurado', tone: 'success', duration: 5200, action: { label: 'Desfazer', fn: () => { setStore(JSON.parse(before)); saveStore(); } } });
+      restaurar(st, 'Restaurar este backup? Os lançamentos, categorias e metas de agora serão substituídos pelos do arquivo.');
     }).catch((err) => toast({ title: 'Não consegui restaurar', message: err instanceof Error ? err.message : 'Arquivo inválido.', tone: 'danger', duration: 6000 }));
     return;
   }
@@ -281,7 +316,7 @@ document.addEventListener('submit', (e) => {
     closeDlg(); saveStore();
   } else if (f.id === 'fRate') {
     const v = parseNum(campo('#v-val').value);
-    STORE.invest = Object.assign(invCfg(), { rate: v > 0 && v <= 100 ? v : 13 });
+    STORE.invest = Object.assign(invCfg(), v > 0 && v <= 100 ? { rate: v, mine: true } : { rate: 13, mine: false });
     closeDlg(); saveStore();
   } else if (f.id === 'fAporte') {
     STORE.invest = Object.assign(invCfg(), { monthly: parseNum(campo('#v-val').value) });
@@ -298,6 +333,9 @@ document.addEventListener('submit', (e) => {
     const i = l.findIndex((c) => c.id === id);
     if (i >= 0) { l[i].name = name; l[i].color = color; }
     else l.push({ id: 'c' + Date.now().toString(36), name, color });
+    const limite = parseNum(campo('#c-lim').value), tetos = { ...STORE.limits }, alvo = id || l[l.length - 1]!.id;
+    if (limite > 0) tetos[alvo] = limite; else delete tetos[alvo];
+    STORE.limits = tetos;
     STORE.cats = l;
     const back = f.dataset.back;
     closeDlg(); saveStore(); if (back) openCats();

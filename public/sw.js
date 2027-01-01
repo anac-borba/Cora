@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'cora-shell-v66';
+const CACHE = 'cora-shell-v67';
 const ESPERA = 1200;
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'playfair.ttf', 'fontes/gabarito.woff2', 'fontes/familjen-grotesk-600.woff2', 'entrar-dia.webp', 'entrar-noite.webp'];
 
@@ -30,12 +30,17 @@ self.addEventListener('push', (e) => {
   let a = {};
   try { a = e.data.json(); } catch { a = {}; }
   e.waitUntil(Promise.all([
-    self.registration.showNotification(a.titulo || 'Cora', { body: a.texto || '', tag: a.tag, icon: 'icon-192.png' }),
+    self.registration.showNotification(a.titulo || 'Cora', { body: a.texto || '', tag: a.tag, icon: 'icon-192.png', data: { ir: a.ir || '' } }),
     a.tag !== 'ligados' && 'setAppBadge' in navigator ? navigator.setAppBadge().catch(() => { }) : null
   ]));
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => (l[0] ? l[0].focus() : self.clients.openWindow('./'))));
+  const ir = (e.notification.data && e.notification.data.ir) || '';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => {
+    if (!l[0]) return self.clients.openWindow(ir ? './?ir=' + encodeURIComponent(ir) : './');
+    l[0].postMessage({ ir });
+    return l[0].focus();
+  }));
 });

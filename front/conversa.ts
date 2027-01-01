@@ -148,7 +148,10 @@ export function parseMessage(text: string, hoje = hojeIso()): Pedido | null {
     return m ? tidy(Array.from(from).slice(m.index, m.index + m[0].length).join('')) : c;
   };
 
-  if (/\bsimul/.test(s)) return { type: 'sim', amount: findAmount(s)?.v ?? null };
+  const sim = /\bsimul/.test(s) ? VEZES.exec(s) : null;
+  if (/\bsimul/.test(s)) { const n = sim ? Number(sim[1]) : 0, v = findAmount(sim ? s.replace(sim[0], ' ') : s)?.v ?? null; return { type: 'sim', amount: v && sim?.[2] ? v * n : v, ...(n > 1 && n <= MAX_PARCELAS && { n }) }; }
+  const teto = /\blimite\b|\blimit\b/.test(s) && !/\?|cart/.test(s) ? findAmount(s) : null;
+  if (teto) return { type: 'limit', amount: teto.v, term: clean(s.replace(teto.raw, ' ').replace(/\b(?:limite|limit|quero|coloca|poe|define|set|por mes|a month|mensal)\b/g, ' ')) };
   const apaga = /^(?:(?:por favor|pode|please)\s+)?(?:apag|delet|desfaz|desfa[zc]|remov|exclu|undo)\w*\s*(.*)$/.exec(s);
   if (apaga) return { type: 'del', term: clean(apaga[1]!.replace(/\b(?:gasto|lancamento|compra|entrada|expense|entry|purchase)\b/g, ' ')) };
   const muda = /^(?:(?:por favor|pode|please)\s+)?(?:muda|mude|mudar|troca|troque|trocar|coloca|coloque|colocar|poe|passa|passe|change|move|put)\s+(.+?)\s+(?:para|pra|pro|em|to|as|in)\s+(?:a\s+categoria\s+)?(.+)$/.exec(s);
@@ -171,7 +174,7 @@ export function parseMessage(text: string, hoje = hojeIso()): Pedido | null {
     cut(DIVIDI); if (gente) cut(PESSOAS); cut(/\s(?:com|with)\s.*$/);
     return { type: 'split', term: rest(), n: gente ? NUMEROS[gente[1]!] || Number(gente[1]) : 2 };
   }
-  if (parcelado && FIT.test(s)) return { type: 'sim', amount: x![2] ? Math.round(amt.v * n * 100) / 100 : amt.v };
+  if (parcelado && FIT.test(s)) return { type: 'sim', amount: x![2] ? Math.round(amt.v * n * 100) / 100 : amt.v, n };
   for (let i = amt.at; i < amt.at + amt.raw.length; i++) mask[i] = ' ';
 
   if (FIT.test(s)) {
@@ -220,6 +223,12 @@ export function matchQuestion(text: string): string {
   const t = strip(text);
   if (/\bsaldo\b|tenho n[ao] (?:minha )?(?:conta|banco)|\bbalance\b|in my account/.test(t)) return 'balance';
   if (/sem categoria|arruma|uncategor/.test(t)) return 'uncat';
+  if (/fatura|limite|\bstatement\b|credit card/.test(t)) return 'bill';
+  if (/parcel|installment/.test(t)) return 'inst';
+  if (/retrospectiva|resumo d[oe] (?:ano|20)|como foi (?:o ano|20\d\d|o meu ano|meu ano)|\bmeu 20\d\d|year in review/.test(t)) return 'year';
+  if (/anua(?:l|is)|por ano\b|yearly|annual/.test(t)) return 'annual';
+  if (/como foi|fechou|fechamento|how was/.test(t)) return 'close';
+  if (/comprometid|mes que vem|proxim\w+ mes|next month|already committed/.test(t)) return 'next';
   if (/\bfix[oa]s?\b|recorren|\brecurring\b|\bfixed\b/.test(t)) return 'fixed';
   if (/guardad|guardei|\bmetas?\b|cofrinho|\bsaved\b|\bgoals?\b/.test(t)) return 'saved';
   if (/categori|categor(?:y|ies)/.test(t)) return 'cats';

@@ -128,6 +128,8 @@ async function main(): Promise<void> {
       return resposta.test(await page.locator('.pn-msgs .bp').last().innerText());
     };
     check(await fala('quanto tenho na conta?', /fim do mês/), 'Penny responde o saldo');
+    check(await fala('quanto vem na fatura?', /fatura/i) && await fala('quanto já gastei do mês que vem?', /já têm dono/) && await fala('retrospectiva', /Este foi o seu 2026/), 'Penny traz a fatura, os próximos meses e o ano');
+    check(await fala('limite de 600 para alimentação', /limite de Alimentação agora é/), 'Penny define um limite por categoria');
     check(await fala('gastei 30 na padaria e 20 no uber', /Anotei 2 gastos/), 'dois gastos na mesma frase viram dois lançamentos');
     check(await fala('muda o uber para lazer', /Uber agora é Lazer/), 'Penny troca a categoria');
     check(await fala('dividi a padaria', /15,00, a sua parte de R\$\s30,00/), 'Penny divide uma compra');
@@ -139,6 +141,9 @@ async function main(): Promise<void> {
     await page.locator('[data-act=goto-sim]').last().click();
     check(await page.inputValue('#s-valor') === '2000', 'o valor segue para o simulador completo');
     await page.click('.dock [data-tab=inicio]');
+    await page.click('.hh-v');
+    check(!/\d,\d\d/.test(await page.locator('.dash').innerText()), 'um toque esconde todos os valores do Início');
+    await page.click('.hh-v');
     await page.click('.h-av');
     await page.click('[data-act=set-lang][data-id=en]');
     check(/Security/.test(await page.locator('#view').innerText()), 'app troca para inglês');

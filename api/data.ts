@@ -28,12 +28,26 @@ async function syncItems(req: Req, res: Res, c: pluggy.Creds): Promise<void> {
   return send(res, 200, { status, updatedAt });
 }
 
+let taxa: { at: number; v: number } | null = null;
+/** CDI ao ano, série 4389 do Banco Central. Passa pelo servidor porque o app só fala com o próprio endereço. */
+async function cdiHoje(): Promise<number | null> {
+  if (taxa && Date.now() - taxa.at < 12 * 3600_000) return taxa.v;
+  try {
+    const r = await fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.4389/dados/ultimos/1?formato=json', { signal: AbortSignal.timeout(6000) });
+    const v = Number((await r.json() as Array<{ valor?: string }>)[0]?.valor);
+    if (v > 0 && v < 100) taxa = { at: Date.now(), v };
+  } catch { return taxa?.v ?? null; }
+  return taxa?.v ?? null;
+}
+
 export default async function handler(req: Req, res: Res): Promise<void> {
   const sync = /(^|[?&])sync=(start|status)/.test(req.url || '');
   if (req.method !== 'GET' && !(sync && req.method === 'POST')) return send(res, 405, { error: 'method' });
   if (!(await sessaoAtiva(req))) return send(res, 401, { error: 'auth' });
 
   if (process.env.DEMO === '1') return send(res, 200, sync ? { started: true, status: 'UPDATED', updatedAt: new Date().toISOString() } : demoData());
+
+  if (/(^|[?&])taxa=1/.test(req.url || '')) return send(res, 200, { cdi: await cdiHoje() });
 
   const c = pluggy.creds();
   if (c.missing.length) return send(res, 500, { error: 'config', missing: c.missing });

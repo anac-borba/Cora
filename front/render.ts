@@ -1,6 +1,6 @@
 import type { Aba } from './tipos';
 import { applyLook, lookNow } from './aparencia';
-import { DATA, expenseIn, offlineAt, state, TX } from './estado';
+import { DATA, expenseIn, offlineAt, state } from './estado';
 import { locale as LOC } from './idioma';
 import { closePop, viewCalendario } from './telas/calendario';
 import { viewConfig } from './telas/config';
@@ -8,7 +8,7 @@ import { viewFixos } from './telas/fixos';
 import { viewGastos } from './telas/gastos';
 import { startBubble, stopBubble, viewInicio } from './telas/inicio';
 import { viewInvest } from './telas/invest';
-import { PQ, viewPenny } from './telas/penny';
+import { perguntas, viewPenny } from './telas/penny';
 import { viewSimular } from './telas/simular';
 import { $, $$, CUR, esc, mLong, money, mShort, reduceMotion, TODAY } from './util';
 
@@ -68,7 +68,7 @@ export function render(): void {
   document.body.classList.remove('dock-off'); document.body.classList.toggle('on-home', state.tab === 'inicio'); document.body.classList.toggle('on-penny', state.tab === 'penny'); document.body.classList.toggle('on-cal', state.tab === 'calendario'); document.body.classList.toggle('on-cfg', state.tab === 'config');
   $$('#dock [data-tab]').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === (shown === 'gastos' ? 'calendario' : shown) ? 'page' : 'false'));
   $('#pnIn').hidden = state.tab !== 'penny';
-  $('#pnChips').innerHTML = (TX.some((t) => t.kind === 'expense' && !t.category) ? [PQ[0]!, ['uncat', 'Arrumar categorias'] as [string, string], ...PQ.slice(1)] : PQ).map((q) => '<button type="button" class="chip-q" data-act="ask" data-id="' + q[0] + '">' + q[1] + '</button>').join('');
+  $('#pnChips').innerHTML = perguntas().map((q) => '<button type="button" class="chip-q" data-act="ask" data-id="' + q[0] + '">' + q[1] + '</button>').join('');
   { const un = expenseIn(CUR).filter((t) => !t.category).length; $('#bellDot').hidden = !un; }
   $('#subtitle').textContent = DATA.meta.demo ? 'Dados de exemplo' : 'Itaú';
   const views: Record<Aba, () => string> = { inicio: viewInicio, gastos: viewGastos, simular: viewSimular, penny: viewPenny, fixos: viewFixos, calendario: viewCalendario, invest: viewInvest, config: viewConfig };

@@ -3,7 +3,11 @@ import { locale as LOC } from './idioma';
 export const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document): T => r.querySelector(s) as T;
 export const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document): T[] => Array.from(r.querySelectorAll<T>(s));
 export const campo = (s: string): HTMLInputElement => $<HTMLInputElement>(s);
-export const BRL = (n: number | null | undefined): string => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export const reais = (n: number | null | undefined): string => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export let oculto = (() => { try { return localStorage.getItem('mg-oculto') === '1'; } catch { return false; } })();
+export function esconder(sim: boolean): void { oculto = sim; try { localStorage.setItem('mg-oculto', sim ? '1' : ''); } catch { return; } }
+export const semValor = (s: string): string => (oculto ? s.replace(/R\$\s?[\d.]+(?:,\d+)?/g, 'R$ ••••') : s);
+export const BRL = (n: number | null | undefined): string => (oculto ? 'R$ ••••' : reais(n));
 export const esc = (s: unknown): string => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 export const strip = (s: string | null | undefined): string => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 export const pad = (n: number): string => String(n).padStart(2, '0');
@@ -19,6 +23,7 @@ export const mName = (ym: string): string => { const [y, m] = ym.split('-').map(
 export const mShort = (ym: string): string => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(LOC(), { month: 'short' }).replace('.', ''); };
 export const dShort = (d: string): string => d.slice(8, 10) + ' ' + mShort(d.slice(0, 7));
 export const money = (n: number): string => {
+  if (oculto) return '<span class="cur">R$</span>••••';
   const parts = Math.abs(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split(',');
   return '<span class="cur">R$</span>' + (n < 0 ? '−' : '') + parts[0] + '<span class="cents">,' + parts[1] + '</span>';
 };

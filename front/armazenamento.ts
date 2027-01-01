@@ -34,11 +34,12 @@ export function limpar(o: Partial<Guardado>): Guardado {
   s.rules = mapa(s.rules, texto); s.notes = mapa(s.notes, texto); s.fixedHidden = mapa(s.fixedHidden, sim);
   if (s.fixedMarked !== undefined) s.fixedMarked = mapa(s.fixedMarked, sim);
   (['names', 'onlyCat'] as const).forEach((k) => { if (s[k] !== undefined) s[k] = mapa(s[k], texto); });
-  if (s.shares !== undefined) s.shares = mapa(s.shares, (v) => (numero(v) ?? 0) > 0);
+  (['shares', 'limits'] as const).forEach((k) => { if (s[k] !== undefined) s[k] = mapa(s[k], (v) => (numero(v) ?? 0) > 0); });
+  if (s.yearly !== undefined) s.yearly = mapa(s.yearly, sim);
   s.hidden = mapa(s.hidden, ehObj); s.hideKeys = mapa(s.hideKeys, ehObj);
   s.budget = numero(s.budget); s.cofrinho = numero(s.cofrinho); s.catCount = numero(s.catCount) ?? p.catCount;
   if (!Array.isArray(s.cats)) s.cats = null;
-  s.invest = ehObj(s.invest) ? { rate: numero(s.invest.rate) ?? p.invest.rate, monthly: numero(s.invest.monthly) } : p.invest;
+  s.invest = ehObj(s.invest) ? { rate: numero(s.invest.rate) ?? p.invest.rate, monthly: numero(s.invest.monthly), ...(s.invest.mine === true && { mine: true }) } : p.invest;
   s.look = Object.assign({}, p.look, mapa(s.look, texto));
   return s as unknown as Guardado;
 }

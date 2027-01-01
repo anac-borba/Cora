@@ -4,22 +4,22 @@ import { BRL, CUR, esc, mShort } from '../util';
 
 interface Cenario { id: string; label: string; start: number; n: number; parcela: number; total: number; sub: string; totals: number[]; worst: number; gap: number }
 
-export function simulate(valor = state.sim.valor): { P: number; dsc: number; scen: Cenario[]; B: number; cur: Cenario } {
+export function simulate(valor = state.sim.valor, n = 0): { P: number; dsc: number; scen: Cenario[]; B: number; cur: Cenario } {
   const P = parseNum(valor);
   const jur = parseNum(state.sim.juros) / 100;
   const dsc = Math.min(parseNum(state.sim.desc), 100);
   const pmt = (n: number): number => installment(P, jur, n);
   const pix = P * (1 - dsc / 100);
-  const m1 = addM(CUR, 1), m2 = addM(CUR, 2), m12 = addM(CUR, 12);
+  const m1 = addM(CUR, 1), m2 = addM(CUR, 2), N = Math.min(48, Math.max(2, Math.round(n || parseNum(state.sim.n)) || 12)), mN = addM(CUR, N);
   const base = [
     { id: 'pix', label: 'Pix à vista', start: 0, n: 1, parcela: pix, total: pix, sub: dsc > 0 ? 'Sai em ' + mShort(CUR) + ', com ' + dsc + '% de desconto' : 'Sai da conta agora' },
     { id: 'card1', label: 'Cartão à vista', start: 1, n: 1, parcela: P, total: P, sub: 'Cai na fatura de ' + mShort(m1) },
     { id: 'card2', label: 'Cartão em 2x', start: 1, n: 2, parcela: pmt(2), total: pmt(2) * 2, sub: mShort(m1) + ' e ' + mShort(m2) },
-    { id: 'card12', label: 'Cartão em 12x', start: 1, n: 12, parcela: pmt(12), total: pmt(12) * 12, sub: mShort(m1) + ' a ' + mShort(m12) + '/' + m12.slice(2, 4) }
+    ...(N > 2 ? [{ id: 'card12', label: 'Cartão em ' + N + 'x', start: 1, n: N, parcela: pmt(N), total: pmt(N) * N, sub: mShort(m1) + ' a ' + mShort(mN) + '/' + mN.slice(2, 4) }] : [])
   ];
   const va = varAvg(), fx = fixed(), B = budgetValue();
   const scen: Cenario[] = base.map((sc) => ({ ...sc, ...projectPurchase(sc, va, fx, B) }));
-  return { P, dsc, scen, B, cur: scen.find((s) => s.id === state.sim.pay) || scen[3]! };
+  return { P, dsc, scen, B, cur: scen.find((s) => s.id === state.sim.pay) || scen[scen.length - 1]! };
 }
 export function viewSimular(): string {
   const S = simulate();
@@ -50,6 +50,7 @@ export function viewSimular(): string {
 
   return '<section class="card"><div><h2 style="font-size:18px;font-weight:700">Simular uma compra</h2><p class="sub">Veja como a compra mexe no seu orçamento de ' + BRL(S.B) + ', mês a mês.</p></div>' +
     '<div class="form-grid"><div><label class="lbl" for="s-valor">Valor da compra (R$)</label><input id="s-valor" class="input" inputmode="decimal" data-sim="valor" value="' + esc(state.sim.valor) + '"></div>' +
+    '<div><label class="lbl" for="s-n">Parcelas</label><input id="s-n" class="input" inputmode="numeric" data-sim="n" value="' + esc(state.sim.n) + '"></div>' +
     '<div><label class="lbl" for="s-juros">Juros do parcelado (% ao mês)</label><input id="s-juros" class="input" inputmode="decimal" data-sim="juros" value="' + esc(state.sim.juros) + '"></div>' +
     '<div><label class="lbl" for="s-desc">Desconto no Pix (%)</label><input id="s-desc" class="input" inputmode="decimal" data-sim="desc" value="' + esc(state.sim.desc) + '"></div></div>' +
     '<p class="note">Juros 0 = sem juros. Confira a taxa real na loja ou no app do Itaú.</p></section>' +

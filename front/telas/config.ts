@@ -1,9 +1,10 @@
 import * as idioma from '../idioma';
 import { codigoOn, codigoPode } from '../codigo';
+import { atalhoOn, atalhoPode } from '../atalho';
 import { avisosOn, avisosPode } from '../notificar';
 import { state, STORE } from '../estado';
 import { faceBusy, faceOn, faceSupported } from '../faceid';
-import { CHV, esc, mName } from '../util';
+import { CHV, esc, mName, oculto } from '../util';
 
 export const UP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
 export const DOWN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -20,6 +21,8 @@ const ICONES = {
   backup: '<path d="M7.200 18.500a4.300 4.300 0 0 1-.5-8.600 5.700 5.700 0 0 1 11-.4 4.500 4.500 0 0 1-.4 9M12 20.500v-8M9 15.200l3-3 3 3"/>',
   restaurar: '<path d="M4 5v4.500h4.500M4.300 9.500A8.300 8.300 0 1 1 3.700 13M12 8v4.300l2.800 1.700"/>',
   removidas: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.9 11.300a2 2 0 0 0 2 1.900h5.200a2 2 0 0 0 2-1.900L17.500 7M10.200 11v5M13.800 11v5"/>',
+  siri: '<path d="M12 3.500a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3M6 11.500a6 6 0 0 0 12 0M12 17.500v3M9 20.500h6"/>',
+  olho: '<path d="M3 12s3.300-6 9-6 9 6 9 6-3.300 6-9 6-9-6-9-6"/><circle cx="12" cy="12" r="2.800"/>',
   sair: '<path d="M14 4.500H7A2.500 2.500 0 0 0 4.500 7v10A2.500 2.500 0 0 0 7 19.500h7M10.500 12h10M17 8.500l3.500 3.500-3.500 3.500"/>'
 };
 type Icone = keyof typeof ICONES;
@@ -37,9 +40,11 @@ export function viewConfig(): string {
     grupo('Geral', [
       linha('tema', 'Tema', escolha('set-theme', 'Tema', [['light', 'Claro'], ['dark', 'Escuro']], tema)),
       linha('idioma', 'Idioma', escolha('set-lang', 'Idioma', [['pt', 'PT'], ['en', 'EN']], idioma.get(), true)),
-      ...(avisosPode ? [chave('avisos', 'avisos', 'Notificações', avisosOn)] : [])
+      ...(avisosPode ? [chave('avisos', 'avisos', 'Notificações', avisosOn)] : []),
+      ...(atalhoPode ? [link('siri', 'atalho', 'Siri e Apple Pay', atalhoOn ? 'Ligado' : '')] : [])
     ]) +
     grupo('Segurança', [
+      chave('olho', 'ocultar', 'Esconder valores', oculto),
       chave('rosto', faceOn ? 'face-disable' : 'face-enable', 'Face ID', faceOn, faceBusy || !faceSupported()),
       chave('codigo', 'codigo', 'Código ao entrar', codigoOn, !codigoPode),
       link('aparelhos', 'aparelhos', 'Aparelhos conectados')

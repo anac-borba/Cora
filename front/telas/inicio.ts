@@ -1,11 +1,11 @@
 import * as servicos from '../servicos';
 import { mascot } from '../aparencia';
-import { sum } from '../calc';
+import { addM, sum } from '../calc';
 import { agoText, syncing } from '../dados';
 import { budgetValue, daysInfo, expenseIn, saldoEmConta, state, subsOf, TX } from '../estado';
 import { preverFimDoMes } from '../previsao';
 import { proximas } from './calendario';
-import { $, BRL, CUR, esc, mName, money, TODAY, ymdOf } from '../util';
+import { $, BRL, CUR, esc, mName, money, oculto, TODAY, ymdOf } from '../util';
 
 let bubT = 0;
 export const stopBubble = (): void => clearInterval(bubT);
@@ -14,8 +14,9 @@ export function startBubble(): void {
   const el = $('#bub'); if (!el) return;
   const h = new Date().getHours(), sb = subsOf(CUR), unc = expenseIn(CUR).filter((t) => !t.category).length;
   const msgs = [(h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite') + ', Ana!'];
-  const fim = preverFimDoMes(saldoEmConta(), TX, TODAY), inteiro = (v: number): string => BRL(v).replace(/,\d\d$/, '');
+  const fim = oculto ? null : preverFimDoMes(saldoEmConta(), TX, TODAY), inteiro = (v: number): string => BRL(v).replace(/,\d\d$/, '');
   if (fim) msgs.push('No fim do mês, sua conta deve ter ' + inteiro(fim.valor) + '. Pode variar ' + inteiro(fim.erro) + '.');
+  if (CUR.slice(0, 7) === TODAY.slice(0, 7) && Number(TODAY.slice(8)) <= 7 && expenseIn(addM(CUR, -1)).length) msgs.push('Quer ver como foi ' + mName(addM(CUR, -1)) + '? Me pergunte na Penny.');
   if (sb.total > 0) msgs.push('Você paga ' + BRL(sb.total) + ' por mês em assinaturas.');
   if (unc) msgs.push(unc + (unc > 1 ? ' compras estão sem categoria.' : ' compra está sem categoria.'));
   let i = 0;
@@ -44,7 +45,7 @@ export function viewInicio(): string {
   return '<div class="dash hh"><div class="hh-l"><div class="hh-bub" id="bub" aria-live="polite"></div>' + ring + '</div><div class="hh-r">' +
     '<div class="hh-m">' + ch(['prev', 'Mês anterior', '<path d="m15 6-6 6 6 6"/>']) + '<span>' + esc(mName(ym)) + '</span>' + ch(['next', 'Próximo mês', '<path d="m9 6 6 6-6 6"/>']) + '</div>' +
     (isCur ? '<button type="button" class="hh-k" data-act="budget">' + esc(cap) + '</button>' : '<p class="hh-k">' + esc(cap) + '</p>') +
-    '<div class="big hh-v" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</div><p class="hh-s">' + (left < 0 ? 'acima do combinado' : isCur ? 'ainda pode gastar' : 'sobrou') + (perDay ? ' · ' + BRL(perDay).replace(/,\d\d$/, '') + ' por dia' : '') + '</p>' +
+    '<button type="button" class="big hh-v" data-act="ocultar" aria-label="' + (oculto ? 'Mostrar valores' : BRL(Math.abs(left)) + '. Esconder valores') + '" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</button><p class="hh-s">' + (left < 0 ? 'acima do combinado' : isCur ? 'ainda pode gastar' : 'sobrou') + (perDay ? ' · ' + BRL(perDay).replace(/,\d\d$/, '') + ' por dia' : '') + '</p>' +
     rows + '<button type="button" class="hh-sync' + (syncing ? ' spin' : '') + '" data-act="sync"' + (syncing ? ' disabled' : '') + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5M20 20v-4h-4"/></svg><span>' + esc(syncing ? 'Buscando no banco…' : agoText()) + '</span></button>' +
     '</div></div>';
 }

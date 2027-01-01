@@ -104,7 +104,9 @@ test('mensagem: sem dizer o período é só este mês; com período, vale o que 
 test('mensagem: os quatro assuntos do antigo menu caem na Penny', () => {
   for (const [f, id] of [['meus fixos', 'fixed'], ['quais são meus gastos fixos?', 'fixed'], ['quanto tenho guardado?', 'saved'], ['minhas metas', 'saved'], ['e se eu guardar?', 'save'], ['minhas categorias', 'cats'], ['onde gastei mais?', 'spend'], ['o que vence esta semana?', 'week']] as const) assert.equal(chat.matchQuestion(f), id, f);
   assert.deepEqual(p('simular 2000'), { type: 'sim', amount: 2000 });
-  assert.deepEqual(p('simula um videogame de 2.000 em 12x'), { type: 'sim', amount: 2000 });
+  assert.deepEqual(p('simula um videogame de 2.000 em 6x'), { type: 'sim', amount: 2000, n: 6 });
+  assert.deepEqual(p('limite de 600 para alimentação'), { type: 'limit', amount: 600, term: 'alimentacao' });
+  for (const [f, id] of [['quanto vem na fatura?', 'bill'], ['quantas parcelas faltam?', 'inst'], ['quanto já gastei do mês que vem?', 'next'], ['como foi dezembro?', 'close'], ['retrospectiva', 'year'], ['contas anuais', 'annual']]) assert.equal(chat.matchQuestion(f), id, f);
   assert.deepEqual(p('simular uma compra'), { type: 'sim', amount: null });
 });
 

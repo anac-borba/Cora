@@ -284,6 +284,12 @@ document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageEle
 document.addEventListener('change', (e) => {
   const alvo = e.target as HTMLInputElement;
   if (alvo.id === 'receiptFile') { const f = alvo.files && alvo.files[0]; alvo.value = ''; if (f) readReceipt(f); return; }
+  if (alvo.id === 'fo-dia') {
+    const n = Number(alvo.value), key = alvo.dataset.key!;
+    if (!n) return;
+    STORE.dueDays = { ...STORE.dueDays, [key]: n }; saveStore(); openB(fixoHtml(key));
+    return;
+  }
   if (alvo.id === 'backupFile') {
     const f = alvo.files && alvo.files[0];
     alvo.value = '';

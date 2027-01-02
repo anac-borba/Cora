@@ -35,6 +35,7 @@ export function limpar(o: Partial<Guardado>): Guardado {
   if (s.fixedMarked !== undefined) s.fixedMarked = mapa(s.fixedMarked, sim);
   (['names', 'onlyCat'] as const).forEach((k) => { if (s[k] !== undefined) s[k] = mapa(s[k], texto); });
   (['shares', 'limits'] as const).forEach((k) => { if (s[k] !== undefined) s[k] = mapa(s[k], (v) => (numero(v) ?? 0) > 0); });
+  if (s.dueDays !== undefined) s.dueDays = mapa(s.dueDays, (v) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 31);
   (['yearly', 'bills'] as const).forEach((k) => { if (s[k] !== undefined) s[k] = mapa(s[k], sim); });
   if (s.owed !== undefined) s.owed = lista(s.owed, (d) => texto(d.who) && texto(d.desc) && texto(d.date) && (numero(d.amount) ?? 0) > 0);
   if (s.monthly !== undefined) s.monthly = lista(s.monthly, (d) => texto(d.desc) && (numero(d.amount) ?? 0) > 0 && (numero(d.day) ?? 0) >= 1);

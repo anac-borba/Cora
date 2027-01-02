@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.23.0] - 2027-01-02
+### Corrigido
+- O dia do último pagamento aparecia como vencimento. Agora vale o do boleto, quando o banco manda, e o resto aparece como previsão, pelo dia em que você costuma pagar
+### Adicionado
+- Dá para informar o vencimento de cada conta fixa, na tela ou dizendo "a Linq vence dia 15"
+
 ## [1.22.1] - 2027-01-02
 ### Corrigido
 - Nos Avisos, o que já aconteceu aparece do mais recente para o mais antigo

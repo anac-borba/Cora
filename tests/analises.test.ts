@@ -4,6 +4,7 @@ import { detectFixed } from '../front/calc';
 import { assinaturas, contasAVencer, dividas, ondeCortar, porDiaDaSemana, porQue, salario, semana } from '../front/analises';
 import { assuntoSolto, continuar, matchQuestion, parseMessage, parseVarios } from '../front/conversa';
 import { faturas } from '../front/planos';
+import { vencimentoDoBoleto } from '../lib/normalize';
 import type { Account, Tx } from '../front/tipos';
 
 let n = 0;
@@ -132,4 +133,17 @@ test('mensagem: frases que caíam em outro assunto', () => {
   for (const [s, r] of casos) assert.deepEqual(parseMessage(s, '2027-01-02'), r, s);
   assert.deepEqual(parseVarios('gastei 50 no mercado 30 na farmácia', '2027-01-02')?.map((r) => [r.desc, r.amount]), [['Mercado', 50], ['Farmácia', 30]]);
   assert.equal(parseVarios('gastei 20 no mercado dia 10 no pix', '2027-01-02'), null);
+});
+
+test('vencimento: o do boleto vale mais que o dia do pagamento, e o da pessoa mais que todos', () => {
+  const linq = (dias: number[], due?: string): Tx[] => dias.map((d, i) => tx('2026-' + String(12 - i).padStart(2, '0') + '-' + String(d).padStart(2, '0'), 'Linq Telecom', 99.99, null, { method: 'Boleto', ...(due && !i && { due }) }));
+  const dia = (l: Tx[], days = {}) => { const x = detectFixed(l, '2027-01', { days }).items[0]!; return [x.day, x.certo]; };
+  assert.deepEqual(dia(linq([4, 14, 15, 13])), [13, false]);
+  assert.deepEqual(dia(linq([4, 14, 15, 13], '2026-12-15')), [15, true]);
+  assert.deepEqual(dia(linq([4, 14, 15, 13]), { 'linq telecom': 20 }), [20, true]);
+  assert.deepEqual(dia(linq([1, 30, 31])), [31, false]);
+  assert.equal(vencimentoDoBoleto('00190.00009 00000.000000 00000.000000 8 16920000009999', '2027-01-04'), '2027-01-15');
+  assert.equal(vencimentoDoBoleto('846700000017435900240209024050002435842210108119', '2027-01-04'), null);
+  for (const f of ['a Linq vence dia 15', 'muda o vencimento da linq para dia 15']) assert.deepEqual(parseMessage(f, '2027-01-02'), { type: 'vence', term: 'linq', dia: 15 }, f);
+  assert.equal(parseMessage('quanto vence dia 15?', '2027-01-02')?.type === 'vence', false);
 });

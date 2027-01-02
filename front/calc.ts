@@ -46,7 +46,16 @@ export function priceChanges(txs: Tx[], cur: string): Reajuste[] {
 
 export const installment = (P: number, rate: number, n: number): number => (rate > 0 ? (P * rate) / (1 - Math.pow(1 + rate, -n)) : P / n);
 
-export function detectFixed(txs: Tx[], cur: string, opts?: { hidden?: Mapa<boolean>; marked?: Mapa<boolean>; monthly?: Mensal[] }): Fixos {
+/** O dia da conta. O boleto diz o vencimento e o cartão cobra sempre perto do mesmo dia; no Pix e no débito só dá para saber quando a pessoa costuma pagar, pelo dia do meio dos últimos 4 meses. */
+export function diaDaConta(compras: Tx[]): { day: number; certo: boolean } {
+  const l = compras.slice().sort((a, b) => b.date.localeCompare(a.date)), boleto = l.find((t) => t.due), ult = Number(l[0]!.date.slice(8, 10));
+  if (boleto) return { day: Number(boleto.due!.slice(8, 10)), certo: true };
+  const meses = Array.from(new Map(l.map((t) => [t.date.slice(0, 7), Number(t.date.slice(8, 10))])).values()).slice(0, 4);
+  const difs = meses.map((d) => ((d - ult + 46) % 31) - 15).sort((a, b) => a - b), dia = ult + difs[(difs.length - 1) >> 1]!;
+  return { day: ((dia + 30) % 31) + 1, certo: l[0]!.method === 'Cartão' };
+}
+
+export function detectFixed(txs: Tx[], cur: string, opts?: { hidden?: Mapa<boolean>; marked?: Mapa<boolean>; monthly?: Mensal[]; days?: Mapa<number> }): Fixos {
   const hidden = (opts && opts.hidden) || {};
   const marked = (opts && opts.marked) || {};
   const items: Fixo[] = [];
@@ -67,7 +76,7 @@ export function detectFixed(txs: Tx[], cur: string, opts?: { hidden?: Mapa<boole
     const remaining = Math.max(0, last.inst.total - last.inst.n);
     const endOffset = ym(last) === cur ? remaining : remaining - 1;
     if (endOffset < 0) return;
-    items.push({ type: 'inst', key: k, desc: last.desc, amount: last.amount, n: last.inst.n, total: last.inst.total, endOffset, day: Number(last.date.slice(8, 10)) });
+    items.push({ type: 'inst', key: k, desc: last.desc, amount: last.amount, n: last.inst.n, total: last.inst.total, endOffset, day: Number(last.date.slice(8, 10)), certo: true });
   });
 
   const from = addM(cur, -5);
@@ -86,23 +95,25 @@ export function detectFixed(txs: Tx[], cur: string, opts?: { hidden?: Mapa<boole
     const type = typeOf(arr[0]!.category);
     if (!(med > 0) || (amts[amts.length - 1]! - amts[0]!) / med > (type === 'other' ? 0.15 : 0.35)) return;
     const latest = arr.slice().sort(newest)[0]!;
-    items.push({ type, key: k, desc: latest.desc, amount: latest.amount, day: Number(latest.date.slice(8, 10)), method: latest.method });
+    items.push({ type, key: k, desc: latest.desc, amount: latest.amount, ...diaDaConta(arr), method: latest.method });
   });
 
   Object.keys(marked).forEach((k) => {
     if (!marked[k]) return;
     const ex = items.find((x) => x.key === k);
     if (ex) { ex.marked = true; return; }
-    const latest = txs.filter((t) => t.kind === 'expense' && t.key === k).sort(newest)[0];
+    const todas = txs.filter((t) => t.kind === 'expense' && t.key === k).sort(newest), latest = todas[0];
     if (!latest) return;
-    items.push({ type: typeOf(latest.category), key: k, desc: latest.desc, amount: latest.amount, day: Number(latest.date.slice(8, 10)), method: latest.method, marked: true });
+    items.push({ type: typeOf(latest.category), key: k, desc: latest.desc, amount: latest.amount, ...diaDaConta(todas), method: latest.method, marked: true });
   });
   const simples = (x: string): string => ' ' + x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
   ((opts && opts.monthly) || []).forEach((m) => {
     const visto = txs.filter((t) => t.kind === 'expense' && ym(t) <= cur && simples(t.desc).includes(simples(m.desc)) && Math.abs(t.amount - m.amount) / m.amount <= 0.3).sort(newest)[0], key = visto ? visto.key : 'mensal:' + m.id;
     if (hidden[key] || items.some((x) => x.key === key)) return;
-    items.push({ type: typeOf(visto ? visto.category : null), key, desc: visto ? visto.desc : m.desc, amount: visto ? visto.amount : m.amount, day: m.day, method: visto ? visto.method : 'Anotado por você', mensal: m.id });
+    items.push({ type: typeOf(visto ? visto.category : null), key, desc: visto ? visto.desc : m.desc, amount: visto ? visto.amount : m.amount, day: m.day, method: visto ? visto.method : 'Anotado por você', mensal: m.id, certo: true });
   });
+  const ditos = (opts && opts.days) || {};
+  items.forEach((x) => { const d = ditos[x.key]; if (d) { x.day = d; x.certo = true; } });
   return { items, at: (i) => items.reduce((s, x) => (x.type === 'inst' && i > x.endOffset! ? s : s + x.amount), 0) };
 }
 

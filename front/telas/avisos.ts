@@ -12,8 +12,8 @@ import { proximas } from './calendario';
 const ORDEM = ['saldo', 'orcamento', 'estranha', 'fatura', 'banco', 'parado', 'limite', 'meta-prazo', 'anual', 'meta-ok'], BOAS = ['meta-ok'];
 const tipo = (l: Lembrete): string => l.id.split(':')[0]!;
 const dia = (titulo: string, corpo: string, classe = ''): string => '<section class="av-d' + classe + '"><h3>' + titulo + '</h3>' + corpo + '</section>';
-const linha = (x: ComIcone & { desc: string }, valor: string, ato: string): string =>
-  '<button type="button" class="av-l" ' + ato + '>' + calIcon(x, 36) + '<span translate="no">' + esc(nameFor(x.desc)) + '</span><b class="num">' + valor + '</b></button>';
+const linha = (x: ComIcone & { desc: string }, valor: string, ato: string, nota = ''): string =>
+  '<button type="button" class="av-l" ' + ato + '>' + calIcon(x, 36) + '<span translate="no">' + esc(nameFor(x.desc)) + '</span>' + nota + '<b class="num">' + valor + '</b></button>';
 const frase = (b: string, s: string, ato: string): string => ato ? '<button type="button" class="av-f" ' + ato + '>' + b + s + '</button>' : '<div class="av-f">' + b + s + '</div>';
 
 /** Os avisos na ordem do tempo: hoje com o que pede atenção, as contas dos próximos dias e, por último, o que já aconteceu. */
@@ -32,12 +32,12 @@ export function viewAvisos(): string {
   proximas(7).forEach((x) => porDia.set(x.iso, [...(porDia.get(x.iso) || []), x]));
   const amanha = ymdOf(new Date(y, m - 1, d + 1));
   const nome = (iso: string): string => {
-    if (iso === TODAY) return 'Vence hoje';
+    if (iso === TODAY) return 'Para hoje';
     if (iso === amanha) return 'Amanhã';
     const s = new Date(iso + 'T12:00:00').toLocaleDateString(idioma.locale(), { weekday: 'long' }).replace('-feira', '');
     return '<span translate="no">' + esc(s.charAt(0).toUpperCase() + s.slice(1)) + ', ' + Number(iso.slice(8)) + '</span>';
   };
-  const futuro = [...porDia].map(([iso, l]) => dia(nome(iso), l.map((x) => linha(x, BRL(x.amount), 'data-act="alvo" data-id="week"')).join(''))).join('');
+  const futuro = [...porDia].map(([iso, l]) => dia(nome(iso), l.map((x) => linha(x, BRL(x.amount), 'data-act="fixo" data-key="' + esc(x.key) + '"', x.certo ? '' : '<small>previsto</small>')).join(''))).join('');
 
   const entrou = incomeIn(CUR).filter((t) => t.date <= TODAY).sort((a, b) => b.date.localeCompare(a.date))[0], antes = addM(CUR, -1);
   const ultimo = antes + '-' + pad(new Date(y, m - 1, 0).getDate());

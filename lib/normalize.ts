@@ -131,6 +131,14 @@ export function diaNoBrasil(data: unknown): string {
 
 const ESTORNO = /\b(?:estorno|estornad[oa]|devoluc(?:ao|oes)|devolvid[oa]|cancelament[o]|cancelad[oa]|reversao|refund)\b/;
 
+/** O código do boleto traz o vencimento em 4 dígitos, contados em dias. A contagem recomeçou em 22/02/2025, então vale a data mais perto do pagamento. Contas de consumo não trazem esse número. */
+export function vencimentoDoBoleto(codigo: unknown, pago: string): string | null {
+  const c = String(codigo || '').replace(/\D/g, ''), f = Number(c.length === 47 ? c.slice(33, 37) : c.length === 44 && c[0] !== '8' ? c.slice(5, 9) : 0);
+  if (f < 1000) return null;
+  const perto = [Date.UTC(1997, 9, 7) + f * 864e5, Date.UTC(2025, 1, 22) + (f - 1000) * 864e5].map((t) => ({ t, d: Math.abs(t - Date.parse(pago)) })).sort((a, b) => a.d - b.d)[0]!;
+  return perto.d <= 120 * 864e5 ? new Date(perto.t).toISOString().slice(0, 10) : null;
+}
+
 export function normalizeTx(t: PluggyTx, acc: Pick<Account, 'kind'> & { id?: string }): Tx {
   const isCard = acc.kind === 'card';
   const desc = String(t.description || t.descriptionRaw || 'Sem descrição').trim();
@@ -155,6 +163,7 @@ export function normalizeTx(t: PluggyTx, acc: Pick<Account, 'kind'> & { id?: str
     }
   }
 
+  const bol = t.paymentData?.boletoMetadata, due = bol ? vencimentoDoBoleto(bol.digitableLine || bol.barcode, diaNoBrasil(t.date)) : null;
   return {
     id: t.id,
     account: isCard ? 'card' : 'bank',
@@ -170,7 +179,8 @@ export function normalizeTx(t: PluggyTx, acc: Pick<Account, 'kind'> & { id?: str
     inst,
     purchaseDate: meta.purchaseDate ? diaNoBrasil(meta.purchaseDate) : null,
     ...(refund && { refund }),
-    ...(isCard && acc.id && { card: acc.id })
+    ...(isCard && acc.id && { card: acc.id }),
+    ...(due && { due })
   };
 }
 

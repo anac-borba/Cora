@@ -207,6 +207,8 @@ export function parseMessage(text: string, hoje = hojeIso()): Pedido | null {
   }
   const fixar = /^(?:marca|marcar|marque|coloca|poe|mark|set)\s+(.+?)\s+(?:como|as)\s+(?:gasto\s+|conta\s+)?(?:fix[oa]|recorrente|recurring|fixed)\b/.exec(s.trim());
   if (fixar) return { type: 'fixar', term: clean(fixar[1]!) };
+  const vence = !/\?/.test(s) && (/^(?:(?:a|o|as|os|minha|meu|my|the)\s+)*(?:conta d[aeo]\s+|vencimento d[aeo]\s+)?(.+?)\s+(?:vence|e|cai|is due|due)\s+(?:sempre\s+)?(?:(?:todo|no|on|on the|every|em)\s+)?(?:dia|day)\s+(\d{1,2})\s*[.!]*$/.exec(s.trim()) || /^(?:muda|mude|troca|coloca|poe|change|set)\s+(?:o\s+|the\s+)?(?:vencimento|due date)\s+(?:d[aeo]|of)\s+(.+?)\s+(?:para|pra|pro|to)\s+(?:o\s+)?(?:dia|day)?\s*(\d{1,2})\s*[.!]*$/.exec(s.trim()));
+  if (vence && Number(vence[2]) >= 1 && Number(vence[2]) <= 31 && !/\d/.test(vence[1]!)) return { type: 'vence', term: clean(vence[1]!), dia: Number(vence[2]) };
   const teto = /\blimite\b|\blimit\b/.test(s) && !/\?|cart/.test(s) ? findAmount(s) : null;
   if (teto) return { type: 'limit', amount: teto.v, term: clean(s.replace(teto.raw, ' ').replace(/\b(?:limite|limit|quero|coloca|poe|define|set|por mes|a month|mensal)\b/g, ' ')) };
   const apaga = /^(?:(?:por favor|pode|please)\s+)?(?:(?:apag|delet|desfaz|desfa[zc]|remov|exclu|undo)\w*|cancel\w*(?=\s+(?:o |a )?(?:ultim|lancamento|gasto|last)))\s*(.*)$/.exec(s);

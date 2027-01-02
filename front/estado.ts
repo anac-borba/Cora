@@ -104,7 +104,7 @@ export function savedTotal(): number {
 }
 
 export function fixed(): Fixos {
-  if (!FIX) FIX = detectFixed(TX, CUR, { hidden: STORE.fixedHidden, marked: STORE.fixedMarked, monthly: STORE.monthly });
+  if (!FIX) FIX = detectFixed(TX, CUR, { hidden: STORE.fixedHidden, marked: STORE.fixedMarked, monthly: STORE.monthly, days: STORE.dueDays });
   return FIX;
 }
 export function varAvg(): number {

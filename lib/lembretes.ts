@@ -25,14 +25,15 @@ export function lembretes(d: AppData, s: Partial<Guardado>, hoje: string): Lembr
   const ultimo = new Date(Date.UTC(Number(am.slice(0, 4)), Number(am.slice(5, 7)), 0)).getUTCDate();
   const pagas = new Set(diffM(cur, am.slice(0, 7)) ? [] : tx.filter((t) => mes(t) === cur).map((t) => t.key));
 
-  const contas = detectFixed(tx, cur, { hidden: s.fixedHidden, marked: s.fixedMarked, monthly: s.monthly }).items
+  const contas = detectFixed(tx, cur, { hidden: s.fixedHidden, marked: s.fixedMarked, monthly: s.monthly, days: s.dueDays }).items
     .filter((x) => x.type !== 'inst' && Math.min(x.day || 1, ultimo) === dAm && !pagas.has(x.key))
     .sort((a, b) => b.amount - a.amount);
   if (contas.length) {
-    const nomes = contas.map((x) => nameFor(x.desc)), total = reais(sum(contas)), n = contas.length;
+    const certo = contas.every((x) => x.certo), nomes = contas.map((x) => nameFor(x.desc)), total = reais(sum(contas)), n = contas.length;
     out.push({
       id: 'conta:' + am,
-      titulo: n > 1 ? { pt: n + ' contas vencem amanhã', en: n + ' bills due tomorrow' } : { pt: nomes[0] + ' vence amanhã', en: nomes[0] + ' is due tomorrow' },
+      titulo: !certo ? (n > 1 ? { pt: n + ' contas previstas para amanhã', en: n + ' bills expected tomorrow' } : { pt: nomes[0] + ' costuma sair amanhã', en: nomes[0] + ' usually goes out tomorrow' })
+        : n > 1 ? { pt: n + ' contas vencem amanhã', en: n + ' bills due tomorrow' } : { pt: nomes[0] + ' vence amanhã', en: nomes[0] + ' is due tomorrow' },
       texto: n > 1 ? { pt: nomes.join(', ') + ': ' + total, en: nomes.join(', ') + ': ' + total } : { pt: total, en: total },
       ir: 'week'
     });

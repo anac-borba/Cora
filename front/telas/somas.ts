@@ -111,7 +111,7 @@ export function contaFixa(r: Extract<Resposta, { type: 'conta' }>): Fala {
     const faltam = x.total! - x.n!, fim = addM(CUR, x.endOffset!);
     return { say: faltam ? 'Acaba em ' + mName(fim) + ' de ' + fim.slice(0, 4) + '.' : 'Esta foi a última parcela.', card: tarja(nome, x.amount * faltam, 'ainda por pagar', '<ul class="pt-l">' + fila('Parcelas que faltam', '', String(faltam)) + fila('Por mês', '', BRL(x.amount)) + '</ul>') };
   }
-  return { say: (r.foco === 'acaba' ? 'Não tem data para acabar. ' : '') + (x.paid ? 'Já foi paga neste mês, e volta no dia ' + x.d + '.' : d < 0 ? 'Era para o dia ' + x.d + ', e a cobrança ainda não chegou.' : d ? 'Vence dia ' + x.d + '.' : 'Vence hoje.'), card: tarja(nome, x.amount, 'por mês', '') };
+  return { say: (r.foco === 'acaba' ? 'Não tem data para acabar. ' : '') + (x.paid ? 'Já foi paga neste mês, e volta no dia ' + x.d + '.' : d < 0 ? 'Era para o dia ' + x.d + ', e a cobrança ainda não chegou.' : !x.certo ? 'Você costuma pagar perto do dia ' + x.d + '. Se vencer em outro, me diga, como em “' + servicos.nameFor(x.desc) + ' vence dia 15”.' : d ? 'Vence dia ' + x.d + '.' : 'Vence hoje.'), card: tarja(nome, x.amount, 'por mês', '') };
 }
 /** Um mês contra o outro, com as categorias que mais mudaram. */
 export function comparar(r: Extract<Resposta, { type: 'compara' }>): Fala {

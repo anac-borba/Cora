@@ -20,7 +20,7 @@ export function startBubble(): void {
   const msgs = [(h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite') + ', Ana!'];
   const fim = oculto ? null : preverFimDoMes(saldoEmConta(), TX, TODAY), inteiro = (v: number): string => BRL(v).replace(/,\d\d$/, '');
   const nxt = proximas(7)[0], amanha = ymdOf(new Date(Number(TODAY.slice(0, 4)), Number(TODAY.slice(5, 7)) - 1, Number(TODAY.slice(8)) + 1));
-  if (nxt) msgs.push(servicos.nameFor(nxt.desc) + ' vence ' + (nxt.iso === TODAY ? 'hoje' : nxt.iso === amanha ? 'amanhã' : 'dia ' + nxt.d) + ': ' + BRL(nxt.amount) + '.');
+  if (nxt) msgs.push(servicos.nameFor(nxt.desc) + (nxt.certo ? ' vence ' : ' costuma sair ') + (nxt.iso === TODAY ? 'hoje' : nxt.iso === amanha ? 'amanhã' : 'dia ' + nxt.d) + ': ' + BRL(nxt.amount) + '.');
   if (fim) msgs.push('No fim do mês, sua conta deve ter ' + inteiro(fim.valor) + '. Pode variar ' + inteiro(fim.erro) + '.');
   if (CUR.slice(0, 7) === TODAY.slice(0, 7) && Number(TODAY.slice(8)) <= 7 && expenseIn(addM(CUR, -1)).length) msgs.push('Quer ver como foi ' + mName(addM(CUR, -1)) + '? Me pergunte na Penny.');
   if (sb > 0) msgs.push('Você paga ' + BRL(sb) + ' por mês em assinaturas.');

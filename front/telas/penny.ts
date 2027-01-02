@@ -132,7 +132,8 @@ function pennyCard(id: string): Fala {
     const it = proximas(7);
     if (!it.length) return { say: 'Nada vence nos próximos 7 dias.', card: '' };
     const tot = it.reduce((a, x) => a + x.amount, 0);
-    return { say: it.length > 1 ? 'Vencem ' + it.length + ' contas nos próximos 7 dias.' : 'Vence 1 conta nos próximos 7 dias.', card: '<div class="pc"><div class="pc-k"><i style="background:#12A8FF"></i>Próximos 7 dias</div><div class="pc-v">' + money(tot) + '</div>' + '<ul class="pt-l">' + it.map((x) => fila(comLogo(x), 'dia ' + x.d, BRL(x.amount))).join('') + '</ul>' + '</div>' };
+    const palpite = it.some((x) => !x.certo);
+    return { say: (it.length > 1 ? 'São ' + it.length + ' contas nos próximos 7 dias.' : 'É 1 conta nos próximos 7 dias.') + (palpite ? ' Onde o banco não informa o vencimento, uso o dia em que você costuma pagar.' : ''), card: '<div class="pc"><div class="pc-k"><i style="background:#12A8FF"></i>Próximos 7 dias</div><div class="pc-v">' + money(tot) + '</div>' + '<ul class="pt-l">' + it.map((x) => fila(comLogo(x), (x.certo ? 'dia ' : 'perto do dia ') + x.d, BRL(x.amount))).join('') + '</ul>' + '</div>' + (palpite ? abrir('data-tab="fixos"', 'Corrigir vencimentos') : '') };
   }
   if (id === 'month') {
     const td = Number(TODAY.slice(8, 10)), prev = addM(CUR, -1);

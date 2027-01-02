@@ -17,6 +17,7 @@ export interface Tx {
   key: string;
   status?: string;
   inst: Installment | null;
+  due?: string;
   purchaseDate?: string | null;
   manual?: boolean;
   note?: string;
@@ -79,6 +80,8 @@ export interface Guardado {
   owed?: Divida[];
   /** Gastos de todo mês que a pessoa contou e que ainda não chegaram do banco. */
   monthly?: Mensal[];
+  /** O dia de vencimento que a pessoa informou, por conta fixa. */
+  dueDays?: Mapa<number>;
   invest: { rate: number; monthly: number | null; mine?: boolean };
   look: Visual;
 }
@@ -95,6 +98,8 @@ export interface Fixo {
   n?: number;
   total?: number;
   endOffset?: number;
+  /** O dia é certo: veio do cartão, do boleto ou da pessoa. Sem isso, é só o dia em que ela costuma pagar. */
+  certo?: boolean;
   /** Veio de "todo mês pago", e não do banco. */
   mensal?: string;
 }
@@ -118,6 +123,7 @@ export type Pedido =
   | { type: 'compara'; a: number; b: number | null }
   | { type: 'meta'; name: string; amount: number; ate?: number }
   | { type: 'fixar'; term: string }
+  | { type: 'vence'; term: string; dia: number }
   | { type: 'mensal'; amount: number; desc: string; dia: number }
   | { type: 'del'; term: string }
   | { type: 'recat'; term: string; cat: string }

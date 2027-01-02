@@ -35,6 +35,8 @@ export interface Tx {
   inst: Installment | null;
   purchaseDate: string | null;
   refund?: boolean;
+  /** O vencimento do boleto, quando o banco manda o código de barras. */
+  due?: string;
 }
 
 export interface Investment {
@@ -82,7 +84,7 @@ export interface PluggyTx {
   date?: string;
   category?: string | null;
   status?: string;
-  paymentData?: { paymentMethod?: string | null } | null;
+  paymentData?: { paymentMethod?: string | null; boletoMetadata?: { digitableLine?: string | null; barcode?: string | null } | null } | null;
   creditCardMetadata?: {
     installmentNumber?: number | null;
     totalInstallments?: number | null;

@@ -3,7 +3,7 @@ import * as conversa from '../conversa';
 import * as servicos from '../servicos';
 import { goalPace, sum } from '../calc';
 import { addExpense, idDoLancamento, novoId, saveStore, voltar } from '../dados';
-import { catsList, guessCat, STORE, TX } from '../estado';
+import { catsList, fixed, guessCat, STORE, TX } from '../estado';
 import { t as T } from '../idioma';
 import { BRL, CUR, TODAY, ymdOf } from '../util';
 import { abertas } from './analise';
@@ -70,6 +70,12 @@ export function fazer(r: Exclude<Pedido, { type: 'sum' | 'sim' | 'fit' | 'add' |
     return { type: 'feito', say: 'Criei a meta ' + g.name + ', de ' + BRL(r.amount) + '.' + (p && !p.done && !p.late ? ' Para dar tempo, guarde ' + BRL(p.needed) + ' por mês.' : ''), ver: 'invest' };
   }
   if (r.type === 'mensal') return mensal(r.desc, r.amount, r.dia);
+  if (r.type === 'vence') {
+    const x = fixed().items.find((i) => i.type !== 'inst' && (conversa.citado(r.term, servicos.nameFor(i.desc)) || conversa.citado(r.term, i.desc)));
+    if (!x) return { type: 'feito', say: 'Não achei “' + r.term + '” nas contas fixas.', ver: 'fixos' };
+    STORE.dueDays = { ...STORE.dueDays, [x.key]: r.dia }; saveStore();
+    return { type: 'feito', say: 'Anotei: ' + servicos.nameFor(x.desc) + ' vence todo dia ' + r.dia + '.', ver: 'fixos' };
+  }
   if (r.type === 'fixar') {
     const t = achar(r.term, (x) => x.kind === 'expense');
     if (!t) return { type: 'feito', say: 'Não achei “' + r.term + '”. Diga quanto custa, como em “todo mês pago 90 de academia”.' };

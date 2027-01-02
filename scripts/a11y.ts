@@ -62,7 +62,7 @@ async function main(): Promise<void> {
         for (const tela of TELAS) { await vai(tela); await confere(tela); }
         await vai('penny');
         await page.click('.chip-t'); await confere('menu da penny'); await page.keyboard.press('Escape');
-        for (const frase of ['o Leo me deve 30 do cinema', 'quanto gastei com uber?', 'qual o sentido da vida']) { await page.fill('#pnq', frase); await page.press('#pnq', 'Enter'); await confere('penny ' + frase); }
+        for (const frase of ['o Leo me deve 30 do cinema', 'quanto gastei com uber?', 'compara dezembro com novembro', 'quando acaba o notebook?', 'cancela a netflix', 'qual o sentido da vida']) { await page.fill('#pnq', frase); await page.press('#pnq', 'Enter'); await confere('penny ' + frase); }
         for (const pergunta of PERGUNTAS) {
           await page.click('.chip-t'); await page.click('.pm [data-id=' + pergunta + ']');
           await confere('penny ' + pergunta);

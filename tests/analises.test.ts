@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectFixed } from '../front/calc';
-import { assinaturas, contasAVencer, dividas, ondeCortar, porDiaDaSemana, porQue, semana } from '../front/analises';
+import { assinaturas, contasAVencer, dividas, ondeCortar, porDiaDaSemana, porQue, salario, semana } from '../front/analises';
 import { assuntoSolto, continuar, matchQuestion, parseMessage, parseVarios } from '../front/conversa';
-import type { Tx } from '../front/tipos';
+import { faturas } from '../front/planos';
+import type { Account, Tx } from '../front/tipos';
 
 let n = 0;
 const tx = (date: string, desc: string, amount: number, category: string | null = 'Compras', o: Partial<Tx> = {}): Tx => ({ id: 't' + ++n, account: 'card', date, desc, amount, dir: 'out', method: 'Cartão', category, kind: 'expense', key: desc.toLowerCase(), inst: null, ...o });
@@ -91,4 +92,44 @@ test('conversa: continua a pergunta anterior', () => {
 test('perguntas: cada uma cai no assunto certo', () => {
   const casos: Array<[string, string]> = [['qual dia da semana gasto mais?', 'wday'], ['onde posso economizar?', 'economy'], ['por que gastei mais esse mês?', 'why'], ['quem me deve?', 'owe'], ['quais assinaturas eu tenho?', 'subs'], ['o que vence esta semana?', 'week'], ['como foi minha semana?', 'semana'], ['oi', 'oi'], ['obrigada!', 'valeu'], ['o que você sabe fazer?', 'menu'], ['paguei o aluguel', 'valor'], ['me lembra de pagar a luz dia 10', 'lembra'], ['qual foi minha compra mais cara?', 'top'], ['tô no vermelho?', 'balance'], ['quanto posso gastar por dia?', 'day'], ['quanto tenho na conta?', 'balance'], ['qual o sentido da vida', 'help']];
   for (const [frase, id] of casos) assert.equal(matchQuestion(frase), id, frase);
+});
+
+test('salário: a entrada que se repete, e se já caiu', () => {
+  const pix = (date: string, desc: string, v: number): Tx => tx(date, desc, v, null, { kind: 'income', dir: 'in' });
+  const l = [pix('2026-10-05', 'Empresa X', 1200), pix('2026-11-06', 'Empresa X', 1200), pix('2026-12-05', 'Empresa X', 1300), pix('2026-12-09', 'Venda', 5000)];
+  assert.deepEqual(salario(l, '2027-01-02'), { desc: 'Empresa X', valor: 1300, dia: 5, recebido: null });
+  assert.equal(salario([...l, pix('2027-01-05', 'Empresa X', 1300)], '2027-01-08')!.recebido, '2027-01-05');
+  assert.equal(salario(l.slice(3), '2027-01-02'), null);
+});
+
+test('faturas: cada cartão com as suas compras', () => {
+  const cartao = (id: string, name: string, vence: string, fecha: string): Account => ({ id, kind: 'card', name, balance: null, bank: 'Itaú', credit: { limit: 1000, available: 700, dueDate: vence, closeDate: fecha } });
+  const contas = [cartao('a', 'Azul', '2027-01-05', '2026-12-28'), cartao('b', 'Roxo', '2027-01-15', '2027-01-08')];
+  const l = [tx('2026-12-10', 'X', 100, null, { card: 'a' }), tx('2026-12-11', 'Y', 40, null, { card: 'b' }), tx('2026-12-12', 'Antiga', 7)];
+  assert.deepEqual(faturas(contas, l, '2027-01-02').map((f) => [f.cartao, f.valor, f.fechada, f.vence]), [['Azul', 107, true, '2027-01-05'], ['Roxo', 40, false, '2027-01-15']]);
+});
+
+test('todo mês: o gasto contado entra nos fixos e passa a seguir o banco', () => {
+  const monthly = [{ id: 'm1', desc: 'Academia', amount: 90, day: 10 }], ver = (l: Tx[]) => detectFixed(l, '2027-01', { monthly }).items.map((x) => [x.key, x.amount, x.day]);
+  assert.deepEqual(ver([]), [['mensal:m1', 90, 10]]);
+  const pago = [tx('2027-01-11', 'Academia Corpo', 95)];
+  assert.deepEqual(ver(pago), [['academia corpo', 95, 10]]);
+  assert.equal(contasAVencer(detectFixed(pago, '2027-01', { monthly }), pago, '2027-01-11'), 0);
+});
+
+test('mensagem: frases que caíam em outro assunto', () => {
+  const casos: Array<[string, object | null]> = [
+    ['desfaz', { type: 'desfaz' }], ['cancela a netflix', { type: 'conta', term: 'netflix', foco: 'cancela' }], ['quando acaba o notebook?', { type: 'conta', term: 'notebook', foco: 'acaba' }],
+    ['qual meu limite de alimentação?', { type: 'teto', term: 'alimentacao' }], ['quanto posso gastar com comida?', { type: 'teto', term: 'comida' }], ['tira o limite de alimentação', { type: 'limit', amount: 0, term: 'alimentacao' }],
+    ['quanto gastei entre dia 1 e 10?', { type: 'sum', term: '', per: { dias: [1, 10] } }], ['quanto gastei de segunda a sexta?', { type: 'sum', term: '', per: { naSemana: [0, 4] } }],
+    ['gastos acima de 100', { type: 'sum', term: '', acima: 100 }], ['compara dezembro com novembro', { type: 'compara', a: 12, b: 11 }], ['o que eu comprei ontem?', { type: 'sum', term: '', per: { dia: 1 } }],
+    ['cria uma meta de viagem de 3000', { type: 'meta', name: 'Viagem', amount: 3000 }], ['quero juntar 5000 para o Japão até junho', { type: 'meta', name: 'Japão', amount: 5000, ate: 6 }],
+    ['todo mês pago 90 de academia dia 10', { type: 'mensal', amount: 90, desc: 'Academia', dia: 10 }], ['marca a academia como fixo', { type: 'fixar', term: 'academia' }],
+    ['o uber de ontem foi 20', { type: 'add', amount: 20, desc: 'Uber', method: null, ago: 1 }], ['3 cervejas 30 reais', { type: 'add', amount: 30, desc: '3 cervejas', method: null, ago: 0 }],
+    ['gastei 20 e paguei no pix', { type: 'add', amount: 20, desc: 'Gasto', method: 'Pix', ago: 0 }], ['35 de almoço no débito', { type: 'add', amount: 35, desc: 'Almoço', method: 'Débito', ago: 0 }],
+    ['how much did I earn?', { type: 'sum', term: '', tipo: 'entrou' }], ['quanto gastei mais?', null]
+  ];
+  for (const [s, r] of casos) assert.deepEqual(parseMessage(s, '2027-01-02'), r, s);
+  assert.deepEqual(parseVarios('gastei 50 no mercado 30 na farmácia', '2027-01-02')?.map((r) => [r.desc, r.amount]), [['Mercado', 50], ['Farmácia', 30]]);
+  assert.equal(parseVarios('gastei 20 no mercado dia 10 no pix', '2027-01-02'), null);
 });

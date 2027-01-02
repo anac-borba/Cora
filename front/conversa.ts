@@ -66,7 +66,7 @@ export function spoken(text: string): string {
   }).replace(/(\d+)\s+reais\s+e\s+(\d{1,2})(?:\s+centavos)?(?!\d)/gi, (_, a, b) => a + ',' + b.padStart(2, '0') + ' reais');
 }
 
-const METHODS: Array<[string, RegExp]> = [['Pix', /\b(?:no|via|por|com|de|with|by)?\s*pix\b/], ['Dinheiro', /\b(?:em|no|com|in|with)?\s*(?:dinheiro|especie|cash)\b/], ['Boleto', /\b(?:no|via|por|com|by)?\s*boleto\b/], ['Cartão', /\b(?:no|com|pelo|by|on|with)?\s*(?:my\s+)?(?:cartao(?:\s+de)?(?:\s+(?:credito|debito))?|credito|debito|(?:credit|debit)\s+card|card)\b/]];
+const METHODS: Array<[string, RegExp]> = [['Pix', /\b(?:no|via|por|com|de|with|by)?\s*pix\b/], ['Dinheiro', /\b(?:em|no|com|in|with)?\s*(?:dinheiro|especie|cash)\b/], ['Boleto', /\b(?:no|via|por|com|by)?\s*boleto\b/], ['Débito', /\b(?:no|com|pelo|by|on|with)?\s*(?:my\s+)?(?:cartao(?:\s+de)?\s+debito|debito|debit(?:\s+card)?)\b/], ['Cartão', /\b(?:no|com|pelo|by|on|with)?\s*(?:my\s+)?(?:cartao(?:\s+de)?(?:\s+credito)?|credito|credit\s+card|card)\b/]];
 const DAYS: Array<[number, RegExp]> = [[2, /\banteontem\b/], [1, /\b(?:ontem|yesterday)\b/], [0, /\b(?:hoje|today)\b/]];
 const MESES = ['janeiro|january', 'fevereiro|february', 'marco|march', 'abril|april', 'maio|may', 'junho|june', 'julho|july', 'agosto|august', 'setembro|september', 'outubro|october', 'novembro|november', 'dezembro|december'];
 const SEMANA = ['domingo|sunday', 'segunda|monday', 'terca|tuesday', 'quarta|wednesday', 'quinta|thursday', 'sexta|friday', 'sabado|saturday'];
@@ -114,7 +114,12 @@ export function mesmoAssunto(termo: string, nome: string): boolean {
 export const citado = (termo: string, texto: string): boolean => { const r = radical(termo); return !!r && (' ' + radical(texto) + ' ').includes(' ' + r + ' '); };
 
 const NUMEROS: Record<string, number> = { dois: 2, two: 2, tres: 3, three: 3, quatro: 4, four: 4, cinco: 5, five: 5, seis: 6, six: 6 };
+const mesDe = (m: RegExpExecArray, de: number): number => m.slice(de, de + 12).findIndex(Boolean) + 1;
+const OS_MESES = MESES.map((x) => '(' + x + ')').join('|');
+const OS_DIAS = SEMANA.map((x) => '(' + x + ')(?:[\\s-]?feira)?').join('|');
 const PERIODOS: Array<[RegExp, (m: RegExpExecArray) => Periodo | undefined]> = [
+  [new RegExp('\\b(?:entre|do|de|from|between)\\s+(?:os?\\s+)?(?:dias?\\s+)?(\\d{1,2})\\s+(?:e|a|ao|ate(?:\\s+o)?|to|and)\\s+(?:o\\s+)?(?:dia\\s+)?(\\d{1,2})\\b(?!\\s*(?:reais|real|x\\b|vezes))(?:\\s+(?:de|of)\\s+(?:' + OS_MESES + '))?'), (m) => { const a = Number(m[1]), b = Number(m[2]), mes = mesDe(m, 3); return a >= 1 && b <= 31 && a <= b ? { dias: [a, b], ...(mes && { mes }) } : undefined; }],
+  [new RegExp('\\b(?:entre|de|from|between)\\s+(?:' + OS_DIAS + ')\\s+(?:e|a|ate|to|and)\\s+(?:' + OS_DIAS + ')'), (m) => { const d = (i: number): number => (m.slice(i, i + 7).findIndex(Boolean) + 6) % 7, a = d(1), b = d(8); return a <= b ? { naSemana: [a, b] } : undefined; }],
   [/\b(?:(?:n?os|dos)\s+)?ultimos\s+(?:(\d{1,2}|dois|tres|quatro|cinco|seis)\s+)?meses\b|\b(?:in\s+)?(?:the\s+)?(?:last|past)\s+(?:(\d{1,2}|two|three|four|five|six)\s+)?months\b/, (m) => { const x = m[1] || m[2] || '3'; return { meses: Math.min(12, Math.max(1, NUMEROS[x] || Number(x))) }; }],
   [/\b(?:(?:no|do|em)\s+)?(?:mes\s+passado|ultimo\s+mes)\b|\blast\s+month\b/, () => ({ atras: 1 })],
   [/\b(?:no\s+total|ao\s+todo|em\s+tudo|ate\s+hoje|desde\s+sempre|in\s+total|overall|all\s+time)\b/, () => ({ tudo: true })],
@@ -173,11 +178,38 @@ export function parseMessage(text: string, hoje = hojeIso()): Pedido | null {
   const pagou = /^(?:(?:o|a|meu|minha|my)\s+)?([a-z][a-z ]{0,30}?)\s+(?:ja\s+)?(?:me\s+)?(?:pagou|paid\s+me|devolveu)\b(.*)$/.exec(s);
   if (pagou && !/^(?:quem|quanto|who|nao|eu|ela|ele)\b/.test(pagou[1]!) && !/\?|\bnao\b/.test(s)) { const v = findAmount(pagou[2]!); return { type: 'paid', who: daOriginal(pagou, 1), ...(v && { amount: v.v }), ...(/\b(?:metade|half)\b/.test(pagou[2]!) && { metade: true }) }; }
 
+  /** O trecho limpo de volta com os acentos e as maiúsculas de quem escreveu. */
+  const daFrase = (limpo: string): string => { if (!limpo) return ''; const m = new RegExp('\\b' + limpo.split(' ').map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\b.*?\\b') + '\\b').exec(s), at = m ? m.index : -1; return nomeBonito(at >= 0 && m![0].length === limpo.length ? src.slice(at, at + limpo.length).join('') : limpo); };
   const sim = /\bsimul/.test(s) ? VEZES.exec(s) : null;
   if (/\bsimul/.test(s)) { const n = sim ? Number(sim[1]) : 0, v = findAmount(sim ? s.replace(sim[0], ' ') : s)?.v ?? null; return { type: 'sim', amount: v && sim?.[2] ? v * n : v, ...(n > 1 && n <= MAX_PARCELAS && { n }) }; }
+  if (/^(?:pode\s+)?(?:desfaz|desfaca|desfazer|desfaze|cancela|cancelar|undo|cancel)(?:\s+(?:isso|isto|tudo isso|a ultima(?:\s+(?:coisa|mudanca))?|o que (?:fez|voce fez)|that|this|it))?\s*[.!]*$/.test(s.trim())) return { type: 'desfaz' };
+  const LIMITE = /\b(?:limite|limit)\b/.test(s) && !/\bcart(?:ao|oes)\b|\bcard\b/.test(s);
+  if (LIMITE && /^(?:tira|tirar|tire|remove|remova|apaga|apague|sem|delete)\b/.test(s.trim())) return { type: 'limit', amount: 0, term: clean(s.replace(/\b(?:tira|tirar|tire|remove|remova|apaga|apague|sem|delete|limite|limit|meu|the|o)\b/g, ' ')) };
+  if (LIMITE && !/\d/.test(s)) { const t = clean(s.replace(/\b(?:qual|quanto|quais|e|eh|tenho|resta|sobra|meus?|limites?|limit|what|is|my|the|o|por mes)\b/g, ' ')); return { type: 'teto', term: t }; }
+  const ainda = /\b(?:quanto|how much)\b.*\b(?:posso|can i|ainda posso|da para|da pra)\b.*\b(?:gastar|spend)\b\s+(?:com|em|no|na|nos|nas|de|on|at|with)\s+(.+)$/.exec(s);
+  if (ainda && !/\d/.test(s) && !/^(?:mes|dia|total|media)\b/.test(clean(ainda[1]!))) return { type: 'teto', term: clean(ainda[1]!.replace(/\b(?:est[ea]|esse|nesse|this)\s+(?:mes|month)\b|\bpor mes\b|\bainda\b/g, ' ')) };
+  const conta = /\b(?:quando|when)\b.*?\b(vence|cai|acaba|termina|vou terminar de pagar|acabo de pagar|end|ends|due|finish)\b\s*(.*)$/.exec(s) || /\bquant[oa]s?\b.*?\b(falta[m]?|parcelas)\b\s+(?:parcelas?\s+)?(?:para (?:acabar|terminar|quitar)\s+|faltam?\s+)?d[oae]\s+(.+)$/.exec(s) || /^()(?:cancela|cancelar|cancele|cancel)\s+(.+)$/.exec(s.trim());
+  if (conta && !/\b(?:salario|salary|ultimo|ultima|payday|lancamento)\b/.test(s)) {
+    const term = clean(conta[2]!.replace(/\b(?:de pagar|o|a|as|os|minha|meu|parcelas? d[oae]|assinatura d[oae]|conta de|my|the)\b/g, ' '));
+    if (term && !/^(?:mes|ano|semana|conta[s]?|month|dinheiro|fatura|esta semana|essa semana)\b/.test(term)) return { type: 'conta', term, foco: !conta[1] ? 'cancela' : /vence|cai|due/.test(conta[1]) ? 'vence' : 'acaba' };
+  }
+  const citados = [...s.matchAll(new RegExp('\\b(?:' + OS_MESES + ')\\b', 'g'))].map((m) => mesDe(m as RegExpExecArray, 1)), quer = /\bcompar\w*|\b(?:pior|melhor|diferenca|versus|vs|worse|better|difference)\b|\bmais\b.*\bque\b|\bmenos\b.*\bque\b/.test(s);
+  if (quer && citados.length && !/\d/.test(s)) return { type: 'compara', a: citados[0]!, b: citados[1] ?? null };
+  const objetivo = /^(?:(?:quero|cria|criar|crie|nova|novo|faz|i want to|create|new|add)\s+(?:uma\s+|a\s+)?(?:nova\s+|new\s+)?(?:meta|goal|juntar|guardar|save)|juntar)\b/.test(s.trim()) && !/por mes|todo mes|a month|per month/.test(s) ? findAmount(s) : null;
+  if (objetivo) {
+    const ate = new RegExp('\\b(?:ate|by|until)\\s+(?:o mes de\\s+)?(?:' + OS_MESES + ')\\b').exec(s), nome = clean((ate ? s.replace(ate[0], ' ') : s).replace(objetivo.raw, ' ').replace(/\b(?:quero|cria|criar|crie|nova|novo|faz|i want to|create|new|add|meta|goal|juntar|guardar|save|reais|para|pra|pro|uma?|de|do|da|for|a|o)\b/g, ' '));
+    return { type: 'meta', name: daFrase(nome) || 'Meta', amount: objetivo.v, ...(ate && { ate: mesDe(ate, 1) }) };
+  }
+  const todoMes = /\b(?:todo (?:santo )?mes|todos os meses|mensalmente|por mes|every month|monthly)\b/.exec(s), valorMensal = todoMes && /\b(?:pago|paga|gasto|sai|custa|pay|costs?)\b/.test(s) && !/\?|\bquanto\b|how much/.test(s) ? findAmount(s.replace(NO_DIA, ' ')) : null;
+  if (valorMensal) {
+    const d = NO_DIA.exec(s), nome = clean(s.replace(todoMes![0], ' ').replace(valorMensal.raw, ' ').replace(NO_DIA, ' ').replace(/\b(?:eu|pago|paga|gasto|sai|custa|i|pay|costs?|minha|meu|my)\b/g, ' '));
+    if (nome) return { type: 'mensal', amount: valorMensal.v, desc: daFrase(nome), dia: d ? Math.min(31, Math.max(1, Number(d[1]))) : Number(hoje.slice(8)) };
+  }
+  const fixar = /^(?:marca|marcar|marque|coloca|poe|mark|set)\s+(.+?)\s+(?:como|as)\s+(?:gasto\s+|conta\s+)?(?:fix[oa]|recorrente|recurring|fixed)\b/.exec(s.trim());
+  if (fixar) return { type: 'fixar', term: clean(fixar[1]!) };
   const teto = /\blimite\b|\blimit\b/.test(s) && !/\?|cart/.test(s) ? findAmount(s) : null;
   if (teto) return { type: 'limit', amount: teto.v, term: clean(s.replace(teto.raw, ' ').replace(/\b(?:limite|limit|quero|coloca|poe|define|set|por mes|a month|mensal)\b/g, ' ')) };
-  const apaga = /^(?:(?:por favor|pode|please)\s+)?(?:apag|delet|desfaz|desfa[zc]|remov|exclu|cancel|undo)\w*\s*(.*)$/.exec(s);
+  const apaga = /^(?:(?:por favor|pode|please)\s+)?(?:(?:apag|delet|desfaz|desfa[zc]|remov|exclu|undo)\w*|cancel\w*(?=\s+(?:o |a )?(?:ultim|lancamento|gasto|last)))\s*(.*)$/.exec(s);
   if (apaga) return { type: 'del', term: clean(apaga[1]!.replace(/\b(?:gasto|lancamento|compra|entrada|expense|entry|purchase)\b/g, ' ')) };
   const muda = /^(?:(?:por favor|pode|please)\s+)?(?:muda|mude|mudar|troca|troque|trocar|coloca|coloque|colocar|poe|passa|passe|change|move|put)\s+(.+?)\s+(?:para|pra|pro|em|to|as|in)\s+(?:a\s+categoria\s+)?(.+)$/.exec(s);
   if (muda && !/\d/.test(muda[2]!)) return { type: 'recat', term: clean(muda[1]!.replace(/\b(?:a\s+)?categoria\s+(?:de|do|da)\b/, ' ')), cat: clean(muda[2]!) };
@@ -187,9 +219,15 @@ export function parseMessage(text: string, hoje = hojeIso()): Pedido | null {
   if (pergunta && !/\d/.test(resto) || media) {
     const assunto = /\b(?:com|em|no|na|nos|nas|de|do|da|on|at|from)\s+(?!media|mes|average)([a-z][a-z ]*?)(?:\s+(?:em media|por mes|on average|a month|per month))*\s*[?!.]*$/.exec(resto.replace(/\b(?:por mes|em media|on average|per month|a month)\b/g, ' ').trim());
     if (media) return { type: 'sum', term: assunto ? clean(assunto[1]!.replace(/^gast\w*\s+(?:com|em|no|na|de)\s+/, '')) : '', tipo: 'media' };
-    if (/\b(?:recebi|entrou|ganhei|received|earned|came in)\b/.test(s)) return { type: 'sum', term: '', tipo: 'entrou', ...(per && { per }) };
+    if (/\b(?:recebi|entrou|ganhei|receive|received|earn|earned|make|came in)\b/.test(s)) return { type: 'sum', term: '', tipo: 'entrou', ...(per && { per }) };
     if (/\b(?:sobrou|sobraram|faltou)\b|\bwas left\b/.test(s)) return { type: 'sum', term: '', tipo: 'sobrou', ...(per && { per }) };
   }
+  const limiar = /\b(?:acima|mais|maior(?:es)?|above|over|more)\s+(?:de|do que|que|than)?\s*(?=r?\$?\s*\d)|\b(abaixo|menos|menor(?:es)?|below|under|less)\s+(?:de|do que|que|than)?\s*(?=r?\$?\s*\d)/.exec(s);
+  if (limiar && /\b(?:gastos|compras|quais|o que|purchases|expenses|what|which)\b/.test(s)) {
+    const v = findAmount(s.slice(limiar.index + limiar[0].length));
+    if (v) return { type: 'sum', term: '', ...(per && { per }), ...(limiar[1] ? { abaixo: v.v } : { acima: v.v }) };
+  }
+  if (per && (/\b(?:o que|oq|what)\b.*\b(?:comprei|gastei|paguei|buy|bought|spend)\b/.test(s) || /^(?:as\s+|os\s+|minhas\s+|meus\s+|my\s+)?(?:compras|gastos|purchases|expenses)\s*(?:de|do|da|em|no|na|from|in)?\s*[?.!]*$/.test(resto.trim()))) return { type: 'sum', term: '', per };
   const aoContrario = /\b(?:gastei|paguei|gasto)\s+quanto\b(?:\s+(?:com|em|no|na|nos|nas|de|do|da)\s+(.+))?/.exec(resto);
   if (aoContrario && (aoContrario[1] || per)) return { type: 'sum', term: clean(aoContrario[1] || ''), ...(per && { per }) };
   const ask = /\bquanto\b.*\b(?:gastei|gasto|foi|paguei|saiu|deu)\b\s*(?:(?:com|em|no|na|nos|nas|de|do|da|pro|pra|por)\s+)(.+)$/.exec(resto) || /\bhow much\b.*\b(?:spend|spent|paid|pay|go|went)\b\s*(?:(?:on|at|in|for|to|with)\s+)(.+)$/.exec(resto);
@@ -220,9 +258,10 @@ export function parseMessage(text: string, hoje = hojeIso()): Pedido | null {
   if (/\?/.test(s) || /\bnao\b|\bnunca\b|\bquanto\b|\bdidn.?t\b|\bnot\b|\bnever\b|\bhow much\b/.test(s)) return null;
   const pos = (v: string): string => (v ? v.charAt(0).toUpperCase() + v.slice(1) : '');
   if (/\bguardei\b|\bsaved\b/.test(s)) { cut(/\bguardei\b|\bi\s+saved\b|\bsaved\b/); return { type: 'save', amount: amt.v, term: rest() }; }
+  const FOI = /\b(?:foi|foram|custou|custaram|was|were|cost)\b(?=\s+(?:r\$\s*)?\d)/, custou = FOI.test(s), dito = /r\$|\b(?:reais|real|contos?|pila|bucks)\b/.test(amt.raw) && s.trim().split(/\s+/).length <= 6;
   const veio = RECEBI.test(s);
   const known = HINTS.some(([, re]) => re.test(s)) || METHODS.some(([, re]) => re.test(s));
-  const certo = ADD.test(s) || veio || parcelado || DIVIDI.test(s);
+  const certo = ADD.test(s) || veio || parcelado || DIVIDI.test(s) || custou || dito;
   if (!certo && !(known && s.split(/\s+/).length <= 5)) return null;
 
   let method: string | null = null, ago = data ? data.ago : 0;
@@ -235,8 +274,12 @@ export function parseMessage(text: string, hoje = hojeIso()): Pedido | null {
   if (parcelado) { cut(VEZES); cut(/\bparcel(?:ad[oa]|ei)\b/); }
   const racha = DIVIDI.test(s), por = racha ? PESSOAS.exec(s) : null, com = racha ? parceiros() : undefined;
   if (racha) { cut(new RegExp('(?:\\be\\s+)?' + DIVIDI.source)); if (por) cut(PESSOAS); if (!com || !cut(PARCEIROS)) cut(/\s(?:com|with)\s+(?:(?:o|a|os|as|meu|minha|my)\s+)?[^\s]+\s*$/); }
-  cut(ADD);
-  const desc = rest().slice(0, 60);
+  while (cut(ADD));
+  if (custou) cut(/\b(?:foi|foram|custou|custaram|was|were|cost)\b/);
+  cut(/\b(?:mais de|menos de|cerca de|quase|por volta de|about|over)\b/);
+  const junto = racha ? null : PARCEIROS.exec(mask.join('').trimEnd());
+  if (junto && /^\s*(?:com|with)\s+(?:(?:o|a|meu|minha|my)\s+)?\p{Lu}/iu.test(src.slice(junto.index).join('')) && /\s(?:com|with)\s+(?:(?:o|a|meu|minha|my)\s+)?\p{Lu}/u.test(src.slice(junto.index).join(''))) cut(PARCEIROS);
+  const desc = rest().slice(0, 60).replace(/\s+(?:e|de|do|da)$/, '');
   if (!ADD.test(s) && !desc) return null;
   if (parcelado) return { type: 'parc', amount: x![2] ? amt.v : Math.round((amt.v / n) * 100) / 100, n, desc: pos(desc) || 'Compra', ago };
   return { type: 'add', amount: amt.v, desc: desc ? desc.charAt(0).toUpperCase() + desc.slice(1) : 'Gasto', method, ago, ...(racha && { split: por ? NUMEROS[por[1]!] || Number(por[1]) : com ? com.length + 1 : 2 }), ...(com && { com }) };
@@ -247,7 +290,8 @@ export function parseVarios(text: string, hoje = hojeIso()): Array<Extract<Pedid
   const t = spoken(text);
   if (/\?/.test(t) || DIVIDI.test(strip(t)) || VEZES.test(strip(t))) return null;
   const partes: string[] = [];
-  t.split(/\s*[;\n]\s*|,\s+|\s+(?:e|and|mais)\s+/i).filter(Boolean).forEach((p) => { if (partes.length && !findAmount(strip(p))) partes[partes.length - 1] += ', ' + p; else partes.push(p); });
+  const PRE = '(?:r\\$\\s*)?\\d[\\d.,]*(?:\\s*reais)?\\s+(?:n[oa]s?|de|em|com|at|on|for)\\s', grudado = new RegExp('(?<=\\b' + PRE + '[^;,]{2,40}?[\\p{L}])(?<!\\b(?:dia|em|por|x|de|e|and))\\s+(?=' + PRE + ')', 'giu');
+  t.replace(grudado, '; ').split(/\s*[;\n]\s*|,\s+|\s+(?:e|and|mais)\s+/i).filter(Boolean).forEach((p) => { if (partes.length && !findAmount(strip(p))) partes[partes.length - 1] += ', ' + p; else partes.push(p); });
   if (partes.length < 2) return null;
   const lidas = partes.map((p) => parseMessage(ADD.test(strip(p)) ? p : 'gastei ' + p, hoje));
   const comData = partes.map((p) => DAYS.some(([, re]) => re.test(strip(p))) || !!quandoFoi(strip(p), hoje));
@@ -286,6 +330,7 @@ export function matchQuestion(text: string): string {
   if (/^(?:muito )?(?:obrigad|brigad|valeu|thanks|thank you|perfeito|beleza|otimo|legal|ok\b).{0,16}$/.test(t)) return 'valeu';
   if (/o que (?:voce|vc|tu) (?:sabe|faz|pode|consegue)|^(?:ajuda|help|menu)\b|what can you/.test(t)) return 'menu';
   if (/me lembr|remind me/.test(t)) return 'lembra';
+  if (/salari|payday|quando (?:eu )?recebo|when do i get paid/.test(t)) return 'salary';
   if (/me dev(?:e|em|endo)|owes? me|\b(?:eu )?devo\b|do i owe/.test(t)) return 'owe';
   if (/conseguir pagar|vermelho|vai dar para pagar|in the red/.test(t)) return 'balance';
   if (/gastando (?:muito|demais)|spending too much/.test(t)) return 'why';

@@ -20,9 +20,8 @@ async function main(): Promise<void> {
   const srv = spawn(process.execPath, ['--import', 'tsx', 'scripts/dev-server.ts'], { env: { ...process.env, PORT: String(PORT), DEMO: '1', DEMO_HOJE: HOJE, APP_PASSWORD: 'demo-1234' }, stdio: 'ignore' });
   try {
     await waitUp();
-    const { chromium } = await import('playwright');
-    const browser = await chromium.launch();
-    const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })).newPage();
+    const browser = await (await import('playwright'))[process.env.NAVEGADOR === 'webkit' ? 'webkit' : 'chromium'].launch();
+    const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true, serviceWorkers: process.env.NAVEGADOR === 'webkit' ? 'block' : 'allow' })).newPage();
     await page.clock.setFixedTime(new Date(HOJE));
     const erros: string[] = [];
     page.on('pageerror', (e: Error) => erros.push(e.message));
@@ -146,6 +145,8 @@ async function main(): Promise<void> {
     await page.locator('[data-act=recebi]').last().click();
     check(await fala('quem me deve?', /Ninguém te deve/), 'dívida recebida sai da lista');
     check(await fala('dividi a pizza de 60 com a Bia e o Leo', /Bia e Leo te devem R\$\s20,00 cada/) && await fala('muda o valor da pizza para 90', /agora é R\$\s90,00/) && await fala('a Bia me pagou 10', /Ainda faltam R\$\s20,00/), 'divide entre várias pessoas, corrige o valor e abate pagamento parcial');
+    check(await fala('compara dezembro com novembro', /que novembro/) && await fala('qual meu limite de alimentação?', /Ainda cabem|Já passou/) && await fala('gastos acima de 100', /compras? em dezembro/), 'Penny compara meses, responde o limite e filtra por valor');
+    check(await fala('todo mês pago 90 de academia dia 10', /Anotei: Academia/) && await fala('desfaz', /voltei a última mudança/) && await fala('desfaz', /nada recente/), 'desfaz volta a última mudança, e só ela');
     check(await fala('quanto gastei no cartão?', /compras/) && await fala('quanto recebi em novembro?', /entrada/) && await fala('média de gastos com mercado', /meses completos/), 'Penny soma por forma de pagamento, entradas e média');
     await fala('apaga a pizza', /Apaguei/);
     await fala('muda a netflix para lazer', /agora é Lazer/); await page.locator('[data-act=desfazer-fala]').click();

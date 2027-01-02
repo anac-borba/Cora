@@ -41,13 +41,13 @@ Eu controlava meus gastos numa planilha do Excel, mas era tudo manual e eu esque
 - Mostra **quanto ainda posso gastar no mês**, por categoria
 - Puxa as **transações** da conta e do cartão, com busca e filtros
 - **Categoriza sozinho** e aprende com as minhas correções
-- Detecta **gastos fixos** e **parcelas** em andamento
+- Detecta **gastos fixos** e **parcelas** em andamento, e mostra a **fatura de cada cartão**
 - **Simula uma compra** nos próximos 13 meses (Pix, à vista ou parcelado)
 - Acompanha **investimentos** e **metas**
 - Manda **notificação** quando uma conta vence amanhã, uma assinatura sobe ou o orçamento está acabando
 - Entra com **Face ID / Touch ID** ou senha
 - Lê a **foto do cupom** no próprio aparelho, sem enviar a imagem
-- Conversa em **texto livre**: "gastei 89 na shein", "cabe um tênis de 200?", "quanto gastei com ifood?"
+- Conversa em **texto livre** com a Penny: "gastei 89 na shein", "cabe um tênis de 200?", "compara dezembro com novembro", "quero juntar 5000 até junho", "desfaz"
 - Funciona em **português e inglês**
 - **Calendário** com todas as compras do mês e o que ainda vence
 - **Relatório do mês em PDF**, com o resumo, as categorias comparadas à média e todas as transações
@@ -99,14 +99,14 @@ npm test            # login, Face ID, sessão, dados do banco, orçamento e parc
 npm run typecheck   # TypeScript em modo estrito
 npm run eval        # qualidade da categorização
 npm run e2e         # navegador de verdade: login, marcar fixo, exportar CSV
-npm run a11y        # acessibilidade (axe, WCAG 2.1 AA) em 88 telas
+npm run a11y        # acessibilidade (axe, WCAG 2.1 AA) em 176 telas
 ```
 
 Rodam a cada push na `main` e em todo pull request. O Face ID é testado com um autenticador simulado, que gera chaves e assinaturas de verdade, incluindo tentativas de phishing, repetição e falsificação.
 
 ## Acessibilidade e desempenho
 
-`npm run a11y` abre cada tela, janela e resposta da Penny no celular e no computador, nos temas claro e escuro, e passa o [axe](https://github.com/dequelabs/axe-core) em todas. São 88 verificações, e qualquer problema derruba o CI. Na primeira vez que rodou, ele achou 166: o mais sério era a lista de compras, que o leitor de tela anunciava sem o valor.
+`npm run a11y` abre cada tela, janela e resposta da Penny no celular e no computador, nos temas claro e escuro, e passa o [axe](https://github.com/dequelabs/axe-core) em todas. São 176 verificações, e qualquer problema derruba o CI. Na primeira vez que rodou, ele achou 166: o mais sério era a lista de compras, que o leitor de tela anunciava sem o valor.
 
 | Lighthouse 13 | Desempenho | Acessibilidade | Boas práticas | SEO |
 |---|---|---|---|---|

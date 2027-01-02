@@ -8,19 +8,19 @@ import { proximas } from './calendario';
 const PERGUNTAS: Record<string, [string, string]> = {
   day: ['Por dia', 'Quanto posso gastar por dia?'], spend: ['Para onde foi', 'Para onde vai tudo?'], why: ['O que subiu', 'Por que gastei mais?'], semana: ['Minha semana', 'Como foi minha semana?'],
   economy: ['Economizar', 'Onde posso economizar?'], wday: ['Dia mais caro', 'Em que dia gasto mais?'], top: ['Maior gasto', 'Meu maior gasto'], month: ['Mês passado', 'Comparado ao mês passado'],
-  week: ['Esta semana', 'O que vence esta semana?'], bill: ['Fatura', 'Minha fatura'], subs: ['Assinaturas', 'Minhas assinaturas'], inst: ['Parcelas', 'Minhas parcelas'], fixed: ['Fixos', 'Meus fixos'], annual: ['Anuais', 'Contas anuais'], next: ['Próximos meses', 'Quanto já está comprometido?'], balance: ['Saldo', 'Quanto tenho na conta?'],
+  week: ['Esta semana', 'O que vence esta semana?'], bill: ['Fatura', 'Minha fatura'], subs: ['Assinaturas', 'Minhas assinaturas'], inst: ['Parcelas', 'Minhas parcelas'], fixed: ['Fixos', 'Meus fixos'], annual: ['Anuais', 'Contas anuais'], next: ['Próximos meses', 'Quanto já está comprometido?'], salary: ['Salário', 'Quando cai meu salário?'], balance: ['Saldo', 'Quanto tenho na conta?'],
   reg: ['Registrar gasto', 'Registrar um gasto'], sim: ['Simular compra', 'Simular uma compra'], saved: ['Guardado', 'Quanto tenho guardado?'], save: ['E se eu guardar', 'E se eu guardar?'], owe: ['Quem me deve', 'Quem me deve?'], cats: ['Categorias', 'Minhas categorias']
 };
 const TEMAS: Array<[string, string[]]> = [
   ['Gastos', ['day', 'spend', 'why', 'semana', 'month', 'economy', 'wday', 'top']],
-  ['Contas', ['week', 'bill', 'subs', 'inst', 'fixed', 'annual', 'next', 'balance']],
+  ['Contas', ['week', 'bill', 'subs', 'inst', 'fixed', 'annual', 'next', 'salary', 'balance']],
   ['Planejar', ['reg', 'sim', 'saved', 'save', 'owe', 'cats']]
 ];
 /** O que costuma vir depois de cada resposta. */
 const SEGUE: Record<string, string[]> = {
   day: ['week', 'economy', 'spend'], spend: ['why', 'economy', 'cats'], why: ['economy', 'wday', 'top'], semana: ['why', 'wday', 'day'], economy: ['subs', 'save', 'why'], wday: ['economy', 'semana', 'top'], top: ['spend', 'why', 'economy'], month: ['why', 'economy', 'spend'],
   week: ['bill', 'day', 'fixed'], bill: ['week', 'inst', 'next'], subs: ['economy', 'annual', 'next'], inst: ['next', 'bill', 'sim'], fixed: ['subs', 'next', 'week'], annual: ['next', 'subs', 'save'], next: ['inst', 'fixed', 'sim'], balance: ['week', 'bill', 'day'],
-  saved: ['save', 'economy', 'sim'], save: ['saved', 'economy', 'next'], owe: ['balance', 'semana', 'day'], cats: ['why', 'economy', 'spend'], close: ['why', 'economy', 'year'], year: ['economy', 'top', 'wday'], uncat: ['cats', 'spend', 'day']
+  saved: ['save', 'economy', 'sim'], save: ['saved', 'economy', 'next'], salary: ['day', 'balance', 'save'], owe: ['balance', 'semana', 'day'], cats: ['why', 'economy', 'spend'], close: ['why', 'economy', 'year'], year: ['economy', 'top', 'wday'], uncat: ['cats', 'spend', 'day']
 };
 const anoDoResumo = (): string => (Number(CUR.slice(5)) <= 2 ? String(Number(CUR.slice(0, 4)) - 1) : CUR.slice(0, 4));
 export const nomeDaPergunta = (id: string): string => PERGUNTAS[id]?.[1] || ({ close: 'Como foi ' + mName(addM(CUR, -1)) + '?', year: 'Meu ' + anoDoResumo(), uncat: 'Arrumar categorias' } as Record<string, string>)[id] || '';

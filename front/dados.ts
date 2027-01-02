@@ -101,7 +101,7 @@ export async function abrirRapido(): Promise<boolean> {
   if (!i) return false;
   storeMode = 'server'; abertoDe = i.at;
   setData(i.data);
-  setStore(nuvem.abrir(armazenamento.withDefaults(i.store), i.rev));
+  setStore(nuvem.abrir(armazenamento.withDefaults(i.store), i.rev)); fotografar(true);
   if (!state.chat.length && Array.isArray(i.chat)) state.chat = i.chat.filter((m) => m.r?.type !== 'receipt' || m.r.stage === 'ask');
   return true;
 }
@@ -119,16 +119,16 @@ const saveFailed = (motivo: 'rede' | 'tamanho'): void => {
 };
 const nuvem = new Nuvem({
   buscar: (...a) => fetch(...a), guardar: localStorage, atual: () => STORE, falhou: saveFailed,
-  trocar: (s) => { setStore(s); buildTx(); render(); }
+  trocar: (s) => { setStore(s); fotografar(true); buildTx(); render(); }
 });
 export async function loadStore(): Promise<void> {
   const antes = nuvem.versao, r = await armazenamento.load(fetch, localStorage);
   if (abertoDe && (r.falhou || r.mode === 'local' || nuvem.versao !== antes)) return;
   storeMode = r.mode;
   if (!r.falhou) armazenamento.gravarModo(localStorage, r.mode);
-  if (r.mode === 'local') { setStore(r.store); return; }
+  if (r.mode === 'local') { setStore(r.store); fotografar(true); return; }
   const pendente = nuvem.temPendente();
-  setStore(nuvem.abrir(r.store, r.rev));
+  setStore(nuvem.abrir(r.store, r.rev)); fotografar(true);
   if (r.falhou) toast({ title: 'Não consegui ler suas metas e categorias', message: 'O que você mudar agora é guardado e se junta ao resto depois.', tone: 'error', duration: 6000 });
   else if (r.migrate || pendente) nuvem.enviar();
 }
@@ -144,7 +144,23 @@ export function undoable(title: string, message: string, fn: () => void): void {
   } } });
 }
 
+let foto0 = '', anterior: string | null = null;
+/** Cada mudança salva guarda como era antes. Ao ler da nuvem, o passado deixa de valer, para não apagar o que veio de outro aparelho. */
+function fotografar(lido = false): void {
+  const agora = JSON.stringify(STORE);
+  if (lido) { foto0 = agora; anterior = null; return; }
+  if (agora !== foto0) { anterior = foto0 || null; foto0 = agora; }
+}
+export const podeVoltar = (): boolean => anterior !== null && foto0 === JSON.stringify(STORE);
+export function voltar(): boolean {
+  if (!podeVoltar()) return false;
+  const era = anterior!;
+  setStore(JSON.parse(era)); foto0 = JSON.stringify(STORE); anterior = null;
+  saveStore();
+  return true;
+}
 export function saveStore(): void {
+  fotografar();
   buildTx();
   if (storeMode === 'server') {
     clearTimeout(saveTimer);

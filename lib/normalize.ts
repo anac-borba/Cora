@@ -131,7 +131,7 @@ export function diaNoBrasil(data: unknown): string {
 
 const ESTORNO = /\b(?:estorno|estornad[oa]|devoluc(?:ao|oes)|devolvid[oa]|cancelament[o]|cancelad[oa]|reversao|refund)\b/;
 
-export function normalizeTx(t: PluggyTx, acc: Pick<Account, 'kind'>): Tx {
+export function normalizeTx(t: PluggyTx, acc: Pick<Account, 'kind'> & { id?: string }): Tx {
   const isCard = acc.kind === 'card';
   const desc = String(t.description || t.descriptionRaw || 'Sem descrição').trim();
   const amt = Number(t.amount) || 0;
@@ -169,7 +169,8 @@ export function normalizeTx(t: PluggyTx, acc: Pick<Account, 'kind'>): Tx {
     status: t.status || 'POSTED',
     inst,
     purchaseDate: meta.purchaseDate ? diaNoBrasil(meta.purchaseDate) : null,
-    ...(refund && { refund })
+    ...(refund && { refund }),
+    ...(isCard && acc.id && { card: acc.id })
   };
 }
 

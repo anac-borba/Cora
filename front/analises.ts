@@ -79,6 +79,17 @@ export function semana(txs: Tx[], hoje: string): Semana {
   return { de, ate, dias, total: sum(agora), antes: sum(l.filter((t) => t.date >= mais(de, -7) && t.date < de)), topo: porCategoria(agora)[0]?.[0] || null };
 }
 
+export interface Salario { desc: string; valor: number; dia: number; recebido: string | null }
+/** A entrada que se repete: a maior entre as que vieram em pelo menos dois dos três últimos meses fechados. */
+export function salario(txs: Tx[], hoje: string): Salario | null {
+  const cur = hoje.slice(0, 7), meses = [1, 2, 3].map((i) => addM(cur, -i)), g = new Map<string, Tx[]>();
+  txs.filter((t) => t.kind === 'income' && !t.key.startsWith('id:') && t.date <= hoje && mes(t) >= meses[2]!).forEach((t) => g.set(t.key, [...(g.get(t.key) || []), t]));
+  const l = [...g.values()].map((x) => x.sort((a, b) => b.date.localeCompare(a.date))).filter((x) => meses.filter((m) => x.some((t) => mes(t) === m)).length >= 2).sort((a, b) => b[0]!.amount - a[0]!.amount)[0];
+  if (!l) return null;
+  const dias = l.map(dia).sort((a, b) => a - b);
+  return { desc: l[0]!.desc, valor: l[0]!.amount, dia: dias[(dias.length - 1) >> 1]!, recebido: l.find((t) => mes(t) === cur)?.date || null };
+}
+
 export interface Conta extends Divida { pix: string | null }
 /** Quem ainda deve. Uma entrada do mesmo valor, com o nome da pessoa, quita a dívida sozinha. */
 export function dividas(l: Divida[], txs: Tx[]): Conta[] {

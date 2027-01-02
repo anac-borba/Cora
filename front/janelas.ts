@@ -92,7 +92,7 @@ const catOptions = (sel: string): string => '<option value="">Sem categoria</opt
 export function openAdd(type: string, pre?: Cupom | null): void {
   const inc = type === 'in';
   const seg = '<div class="seg cheio" role="group" aria-label="Tipo"><button type="button" data-act="add-type" data-id="out" aria-pressed="' + !inc + '">Gasto</button><button type="button" data-act="add-type" data-id="in" aria-pressed="' + inc + '">Entrada</button></div>';
-  const methods = inc ? ['Pix', 'Dinheiro', 'Transferência'] : ['Dinheiro', 'Pix', 'Cartão', 'Boleto'];
+  const methods = inc ? ['Pix', 'Dinheiro', 'Transferência'] : ['Dinheiro', 'Pix', 'Cartão', 'Débito', 'Boleto'];
   openDlg(seg + '<form id="fAdd" data-type="' + (inc ? 'in' : 'out') + '">' + valorao('a-val', '', 'required') + '<div class="fl">' +
     linha(inc ? 'De quem' : 'O que foi', texto('a-desc', 'required maxlength="60" placeholder="' + (inc ? 'Pix da mãe' : 'Padaria') + '"')) +
     (inc ? '' : linha('Categoria', '<select id="a-cat" class="fi">' + catOptions('') + '</select>')) +
@@ -112,7 +112,7 @@ export function openTx(id: string): void {
   const income = t.kind === 'income', valor = (n: number): string => n.toFixed(2).replace('.', ',');
   const canAll = income && !t.manual && t.key && t.key.indexOf('id:') !== 0, parcelada = !!(t.inst && t.inst.total > 1);
   const chave = (act: string, nome: string, ligada: boolean, extra = ''): string => '<button type="button" class="sw" role="switch" aria-label="' + nome + '" aria-checked="' + ligada + '" data-act="' + act + '"' + extra + '><i></i></button>';
-  const metodos = income ? ['Pix', 'Dinheiro', 'Transferência'] : ['Dinheiro', 'Pix', 'Cartão', 'Boleto'];
+  const metodos = income ? ['Pix', 'Dinheiro', 'Transferência'] : ['Dinheiro', 'Pix', 'Cartão', 'Débito', 'Boleto'];
   const info = [t.back ? BRL(t.back) + ' de estorno já descontado.' : '', t.total ? 'Sua parte de ' + BRL(t.total) + '.' : ''].filter(Boolean);
   openDlg('<div class="tx-h">' + calIcon(t, 56) + '<h2 translate="no">' + esc(nameFor(t.desc)) + '</h2><div class="tl-n">' + (income ? '<span class="mais">+</span>' : '') + money(t.amount) + '</div><p>' + esc(t.method) + ' · ' + dShort(t.date) + (parcelada ? ' · ' + t.inst!.n + '/' + t.inst!.total : '') + '</p>' + info.map((x) => '<p>' + x + '</p>').join('') + (t.note ? '<p class="tx-o">' + esc(t.note) + '</p>' : '') + '</div>' +
     '<form id="fTx" data-id="' + esc(id) + '"><div id="t-mais" class="fl" hidden>' + linha('Nome', texto('t-nome', 'maxlength="60" value="' + esc(nameFor(t.desc)) + '"')) +

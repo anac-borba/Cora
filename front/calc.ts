@@ -1,4 +1,4 @@
-import type { Fixo, Fixos, Mapa, Meta, TipoFixo, Tx } from './tipos';
+import type { Fixo, Fixos, Mapa, Mensal, Meta, TipoFixo, Tx } from './tipos';
 const pad = (n: number): string => String(n).padStart(2, '0');
 export const sum = (a: Array<{ amount: number }>): number => a.reduce((s, t) => s + t.amount, 0);
 
@@ -46,7 +46,7 @@ export function priceChanges(txs: Tx[], cur: string): Reajuste[] {
 
 export const installment = (P: number, rate: number, n: number): number => (rate > 0 ? (P * rate) / (1 - Math.pow(1 + rate, -n)) : P / n);
 
-export function detectFixed(txs: Tx[], cur: string, opts?: { hidden?: Mapa<boolean>; marked?: Mapa<boolean> }): Fixos {
+export function detectFixed(txs: Tx[], cur: string, opts?: { hidden?: Mapa<boolean>; marked?: Mapa<boolean>; monthly?: Mensal[] }): Fixos {
   const hidden = (opts && opts.hidden) || {};
   const marked = (opts && opts.marked) || {};
   const items: Fixo[] = [];
@@ -96,6 +96,12 @@ export function detectFixed(txs: Tx[], cur: string, opts?: { hidden?: Mapa<boole
     const latest = txs.filter((t) => t.kind === 'expense' && t.key === k).sort(newest)[0];
     if (!latest) return;
     items.push({ type: typeOf(latest.category), key: k, desc: latest.desc, amount: latest.amount, day: Number(latest.date.slice(8, 10)), method: latest.method, marked: true });
+  });
+  const simples = (x: string): string => ' ' + x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
+  ((opts && opts.monthly) || []).forEach((m) => {
+    const visto = txs.filter((t) => t.kind === 'expense' && ym(t) <= cur && simples(t.desc).includes(simples(m.desc)) && Math.abs(t.amount - m.amount) / m.amount <= 0.3).sort(newest)[0], key = visto ? visto.key : 'mensal:' + m.id;
+    if (hidden[key] || items.some((x) => x.key === key)) return;
+    items.push({ type: typeOf(visto ? visto.category : null), key, desc: visto ? visto.desc : m.desc, amount: visto ? visto.amount : m.amount, day: m.day, method: visto ? visto.method : 'Anotado por você', mensal: m.id });
   });
   return { items, at: (i) => items.reduce((s, x) => (x.type === 'inst' && i > x.endOffset! ? s : s + x.amount), 0) };
 }

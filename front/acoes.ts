@@ -9,7 +9,7 @@ import { abrirAtalho, criarAtalho, desligarAtalho } from './atalho';
 import { toast } from './avisos';
 import { addM, diffM, parseNum } from './calc';
 import { addExpense, enviarAgora, guardarParaAbrir, idDoLancamento, moveCat, novoId, saveNote, saveStore, syncNow, undoable } from './dados';
-import { budgetValue, byCat, catColor, catLabel, catsList, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
+import { budgetValue, byCat, catColor, catLabel, catsList, expenseIn, fixed, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
 import { mudarCodigo } from './codigo';
 import { faceDisable, faceEnable, faceLogin, setFaceUi } from './faceid';
 import { t as T } from './idioma';
@@ -21,7 +21,8 @@ import { apagarInstantaneo } from './instantaneo';
 import { mudarAvisos } from './notificar';
 import { calGo, closePop, openPop, sortCal } from './telas/calendario';
 import { txListHtml } from './telas/gastos';
-import { askPenny, desfazerFala, mudarCategoria, readReceipt, receiptOf, recebi, tellPenny } from './telas/penny';
+import { mudarCategoria, recebi } from './telas/comandos';
+import { askPenny, desfazerFala, readReceipt, receiptOf, tellPenny } from './telas/penny';
 import { menuHtml, nomeDaPergunta } from './telas/perguntas';
 import { viewAvisos } from './telas/avisos';
 import { fixoHtml } from './telas/fixos';
@@ -188,7 +189,7 @@ export const actions: Record<string, Acao> = {
     el.setAttribute('aria-pressed', String(show));
     el.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
   },
-  'hide-fixed': (el) => undoable('Fixo ocultado', '', () => { STORE.fixedHidden = STORE.fixedHidden || {}; STORE.fixedHidden[el.dataset.key] = true; }),
+  'hide-fixed': (el) => undoable('Fixo ocultado', '', () => { const m = fixed().items.find((x) => x.key === el.dataset.key)?.mensal; if (m) { STORE.monthly = (STORE.monthly || []).filter((x) => x.id !== m); if (el.dataset.key.startsWith('mensal:')) return; } STORE.fixedHidden = STORE.fixedHidden || {}; STORE.fixedHidden[el.dataset.key] = true; }),
   'e-fatura': (el) => {
     const t = TX.find((x) => x.id === el.dataset.id);
     if (t) undoable('Não conta mais como gasto', 'Os próximos pagamentos iguais também não.', () => { STORE.bills = { ...STORE.bills, [t.key]: true }; });

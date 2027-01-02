@@ -1,6 +1,6 @@
 {
   "name": "cora",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "private": true,
   "license": "MIT",
   "description": "Painel pessoal de gastos (Itaú via Open Finance / Meu Pluggy), somente leitura.",
@@ -23,7 +23,7 @@
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "playwright": "^1.66.1",
-    "tsx": "^4.23.16",
-    "typescript": "5.9"
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2"
   }
 }

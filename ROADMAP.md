@@ -25,6 +25,10 @@
 - [x] `app.js` dividido em módulos e front em TypeScript estrito
 - [x] Teste de acessibilidade no CI, em todas as telas
 - [x] Nota do Lighthouse no README
+- [x] Penny responde, anota, compara meses e desfaz a última mudança
+- [x] Fatura de cada cartão, para quem tem mais de um
+- [x] Testes de ponta a ponta também no motor do Safari
+- [x] Telas próprias para tablet e celular deitado
 
 ## Próximos passos
 Nada em aberto no momento.

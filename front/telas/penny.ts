@@ -1,25 +1,26 @@
-import type { Divida, Guardado, Mensagem, Pedido, Periodo, Recibo, Resposta, Tx } from '../tipos';
-import * as conversa from '../conversa';
+import type { Mensagem, Recibo, Resposta } from '../tipos';
 import * as cupom from '../cupom';
 import * as servicos from '../servicos';
 import { aindaVem } from '../analises';
 import { mascot } from '../aparencia';
-import { addM, diffM, mRate, sum } from '../calc';
+import { addM, mRate, sum } from '../calc';
 import { assuntoSolto, continuar, matchQuestion, parseMessage, parseVarios } from '../conversa';
-import { anuais, distancia, fatura, fechamento, retrospectiva } from '../planos';
-import { preverFimDoMes } from '../previsao';
-import { addExpense, guardarParaAbrir, idDoLancamento, novoId, saveStore } from '../dados';
-import { byCat, catColor, catLabel, catOf, catsList, DATA, daysInfo, expenseIn, fixed, incomeIn, guessCat, holdings, invCfg, monthsBack, NOCAT, saldoEmConta, setStore, state, STORE, TX, versao } from '../estado';
+import { guardarParaAbrir, podeVoltar, saveStore, voltar } from '../dados';
+import { byCat, catColor, catLabel, catOf, catsList, DATA, daysInfo, expenseIn, fixed, guessCat, holdings, invCfg, monthsBack, NOCAT, saldoEmConta, state, STORE, TX, versao } from '../estado';
 import { t as T } from '../idioma';
+import { anuais, distancia, faturas, fechamento, retrospectiva } from '../planos';
+import { preverFimDoMes } from '../previsao';
 import { render } from '../render';
-import { abertas, abrir, analisar, colunas, comLogo, daCategoria, type Fala, fila, maiuscula, malComecou, mesPassado, tarja } from './analise';
+import { $, BRL, CUR, dShort, esc, legivel, mName, money, mShort, oculto, semValor, TODAY } from '../util';
+import { abrir, analisar, comLogo, daCategoria, type Fala, fila, maiuscula, malComecou, mesPassado, tarja } from './analise';
 import { calItems, proximas } from './calendario';
-import { chipDe } from './perguntas';
+import { anotar, fazer, quemDeve } from './comandos';
 import { pct2 } from './invest';
+import { chipDe } from './perguntas';
 import { simulate } from './simular';
-import { $, BRL, CUR, dShort, esc, legivel, mName, money, mShort, oculto, semValor, TODAY, ymdOf } from '../util';
+import { comparar, conhecido, contaFixa, somar, tetoDe } from './somas';
 
-function tetoDe(c: string, v: number): string {
+function usoDoLimite(c: string, v: number): string {
   const l = (STORE.limits || {})[c];
   return l ? '<small' + (v > l ? ' class="am"' : '') + '>' + Math.round((v / l) * 100) + '% de ' + BRL(l) + '</small>' : '<small></small>';
 }
@@ -56,11 +57,11 @@ function pennyCard(id: string): Fala {
     return { say: 'Em ' + mName(ms[0]!.ym) + ', ' + BRL(ms[0]!.v) + ' já têm dono.', card: tarja('Já comprometido', ms[0]!.v, 'em ' + esc(mName(ms[0]!.ym)) + ', com parcelas, fixos e assinaturas', '<ul class="pt-l">' + ms.map((m) => fila(esc(mName(m.ym)), m.livre >= 0 ? 'livre ' + BRL(m.livre) : 'passa ' + BRL(-m.livre), BRL(m.v), m.livre < 0 ? 'am' : '')).join('') + '</ul>') + abrir('data-tab="fixos"', 'Ver fixos') };
   }
   if (id === 'bill') {
-    const f = fatura(DATA.accounts || [], TX, TODAY);
+    const l = faturas(DATA.accounts || [], TX, TODAY), f = l[0];
     if (!f) return { say: 'O banco não enviou os dados da fatura.', card: '' };
-    const faltam = distancia(TODAY, f.vence), pc = f.limite && f.usado != null ? Math.round((f.usado / f.limite) * 100) : null;
+    const faltam = distancia(TODAY, f.vence), varios = l.length > 1;
     return { say: f.fechada ? 'A fatura fechou e vence ' + (faltam > 1 ? 'em ' + faltam + ' dias.' : faltam ? 'amanhã.' : 'hoje.') : 'A fatura ainda está aberta. Ela fecha dia ' + Number(f.fecha.slice(8)) + '.',
-      card: tarja(f.fechada ? 'Fatura fechada' : 'Fatura aberta', f.valor, 'soma das suas compras, pode variar um pouco', '<ul class="pt-l">' + fila('Vencimento', '', dShort(f.vence)) + (pc != null ? fila('Limite usado', pc + '%', BRL(f.usado!)) + fila('Limite total', '', BRL(f.limite!)) : '') + '</ul>') };
+      card: l.map((x) => { const pc = x.limite && x.usado != null ? Math.round((x.usado / x.limite) * 100) : null; return tarja(varios ? '<span translate="no">' + esc(x.cartao) + '</span>' : x.fechada ? 'Fatura fechada' : 'Fatura aberta', x.valor, varios ? (x.fechada ? 'fatura fechada' : 'fatura aberta') : 'soma das suas compras, pode variar um pouco', '<ul class="pt-l">' + fila('Vencimento', '', dShort(x.vence)) + (pc != null ? fila('Limite usado', pc + '%', BRL(x.usado!)) + fila('Limite total', '', BRL(x.limite!)) : '') + '</ul>'); }).join('') };
   }
   if (id === 'inst') {
     const l = fixed().items.filter((x) => x.type === 'inst').sort((a, b) => a.endOffset! - b.endOffset!);
@@ -103,7 +104,7 @@ function pennyCard(id: string): Fala {
   if (id === 'cats') {
     const cats = byCat(expenseIn(CUR));
     if (!cats.length) return { say: 'Ainda não há gastos neste mês.', card: abrir('data-act="manage-cats"', 'Editar categorias') };
-    const linhas = cats.map(([c, v]) => '<li><button type="button" class="pt-r" data-act="gocat" data-cat="' + esc(c) + '"><span><i class="pt-c" style="background:' + catColor(c) + '"></i>' + esc(catLabel(c)) + '</span>' + tetoDe(c, v) + '<b>' + BRL(v) + '</b></button></li>').join('');
+    const linhas = cats.map(([c, v]) => '<li><button type="button" class="pt-r" data-act="gocat" data-cat="' + esc(c) + '"><span><i class="pt-c" style="background:' + catColor(c) + '"></i>' + esc(catLabel(c)) + '</span>' + usoDoLimite(c, v) + '<b>' + BRL(v) + '</b></button></li>').join('');
     return { say: 'Foi assim que ' + mName(CUR) + ' se dividiu.', card: tarja('Categorias', cats.reduce((a, c) => a + c[1], 0), '', '<ul class="pt-l">' + linhas + '</ul>') + abrir('data-act="manage-cats"', 'Editar categorias') };
   }
   const ms = monthsBack(12), labs = ms.map((m) => mShort(m));
@@ -117,7 +118,7 @@ function pennyCard(id: string): Fala {
   if (id === 'day') {
     const di = daysInfo();
     if (di.B <= 0) return { say: 'Defina quanto quer gastar no mês para eu calcular.', card: '<button type="button" class="pill-b wide" data-tab="config">Definir combinado</button>' };
-    return { say: di.left < 0 ? (di.left + di.due >= 0 ? 'Com as contas que ainda vencem, faltam ' + BRL(-di.left) + '.' : 'Você já passou do combinado em ' + BRL(-di.left) + '.') : di.due > 0 ? 'Já separei ' + BRL(di.due) + ' para as contas que ainda vencem.' : 'Assim você chega ao fim do mês no azul.', card: '<div class="pc"><div class="pc-k"><i style="background:#12A8FF"></i>Por dia</div><div class="pc-v">' + money(di.perDay) + '</div><div class="pc-s" style="color:var(--or-t)">restam ' + di.daysLeft + (di.daysLeft > 1 ? ' dias' : ' dia') + ' e ' + BRL(Math.max(0, di.left)) + '</div></div>' };
+    return { say: di.left < 0 ? (di.left + di.due >= 0 ? 'Com as contas que ainda vencem, faltam ' + BRL(-di.left) + '.' : 'Você já passou do combinado em ' + BRL(-di.left) + '.') : di.due > 0 ? 'Já separei ' + BRL(di.due) + ' para as contas que ainda vencem.' : 'Assim você chega ao fim do mês no azul.', card: '<div class="pc"><div class="pc-k"><i style="background:#12A8FF"></i>Por dia</div><div class="pc-v">' + money(di.perDay) + '</div><div class="pc-s" style="color:var(--or-t)">' + (di.daysLeft > 1 ? 'restam ' + di.daysLeft + ' dias' : 'resta 1 dia') + ' e ' + BRL(Math.max(0, di.left)) + '</div></div>' };
   }
   if (id === 'save') {
     return { say: 'Quanto você quer guardar por mês?', card: '<div class="pc" id="svc"><div class="pc-k"><i style="background:#12A8FF"></i>Guardando a ' + pct2(invCfg().rate) + ' ao ano</div><div id="sv-out">' + saveOut(300) + '</div><input id="sv" class="sv" type="range" min="0" max="2000" step="50" value="300" aria-label="Valor por mês"><div class="sv-l"><span>R$ 0</span><b id="sv-m">R$ 300 por mês</b><span>R$ 2.000</span></div><button type="button" class="pill-b dark wide" data-tab="invest">Começar a guardar</button></div>' };
@@ -147,29 +148,21 @@ export function saveOut(m: number): string {
   const ys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], mx = fvm(2000, 120) || 1;
   return '<div class="pc-v">' + money(fvm(m, 60)) + '</div><div class="pc-s" style="color:var(--or-t)">em 5 anos</div><div class="bars" aria-hidden="true">' + ys.map((y) => '<i style="height:' + Math.max(4, Math.round((fvm(m, y * 12) / mx) * 100)) + '%"' + (y > 5 ? ' class="dim"' : '') + '></i>').join('') + '</div>';
 }
-function janela(p: Periodo | undefined): { lista: string[]; quando: string; rotulo: string; de?: string; ate?: string } {
-  const tras = (n: number): string[] => Array.from({ length: n }, (_, i) => addM(CUR, -i));
-  if (p?.meses && p.meses > 1) return { lista: tras(p.meses), quando: 'nos últimos ' + p.meses + ' meses', rotulo: 'últimos ' + p.meses + ' meses' };
-  if (p?.tudo) {
-    const antiga = TX.reduce((a, t) => (t.kind === 'expense' && t.date.slice(0, 7) < a ? t.date.slice(0, 7) : a), CUR);
-    return { lista: tras(diffM(antiga, CUR) + 1), quando: 'desde ' + mName(antiga), rotulo: 'desde ' + mName(antiga) };
-  }
-  if (p?.anoPassado) { const a = String(Number(CUR.slice(0, 4)) - 1); return { lista: Array.from({ length: 12 }, (_, i) => a + '-' + String(12 - i).padStart(2, '0')), quando: 'em ' + a, rotulo: 'em ' + a }; }
-  if (p?.ano) { const l = tras(Number(CUR.slice(5))); return { lista: l, quando: 'em ' + CUR.slice(0, 4), rotulo: 'em ' + CUR.slice(0, 4) }; }
-  if (p?.dia !== undefined || p?.semana !== undefined) {
-    const [y, mm, d] = TODAY.split('-').map(Number), menos = (n: number): string => ymdOf(new Date(y, mm - 1, d - n)), seg = (new Date(y, mm - 1, d).getDay() + 6) % 7;
-    const de = p.dia !== undefined ? menos(p.dia) : menos(seg + 7 * p.semana!), ate = p.dia !== undefined ? de : p.semana ? menos(seg + 1) : TODAY;
-    const quando = p.dia !== undefined ? ['hoje', 'ontem', 'anteontem'][p.dia]! : p.semana ? 'na semana passada' : 'nesta semana';
-    return { lista: Array.from(new Set([ate.slice(0, 7), de.slice(0, 7)])), quando, rotulo: quando, de, ate };
-  }
-  const m = p?.mes ? addM(CUR, -((Number(CUR.slice(5)) - p.mes + 12) % 12)) : addM(CUR, -(p?.atras || 0));
-  return { lista: [m], quando: 'em ' + mName(m), rotulo: mName(m) };
+let volta: Resposta | null = null;
+/** Volta o que a última frase mudou. Só vale enquanto nada mais mudou depois. */
+export function desfazerFala(): void {
+  const m = state.chat.find((x) => x.r === volta);
+  volta = null;
+  if (voltar() && m) { m.r = { type: 'feito', say: 'Desfeito.' }; render(); }
 }
 function botoes(r: Extract<Resposta, { type: 'feito' }>): string {
-  const b = (podeDesfazer(r) ? '<button type="button" class="btn" data-act="desfazer-fala">Desfazer</button>' : '') + (r.tx && TX.some((t) => t.id === r.tx) ? '<button type="button" class="btn" data-act="tx" data-id="' + esc(r.tx) + '">Ver detalhes</button>' : '');
+  const b = (volta === r && podeVoltar() ? '<button type="button" class="btn" data-act="desfazer-fala">Desfazer</button>' : '') + (r.tx && TX.some((t) => t.id === r.tx) ? '<button type="button" class="btn" data-act="tx" data-id="' + esc(r.tx) + '">Ver detalhes</button>' : '') + (r.ver ? '<button type="button" class="btn" data-tab="' + r.ver + '">' + (r.ver === 'invest' ? 'Ver metas' : 'Ver fixos') + '</button>' : '');
   return b && '<div class="pn-acts">' + b + '</div>';
 }
 function pennyReply(r: Resposta): Fala {
+  if (r.type === 'teto') return r.term ? tetoDe(r) : pennyCard('day');
+  if (r.type === 'conta') return contaFixa(r);
+  if (r.type === 'compara') return comparar(r);
   if (r.type === 'sim') {
     const v = r.amount ? String(r.amount).replace('.', ',') : '';
     const c = v && r.n ? simulate(v, r.n).scen.find((x) => x.n === r.n) : undefined;
@@ -211,56 +204,7 @@ function pennyReply(r: Resposta): Fala {
     if (!l.length) return { say: 'Lançamento desfeito.', card: '' };
     return { say: 'Anotei ' + l.length + (l.length > 1 ? ' gastos.' : ' gasto.') + (r.guess ? ' Supus que foi no cartão; se foi em dinheiro, diga “em dinheiro” no fim.' : ''), card: card(T('Total'), sum(l), '', '<ul class="pt-l">' + l.map((t) => '<li><button type="button" class="pt-r" data-act="tx" data-id="' + esc(t.id) + '"><span>' + comLogo(t) + '</span><small>' + esc(catLabel(catOf(t))) + '</small><b>' + BRL(t.amount) + '</b></button></li>').join('') + '</ul>') + '<div class="pn-acts"><button type="button" class="btn" data-act="undo-entry" data-id="' + esc(r.ids.join(',')) + '">Desfazer</button></div>' };
   }
-  if (r.tipo) return resumoDe(r);
-  const assuntos = separar(r.term), { lista, quando, rotulo, de, ate } = janela(r.per), todos = lista.flatMap((m) => expenseIn(m)).filter((t) => !de || (t.date >= de && t.date <= ate!));
-  const partes = assuntos.map((a) => ({ ...a, l: todos.filter(a.serve) })), todas = todos.filter((t) => partes.some((p) => p.l.includes(t))), n = todas.length, q = !!r.term, c = partes.length === 1 ? partes[0]!.cat : null, name = partes.map((p) => p.nome).join(' e ');
-  if (!n && q && (!r.per || r.per.ano)) {
-    const outro = pennyReply({ ...r, per: r.per ? { anoPassado: true } : { atras: 1 } });
-    if (outro.card) return { say: 'Nada ' + quando + ' ainda. ' + outro.say, card: outro.card };
-  }
-  if (!n) return { say: !q ? 'Nenhum gasto ' + quando + '.' : c || partes[0]!.meio ? 'Nenhum gasto com ' + name + ' ' + quando + '.' : 'Não achei gastos com “' + r.term + '” ' + quando + '.', card: '' };
-  const compras = (x: number): string => x + (x > 1 ? ' compras' : ' compra');
-  const linha = (t: Tx): string => '<li><button type="button" class="pt-r" data-act="tx" data-id="' + esc(t.id) + '"><span>' + comLogo(t) + '</span><small>' + esc(dShort(t.date)) + '</small><b>' + BRL(t.amount) + '</b></button></li>';
-  const ul = (l: Tx[]): string => '<ul class="pt-l">' + l.map(linha).join('') + '</ul>';
-  const dobra = (nome: string, info: string, l: Tx[]): string => '<details class="pt-d"><summary class="pt-r"><span>' + nome + '</span><small>' + info + '</small><b>' + BRL(sum(l)) + '</b></summary>' + ul(l) + '</details>';
-  const corte = n > 8 ? 7 : 8, meses = lista.map((m) => ({ m, l: todas.filter((t) => t.date.slice(0, 7) === m) })).filter((x) => x.l.length);
-  const tabela = partes.length > 1 ? partes.filter((p) => p.l.length).map((p) => dobra('<em class="dv-n" translate="no">' + esc(p.nome) + '</em>', compras(p.l.length), p.l)).join('')
-    : lista.length > 1 && !de ? meses.map(({ m, l }) => dobra(esc(up(mName(m))), compras(l.length), l)).join('')
-    : ul(todas.slice(0, corte)) + (n > corte ? dobra('mais ' + compras(n - corte), '', todas.slice(corte)) : '');
-  return { say: (n > 1 ? 'Foram ' : 'Foi ') + compras(n) + ' ' + quando + '.', card: card(name, sum(todas), esc(rotulo), tabela, c) };
-}
-interface Assunto { nome: string; cat: string | null; meio: boolean; serve: (t: Tx) => boolean }
-const MEIOS: Array<[string, RegExp]> = [['Pix', /^pix$/], ['Cartão', /^(?:meu )?(?:cartao|credito|card)(?: de credito)?$/], ['Débito', /^(?:cartao de )?debito$/], ['Boleto', /^boletos?$/], ['Dinheiro', /^(?:dinheiro|especie|cash)$/], ['Transferência', /^transferencias?$/]];
-const textoDe = (t: Tx): string => conversa.strip([t.desc, t.orig, servicos.nameFor(t.desc), t.note].join(' '));
-/** O que a pessoa quis dizer com uma palavra: tudo, uma forma de pagamento, uma categoria ou uma loja. */
-function assuntoDe(termo: string): Assunto {
-  const q = conversa.strip(termo).trim(), meio = MEIOS.find(([, re]) => re.test(q)), c = q ? catsList().find((x) => conversa.mesmoAssunto(termo, x.name) || conversa.mesmoAssunto(termo, T(x.name))) : undefined;
-  if (!q) return { nome: T('Gastos'), cat: null, meio: false, serve: () => true };
-  if (meio) return { nome: T(meio[0]), cat: null, meio: true, serve: (t) => t.method === meio[0] };
-  if (c) return { nome: T(c.name), cat: c.id, meio: false, serve: (t) => t.category === c.id || (!t.category && conversa.citado(termo, t.desc + ' ' + (t.note || ''))) };
-  return { nome: servicos.known(termo) ? servicos.nameFor(termo) : maiuscula(termo), cat: null, meio: false, serve: (t) => textoDe(t).includes(q) };
-}
-/** "uber e ifood" são dois assuntos; "contas e planos" é uma categoria só. */
-function separar(termo: string): Assunto[] {
-  const inteiro = assuntoDe(termo), l = termo.split(/\s*,\s*|\s+(?:e|and)\s+/i).map((x) => x.replace(/^(?:com|no|na|em|o|a)\s+/i, '').trim()).filter(Boolean);
-  return l.length < 2 || inteiro.cat || inteiro.meio || TX.some((t) => t.kind === 'expense' && inteiro.serve(t)) ? [inteiro] : l.slice(0, 4).map(assuntoDe);
-}
-/** Quanto entrou, quanto sobrou e a média por mês. */
-function resumoDe(r: Extract<Resposta, { type: 'sum' }>): Fala {
-  const { lista, quando, rotulo } = janela(r.per), nomes = (v: string[]): string[] => v.map((m) => mShort(m));
-  if (r.tipo === 'media') {
-    const a = separar(r.term), ms = [6, 5, 4, 3, 2, 1].map((i) => addM(CUR, -i)).filter((m) => expenseIn(m).length), v = ms.map((m) => sum(expenseIn(m).filter((t) => a.some((x) => x.serve(t))))), total = v.reduce((x, y) => x + y, 0);
-    if (!total) return { say: 'Ainda não tenho meses completos para calcular.', card: '' };
-    return { say: 'A conta usa os últimos ' + ms.length + (ms.length > 1 ? ' meses completos.' : ' mês completo.'), card: tarja(r.term ? '<span translate="no">' + esc(a.map((x) => x.nome).join(' e ')) + '</span>' : 'Média por mês', total / ms.length, 'por mês, em média', colunas(v, nomes(ms), v.indexOf(Math.max(...v)))) };
-  }
-  const entradas = lista.flatMap((m) => incomeIn(m)).filter((t) => t.date <= TODAY), entrou = sum(entradas);
-  if (r.tipo === 'entrou') {
-    if (!entradas.length) return { say: 'Nenhuma entrada ' + quando + '.', card: '' };
-    return { say: (entradas.length > 1 ? 'Foram ' + entradas.length + ' entradas ' : 'Foi 1 entrada ') + quando + '.', card: tarja('Entrou', entrou, esc(rotulo), '<ul class="pt-l">' + entradas.slice(0, 8).map((t) => '<li><button type="button" class="pt-r" data-act="tx" data-id="' + esc(t.id) + '"><span>' + comLogo({ ...t, kind: 'income' } as Tx) + '</span><small>' + esc(dShort(t.date)) + '</small><b>' + BRL(t.amount) + '</b></button></li>').join('') + '</ul>') };
-  }
-  const saiu = sum(lista.flatMap((m) => expenseIn(m)).filter((t) => t.date <= TODAY)), d = entrou - saiu;
-  if (!entrou && !saiu) return { say: 'Nenhum movimento ' + quando + '.', card: '' };
-  return { say: d >= 0 ? 'Entrou mais do que saiu ' + quando + '.' : 'Saiu mais do que entrou ' + quando + '.', card: tarja(d >= 0 ? 'Sobrou' : 'Faltou', Math.abs(d), esc(rotulo), '<ul class="pt-l">' + fila('Entrou', '', BRL(entrou)) + fila('Saiu', '', BRL(saiu)) + '</ul>') };
+  return somar(r);
 }
 export const receiptOf = (key: string): Recibo | undefined => { return state.chat.map((m) => m.r).find((r): r is Recibo => r?.type === 'receipt' && r.key === key); };
 export async function readReceipt(file: File): Promise<void> {
@@ -273,109 +217,6 @@ export async function readReceipt(file: File): Promise<void> {
   } catch (e) { r.stage = 'fail'; }
   if (state.tab === 'penny') { render(); const sc = $('#scroll'); requestAnimationFrame(() => sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' })); }
 }
-const noDia = (ago: number): string => { const [y, m, d] = TODAY.split('-').map(Number); return ymdOf(new Date(y, m - 1, d - ago)); };
-const centavos = (n: number): number => Math.round(n * 100) / 100;
-const devendo = (d: Omit<Divida, 'id'>): void => { STORE.owed = [...(STORE.owed || []), { id: novoId(), ...d }]; };
-let volta: { r: Resposta; antes: string; depois: string } | null = null;
-const podeDesfazer = (r: Resposta): boolean => !!volta && volta.r === r && volta.depois === JSON.stringify(STORE);
-/** Volta o que a última frase mudou. Só vale enquanto nada mais mudou depois. */
-export function desfazerFala(): void {
-  if (!volta || !podeDesfazer(volta.r)) return;
-  const { r, antes } = volta, m = state.chat.find((x) => x.r === r);
-  volta = null;
-  if (m) m.r = { type: 'feito', say: 'Desfeito.' };
-  setStore(JSON.parse(antes) as Guardado); saveStore();
-}
-const quemDeve = (nomes: string[], v: number): string => (nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] + ' te devem ' + BRL(v) + ' cada.' : nomes[0] + ' te deve ' + BRL(v) + '.');
-/** Desconta um pagamento das dívidas: primeiro a de valor igual, depois as mais antigas. */
-function abater(l: Divida[], valor: number): void {
-  const exata = l.find((d) => Math.abs(d.amount - valor) < 0.01), fila = exata ? [exata] : l, resto = new Map<string, number>();
-  let v = valor;
-  fila.forEach((d) => { const usa = Math.min(v, d.amount); v = centavos(v - usa); resto.set(d.id, centavos(d.amount - usa)); });
-  STORE.owed = (STORE.owed || []).map((d) => { const r = resto.get(d.id); return r == null || r === d.amount ? d : r > 0.004 ? { ...d, amount: r } : { ...d, paid: true }; });
-}
-const recebiSem = (id: string): void => { STORE.owed = (STORE.owed || []).map((d) => (d.id === id ? { ...d, paid: true } : d)); };
-export function recebi(id: string): void { recebiSem(id); saveStore(); }
-function anotar(r: Extract<Pedido, { type: 'add' }>): string {
-  const parte = r.split && r.split > 1 ? centavos(r.amount / r.split) : 0;
-  const id = addExpense({ date: noDia(r.ago), desc: r.desc, amount: parte || r.amount, method: r.method || 'Cartão', category: guessCat(r.desc), ...(parte && { total: r.amount }) }).id;
-  if (parte) (r.com || []).forEach((who) => devendo({ who, amount: parte, desc: r.desc, date: noDia(r.ago), tx: id }));
-  const minha = abertas().find((d) => d.eu && !d.paid && conversa.citado(d.who, r.desc) && Math.abs(d.amount - r.amount) < 0.01);
-  if (minha) recebiSem(minha.id);
-  return id;
-}
-const achar = (termo: string, so?: (t: Tx) => boolean): Tx | undefined => {
-  const q = conversa.strip(termo);
-  const l = TX.filter((t) => t.kind !== 'internal' && t.date <= TODAY && (!so || so(t)) && conversa.strip([t.desc, t.orig, servicos.nameFor(t.desc), t.note].join(' ')).includes(q));
-  return l.filter((t) => t.manual && t.date === l[0]!.date).pop() || l[0];
-};
-const ultimo = (termo: string): boolean => !termo || /^(?:(?:o|a|the)\s+)?(?:ultim[oa]|last|isso|isto|este|esse|esta|essa|it|that|this)$/.test(conversa.strip(termo));
-const ultimoLancado = (): Tx | undefined => { const m = (STORE.manual || []).slice(-1)[0]; return m && TX.find((t) => t.id === m.id); };
-function fazer(r: Exclude<Pedido, { type: 'sum' | 'sim' | 'fit' | 'add' }>): Resposta {
-  const nada = (termo: string): Resposta => ({ type: 'feito', say: 'Não achei “' + termo + '” nos seus gastos.' });
-  if (r.type === 'income') return { type: 'add', id: (() => { const e = addExpense({ kind: 'income', date: noDia(r.ago), desc: r.desc, amount: r.amount, method: r.method || 'Pix' }); saveStore(); return e.id; })() };
-  if (r.type === 'parc') { const e = addExpense({ date: noDia(r.ago), desc: r.desc, amount: r.amount, method: 'Cartão', category: guessCat(r.desc), parc: r.n }); saveStore(); return { type: 'add', id: e.id }; }
-  if (r.type === 'save') {
-    const metas = STORE.goals || [], g = r.term ? metas.find((x) => conversa.citado(r.term, x.name) || conversa.citado(x.name, r.term)) : metas.length === 1 ? metas[0] : undefined;
-    if (!g) return { type: 'feito', say: metas.length ? 'Para qual meta? Você tem: ' + metas.map((x) => x.name).join(', ') + '.' : 'Você ainda não criou metas.' };
-    g.saved = centavos((g.saved || 0) + r.amount); saveStore();
-    return { type: 'feito', say: g.saved >= g.target ? 'Meta ' + g.name + ' atingida: ' + BRL(g.saved) + '.' : 'Somei em ' + g.name + ': agora são ' + BRL(g.saved) + ' de ' + BRL(g.target) + '.' };
-  }
-  if (r.type === 'limit') {
-    const c = catsList().find((x) => conversa.mesmoAssunto(r.term, x.name) || conversa.mesmoAssunto(r.term, T(x.name)));
-    if (c) STORE.limits = { ...STORE.limits, [c.id]: r.amount }; else if (!r.term) STORE.budget = r.amount; else return { type: 'feito', say: 'Não conheço a categoria “' + r.term + '”. Você pode criá-la em Minhas categorias.' };
-    saveStore();
-    return { type: 'feito', say: c ? 'O limite de ' + T(c.name) + ' agora é ' + BRL(r.amount) + ' por mês. Aviso quando chegar perto.' : 'O combinado do mês agora é ' + BRL(r.amount) + '.' };
-  }
-  if (r.type === 'owe') {
-    r.who.forEach((who) => devendo({ who, amount: r.amount, desc: r.desc, date: TODAY, ...(r.eu && { eu: true }) })); saveStore();
-    return { type: 'feito', say: r.eu ? 'Anotei: você deve ' + BRL(r.amount) + ' para ' + r.who[0] + '.' : 'Anotei: ' + quemDeve(r.who, r.amount) };
-  }
-  if (r.type === 'valor') {
-    const t = ultimo(r.term) ? ultimoLancado() : achar(r.term, (x) => !!x.manual) || achar(r.term);
-    if (!t) return r.term ? nada(r.term) : { type: 'feito', say: 'Você ainda não lançou nada.' };
-    if (!t.manual) return { type: 'feito', say: servicos.nameFor(t.desc) + ' veio do banco, e o valor de lá não muda. Para contar só uma parte, abra a compra e toque em Editar.', tx: t.id };
-    const m = STORE.manual.find((x) => x.id === idDoLancamento(t.id))!, antes = m.total || m.amount, parte = m.total ? m.amount / m.total : 1;
-    STORE.manual = STORE.manual.map((x) => (x.id !== m.id ? x : { ...x, amount: centavos(r.amount * parte), ...(x.total && { total: r.amount }) }));
-    if (m.total && STORE.owed) { const l = STORE.owed.filter((d) => d.tx === m.id && !d.paid); STORE.owed = STORE.owed.map((d) => (l.includes(d) ? { ...d, amount: centavos(d.amount * (r.amount / antes)) } : d)); }
-    saveStore();
-    return { type: 'feito', say: servicos.nameFor(t.desc) + ' agora é ' + BRL(r.amount) + ', e não ' + BRL(antes) + '.', tx: t.id };
-  }
-  if (r.type === 'paid') {
-    const l = abertas().filter((d) => !d.paid && !d.eu && conversa.citado(r.who, d.who)), total = centavos(sum(l));
-    if (!l.length) return { type: 'feito', say: 'Não achei dívida de ' + r.who + '.' };
-    const pago = Math.min(total, r.metade ? centavos(total / 2) : r.amount || total);
-    abater(l, pago); saveStore();
-    return { type: 'feito', say: l[0]!.who + ' pagou ' + BRL(pago) + '. ' + (total - pago > 0.004 ? 'Ainda faltam ' + BRL(centavos(total - pago)) + '.' : 'Marquei aqui.') };
-  }
-  const t = ultimo(r.term) ? (r.type === 'del' ? ultimoLancado() : ultimoLancado() || TX.find((x) => x.kind === 'expense')) : achar(r.term, (x) => (r.type === 'del' ? !!x.manual : x.kind === 'expense'));
-  if (r.type === 'del') {
-    if (!t) { const b = ultimo(r.term) ? undefined : achar(r.term); return b ? { type: 'feito', say: servicos.nameFor(b.desc) + ' veio do banco. Abra para remover das contas.', tx: b.id } : ultimo(r.term) ? { type: 'feito', say: 'Você ainda não lançou nada.' } : nada(r.term); }
-    const nome = t.desc, v = BRL(t.amount);
-    removeLancado(t);
-    return { type: 'feito', say: 'Apaguei ' + nome + ', de ' + v + '.' };
-  }
-  if (!t) return nada(r.term);
-  if (r.type === 'split') {
-    const inteiro = t.total || t.amount, parte = centavos(inteiro / r.n);
-    if (t.manual) { const m = STORE.manual.find((x) => x.id === idDoLancamento(t.id))!; m.total = inteiro; m.amount = parte; } else STORE.shares = { ...STORE.shares, [t.id]: parte };
-    (r.com || []).forEach((who) => devendo({ who, amount: parte, desc: servicos.nameFor(t.desc), date: t.date, tx: t.id }));
-    saveStore();
-    return { type: 'feito', say: servicos.nameFor(t.desc) + ' ficou em ' + BRL(parte) + ', a sua parte de ' + BRL(inteiro) + '.' + (r.com ? ' ' + quemDeve(r.com, parte) : ''), tx: t.id };
-  }
-  const c = catsList().find((x) => conversa.mesmoAssunto(r.cat, x.name) || conversa.mesmoAssunto(r.cat, T(x.name)));
-  if (!c) return { type: 'feito', say: 'Não conheço a categoria “' + r.cat + '”. Você pode criá-la em Minhas categorias.' };
-  mudarCategoria(t, c.id, true); saveStore();
-  return { type: 'feito', say: servicos.nameFor(t.desc) + ' agora é ' + T(c.name) + (t.manual ? '.' : ', e as compras parecidas também.'), tx: t.id };
-}
-function removeLancado(t: Tx): void { const id = idDoLancamento(t.id); if (STORE.owed) STORE.owed = STORE.owed.filter((d) => d.tx !== id); STORE.manual = STORE.manual.filter((x) => x.id !== idDoLancamento(t.id)); saveStore(); }
-export function mudarCategoria(t: Tx, cat: string, parecidas: boolean): void {
-  if (t.manual) { const m = STORE.manual.find((x) => x.id === idDoLancamento(t.id)); if (m) m.category = cat; return; }
-  const soEsta = { ...STORE.onlyCat };
-  if (parecidas) { delete soEsta[t.id]; STORE.rules = { ...STORE.rules, [t.key]: cat }; } else soEsta[t.id] = cat;
-  STORE.onlyCat = soEsta;
-}
-const conhecido = (termo: string): boolean => separar(termo).every((a) => !!a.cat || a.meio || (termo.length > 2 && TX.some((t) => t.kind === 'expense' && a.serve(t))));
 export function tellPenny(text: string): void {
   const ultima = state.chat[state.chat.length - 1], fala = ultima?.id, esperando = fala === 'reg' || fala === 'valor', antes = ultima?.r;
   const segue = continuar(text, antes?.type === 'sum' || antes?.type === 'sim' || antes?.type === 'fit' ? antes : null);
@@ -387,10 +228,10 @@ export function tellPenny(text: string): void {
     if (solto && !esperando && conhecido(solto.term)) return askPenny(null, text, solto);
     return askPenny(esperando && id === 'help' ? 'valor' : id, text);
   }
-  if (r.type === 'sum' || r.type === 'sim' || r.type === 'fit') return askPenny(null, text, r);
+  if (r.type === 'sum' || r.type === 'sim' || r.type === 'fit' || r.type === 'teto' || r.type === 'conta' || r.type === 'compara') return askPenny(null, text, r);
   if (r.type !== 'add') {
-    const era = JSON.stringify(STORE), feito = fazer(r), agora = JSON.stringify(STORE);
-    if (feito.type === 'feito' && era !== agora) volta = { r: feito, antes: era, depois: agora };
+    const era = JSON.stringify(STORE), feito = fazer(r);
+    if (r.type !== 'desfaz' && feito.type === 'feito' && era !== JSON.stringify(STORE)) volta = feito;
     return askPenny(null, text, feito);
   }
   const varios = parseVarios(text);

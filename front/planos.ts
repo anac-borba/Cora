@@ -7,21 +7,24 @@ const noMes = (ym: string, d: number): string => ym + '-' + String(Math.min(d, n
 export const distancia = (a: string, b: string): number => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86400000);
 const proximo = (dia: number, hoje: string): string => { const a = noMes(hoje.slice(0, 7), dia); return a >= hoje ? a : noMes(addM(hoje.slice(0, 7), 1), dia); };
 
-export interface Fatura { valor: number; vence: string; fecha: string; fechada: boolean; limite: number | null; usado: number | null }
+export interface Fatura { cartao: string; valor: number; vence: string; fecha: string; fechada: boolean; limite: number | null; usado: number | null }
 
-/** A fatura que importa agora: a fechada que ainda não foi paga ou, sem ela, a aberta. O banco manda os dias; o valor é a soma das compras do período. */
-export function fatura(contas: Account[], txs: Tx[], hoje: string): Fatura | null {
-  const c = contas.find((a) => a.kind === 'card' && a.credit?.dueDate)?.credit;
-  if (!c || !c.dueDate) return null;
-  const vence = Number(c.dueDate.slice(8)), corte = c.closeDate ? Number(c.closeDate.slice(8)) : ((vence - 7 + 30) % 30) || 1;
-  const fecha = proximo(corte, hoje), antes = noMes(addM(fecha.slice(0, 7), -1), corte), maisAntes = noMes(addM(fecha.slice(0, 7), -2), corte);
-  const depois = (d: string): string => proximo(vence, new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10));
-  const soma = (de: string, ate: string): number => sum(txs.filter((t) => t.account === 'card' && t.kind === 'expense' && t.date > de && t.date <= ate));
-  const limite = c.limit, usado = c.limit != null && c.available != null ? c.limit - c.available : null;
-  const vFechada = depois(antes), paga = txs.some((t) => t.kind === 'internal' && (t.account === 'card' ? t.dir === 'in' : t.dir === 'out' && !/cofrinho|aplic|cdb|rdb|poupan|invest/i.test(t.desc)) && t.date > antes && t.date <= hoje), valor = soma(maisAntes, antes);
-  if (vFechada >= hoje && !paga && valor > 0) return { valor, vence: vFechada, fecha: antes, fechada: true, limite, usado };
-  return { valor: soma(antes, hoje), vence: depois(fecha), fecha, fechada: false, limite, usado };
+/** A fatura que importa agora em cada cartão: a fechada que ainda não foi paga ou, sem ela, a aberta. O banco manda os dias; o valor é a soma das compras do período. */
+export function faturas(contas: Account[], txs: Tx[], hoje: string): Fatura[] {
+  const cartoes = contas.filter((a) => a.kind === 'card' && a.credit?.dueDate), ids = new Set(cartoes.map((a) => a.id));
+  return cartoes.map((a, i): Fatura => {
+    const c = a.credit!, so = cartoes.length === 1, minha = (t: Tx): boolean => so || t.card === a.id || (i === 0 && !ids.has(t.card || '')), doCartao = txs.filter((t) => t.account === 'card' && minha(t));
+    const vence = Number(c.dueDate!.slice(8)), corte = c.closeDate ? Number(c.closeDate.slice(8)) : ((vence - 7 + 30) % 30) || 1;
+    const fecha = proximo(corte, hoje), antes = noMes(addM(fecha.slice(0, 7), -1), corte), maisAntes = noMes(addM(fecha.slice(0, 7), -2), corte);
+    const depois = (d: string): string => proximo(vence, new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10));
+    const soma = (de: string, ate: string): number => sum(doCartao.filter((t) => t.kind === 'expense' && t.date > de && t.date <= ate));
+    const limite = c.limit, usado = c.limit != null && c.available != null ? c.limit - c.available : null, valor = soma(maisAntes, antes), vFechada = depois(antes);
+    const pagou = (t: Tx): boolean => t.kind === 'internal' && t.date > antes && t.date <= hoje && (t.account === 'card' ? t.dir === 'in' && minha(t) : t.dir === 'out' && !/cofrinho|aplic|cdb|rdb|poupan|invest/i.test(t.desc) && (so || Math.abs(t.amount - valor) <= valor * 0.05));
+    if (vFechada >= hoje && !txs.some(pagou) && valor > 0) return { cartao: a.name, valor, vence: vFechada, fecha: antes, fechada: true, limite, usado };
+    return { cartao: a.name, valor: soma(antes, hoje), vence: depois(fecha), fecha, fechada: false, limite, usado };
+  }).sort((x, y) => x.vence.localeCompare(y.vence));
 }
+export const fatura = (contas: Account[], txs: Tx[], hoje: string): Fatura | null => faturas(contas, txs, hoje)[0] || null;
 
 export interface Anual { key: string; desc: string; amount: number; proxima: string }
 

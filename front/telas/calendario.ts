@@ -146,6 +146,11 @@ const folhaDe = (off: number): HTMLElement => {
 };
 const miolo = (sh: Element): ChildNode[] => Array.from(sh.childNodes).filter((n) => !(n instanceof Element && n.matches('.rings,.fl-p,.fl-s')));
 
+/** Meses de cinco e seis semanas têm alturas diferentes: a lista desliza até o lugar novo em vez de pular. */
+function escorregar(lista: HTMLElement, antes: number): void {
+  const pulo = antes - lista.offsetTop;
+  if (pulo) lista.animate([{ transform: 'translateY(' + pulo + 'px)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
 /** Uma folha presa nas argolas: ao avançar, a atual sobe e mostra a seguinte; ao voltar, a anterior desce por cima. Só gira e muda a opacidade, o que o aparelho anima sem redesenhar a tela. */
 function abrirVirada(delta: number): Virada | null {
   virada?.soltar(true, true);
@@ -157,7 +162,8 @@ function abrirVirada(delta: number): Virada | null {
   folha.className = 'fl-p'; folha.inert = true; folha.setAttribute('aria-hidden', 'true'); sombra.className = 'fl-s'; luz.className = 'fl-l';
   if (avanca) { folha.style.height = altura + 'px'; folha.append(...deAgora); sh.append(...doNovo); } else folha.append(...doNovo);
   folha.append(luz); sh.append(sombra, folha);
-  const quadros = (p: number): [Keyframe, Keyframe, Keyframe] => [{ transform: 'perspective(1500px) rotateX(' + (p * ANGULO).toFixed(2) + 'deg)', opacity: p > 0.86 ? (1 - p) / 0.14 : 1 }, { opacity: 0.22 * (1 - p) }, { opacity: 0.3 * p }];
+  const escuro = document.documentElement.dataset.theme === 'dark';
+  const quadros = (p: number): [Keyframe, Keyframe, Keyframe] => [{ transform: 'perspective(1500px) rotateX(' + (p * ANGULO).toFixed(2) + 'deg)', opacity: p > 0.86 ? (1 - p) / 0.14 : 1 }, { opacity: escuro ? 0.22 * (1 - p) : 0.07 * (1 - p) }, { opacity: escuro ? 0.3 * p : 0.09 * p }];
   let p = avanca ? 0 : 1, acabou = false, solta: boolean | null = null;
   const por = (v: number): void => { p = v; [folha, sombra, luz].forEach((e, i) => Object.assign(e.style, quadros(v)[i])); };
   let trocou = false;
@@ -167,16 +173,18 @@ function abrirVirada(delta: number): Virada | null {
     trocou = true;
     document.body.classList.remove('dock-off');
     ['.ftot', '.cup'].forEach((q) => { const para = novo.querySelector(q); if (para) el.querySelector(q)?.replaceWith(para); });
-    const lista = el.querySelector<HTMLElement>('.cup'), pulo = lista ? topo - lista.offsetTop : 0;
-    if (lista && pulo && desliza) lista.animate([{ transform: 'translateY(' + pulo + 'px)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    const lista = el.querySelector<HTMLElement>('.cup');
+    if (lista && desliza) escorregar(lista, topo);
   };
   const fechar = (ficouNovo: boolean): void => {
     if (acabou) return;
     if (ficouNovo) trocarLista(false);
     acabou = true; virada = null;
     folha.remove(); sombra.remove();
+    const fica = document.querySelector<HTMLElement>('.fcal .cup'), antes = fica?.offsetTop || 0;
     miolo(sh).forEach((x) => x.remove());
     sh.append(...(ficouNovo ? doNovo : deAgora));
+    if (fica) escorregar(fica, antes);
   };
   por(p);
   virada = {

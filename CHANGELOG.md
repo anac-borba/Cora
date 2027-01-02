@@ -2,6 +2,10 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.19.1] - 2027-01-02
+### Corrigido
+- A faixa do topo, que evita o desfoque do iOS 26, agora existe desde a tela de entrada.
+
 ## [1.19.0] - 2027-01-02
 ### Alterado
 - Avisos em linha do tempo: o que pede atenção aparece grande no topo, depois as contas dos próximos dias com logo e, por último, o que já aconteceu

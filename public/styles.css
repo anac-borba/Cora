@@ -1559,8 +1559,10 @@ button.hh-v{display:block;width:100%;border:0;padding:0;background:none;color:in
 :root[data-theme="dark"] .dk-p button:not([aria-current=page]){color:#8E8E98}
 @media (prefers-reduced-motion:reduce){.dk-i,.dk-p svg{transition:none}}
 .topo{display:none}
-@media (display-mode:standalone){
+@media (display-mode:standalone),(display-mode:fullscreen),(max-width:760px){
   .topo{display:block;position:fixed;top:0;left:0;right:0;height:max(12px,env(safe-area-inset-top));background-color:var(--bg);z-index:25;pointer-events:none}
+  .topo:has(~ #login:not([hidden])){background-color:#1D4B70}
+  :root[data-theme="dark"] .topo:has(~ #login:not([hidden])){background-color:#000}
   .scroll{padding-top:max(14px,calc(env(safe-area-inset-top) + 8px))!important}
 }
 #sheetB{max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;padding-inline:20px}

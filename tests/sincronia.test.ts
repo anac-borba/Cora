@@ -128,6 +128,6 @@ test('com Redis de verdade', { skip: temRedis ? false : 'redis-server não está
 
   await t.test('recusa lista no lugar dos dados e pacote grande demais', async () => {
     assert.equal((await api('PUT', { store: [] })).status, 400);
-    assert.equal((await api('PUT', { store: { a: 'x'.repeat(210 * 1024) } })).status, 413);
+    assert.equal((await api('PUT', { store: { a: 'x'.repeat(510 * 1024) } })).status, 413);
   });
 });

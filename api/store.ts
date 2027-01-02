@@ -5,7 +5,7 @@ import { kv, cmd, type Kv } from '../lib/kv';
 import type { Req, Res } from '../lib/types';
 
 const KEY = 'meus-gastos:store:v1', REV = 'meus-gastos:store:rev';
-const MAX = 200 * 1024;
+const MAX = 500 * 1024;
 
 /** Grava só se ninguém gravou depois da versão que o aparelho conhece ('*' = grava sempre, para versões antigas do app). */
 const GRAVAR = `

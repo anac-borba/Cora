@@ -26,6 +26,8 @@ export interface Tx {
   back?: number;
   /** Valor inteiro, quando `amount` é só a parte da pessoa. */
   total?: number;
+  /** O cartão da compra, para quem tem mais de um. */
+  card?: string;
   /** O nome que veio do banco, quando a pessoa deu outro. */
   orig?: string;
 }
@@ -48,6 +50,7 @@ export interface Lancamento {
 }
 
 export interface Divida { id: string; who: string; amount: number; desc: string; date: string; paid?: boolean; tx?: string; eu?: boolean }
+export interface Mensal { id: string; desc: string; amount: number; day: number }
 export interface Categoria { id: string; name: string; color: string }
 export interface Meta { id: string; name: string; target: number; saved: number; monthly: number; until?: string }
 export type Destaque = 'blue' | 'green' | 'violet';
@@ -74,6 +77,8 @@ export interface Guardado {
   bills?: Mapa<boolean>;
   /** O que outras pessoas devem ou, com `eu`, o que a pessoa deve; `tx` é o lançamento que deu origem. */
   owed?: Divida[];
+  /** Gastos de todo mês que a pessoa contou e que ainda não chegaram do banco. */
+  monthly?: Mensal[];
   invest: { rate: number; monthly: number | null; mine?: boolean };
   look: Visual;
 }
@@ -90,12 +95,14 @@ export interface Fixo {
   n?: number;
   total?: number;
   endOffset?: number;
+  /** Veio de "todo mês pago", e não do banco. */
+  mensal?: string;
 }
 export interface Fixos { items: Fixo[]; at: (mes: number) => number }
 
 export interface Cupom { amount: number; desc: string; date: string; method: string; category?: string }
 export interface Recibo { type: 'receipt'; key: string; stage: 'reading' | 'ask' | 'fail' | 'edit' | 'no'; data?: Cupom | null }
-export interface Periodo { atras?: number; meses?: number; mes?: number; tudo?: boolean; ano?: boolean; anoPassado?: boolean; dia?: number; semana?: 0 | 1 }
+export interface Periodo { atras?: number; meses?: number; mes?: number; tudo?: boolean; ano?: boolean; anoPassado?: boolean; /** Do dia tal ao dia tal do mês. */ dias?: [number, number]; /** Dias desta semana, com segunda valendo 0. */ naSemana?: [number, number]; dia?: number; semana?: 0 | 1 }
 export type Pedido =
   | { type: 'parc'; amount: number; n: number; desc: string; ago: number }
   | { type: 'income'; amount: number; desc: string; method: string | null; ago: number }
@@ -105,13 +112,20 @@ export type Pedido =
   | { type: 'owe'; who: string[]; amount: number; desc: string; eu?: boolean }
   | { type: 'paid'; who: string; amount?: number; metade?: boolean; eu?: boolean }
   | { type: 'valor'; term: string; amount: number }
+  | { type: 'desfaz' }
+  | { type: 'teto'; term: string }
+  | { type: 'conta'; term: string; foco: 'vence' | 'acaba' | 'cancela' }
+  | { type: 'compara'; a: number; b: number | null }
+  | { type: 'meta'; name: string; amount: number; ate?: number }
+  | { type: 'fixar'; term: string }
+  | { type: 'mensal'; amount: number; desc: string; dia: number }
   | { type: 'del'; term: string }
   | { type: 'recat'; term: string; cat: string }
-  | { type: 'sum'; term: string; per?: Periodo; tipo?: 'entrou' | 'sobrou' | 'media' }
+  | { type: 'sum'; term: string; per?: Periodo; tipo?: 'entrou' | 'sobrou' | 'media'; acima?: number; abaixo?: number }
   | { type: 'sim'; amount: number | null; n?: number }
   | { type: 'fit'; amount: number; desc: string }
   | { type: 'add'; amount: number; desc: string; method: string | null; ago: number; split?: number; com?: string[] };
-export type Resposta = Recibo | { type: 'add'; id: string; guess?: boolean } | { type: 'adds'; ids: string[]; guess?: boolean } | { type: 'feito'; say: string; tx?: string; volta?: string } | Extract<Pedido, { type: 'sum' | 'sim' | 'fit' }>;
+export type Resposta = Recibo | { type: 'add'; id: string; guess?: boolean } | { type: 'adds'; ids: string[]; guess?: boolean } | { type: 'feito'; say: string; tx?: string; ver?: Aba } | Extract<Pedido, { type: 'sum' | 'sim' | 'fit' | 'teto' | 'conta' | 'compara' }>;
 export interface Mensagem { w: 'u' | 'p'; t?: string; id?: string | null; r?: Resposta }
 
 export type Aba = 'inicio' | 'gastos' | 'simular' | 'penny' | 'fixos' | 'calendario' | 'invest' | 'config';

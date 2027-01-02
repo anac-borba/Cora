@@ -1,5 +1,5 @@
 import { addM, budgetValue, detectFixed, diffM, priceChanges, sum } from '../front/calc';
-import { anuais, distancia, estranhas, fatura, fechamento, metaVencida } from '../front/planos';
+import { anuais, distancia, estranhas, faturas, fechamento, metaVencida } from '../front/planos';
 import { preverFimDoMes } from '../front/previsao';
 import { semana } from '../front/analises';
 import { EN } from '../front/idioma';
@@ -25,7 +25,7 @@ export function lembretes(d: AppData, s: Partial<Guardado>, hoje: string): Lembr
   const ultimo = new Date(Date.UTC(Number(am.slice(0, 4)), Number(am.slice(5, 7)), 0)).getUTCDate();
   const pagas = new Set(diffM(cur, am.slice(0, 7)) ? [] : tx.filter((t) => mes(t) === cur).map((t) => t.key));
 
-  const contas = detectFixed(tx, cur, { hidden: s.fixedHidden, marked: s.fixedMarked }).items
+  const contas = detectFixed(tx, cur, { hidden: s.fixedHidden, marked: s.fixedMarked, monthly: s.monthly }).items
     .filter((x) => x.type !== 'inst' && Math.min(x.day || 1, ultimo) === dAm && !pagas.has(x.key))
     .sort((a, b) => b.amount - a.amount);
   if (contas.length) {
@@ -111,11 +111,14 @@ export function lembretes(d: AppData, s: Partial<Guardado>, hoje: string): Lembr
     texto: { pt: 'No ritmo de sempre, sai mais do que entra.', en: 'At your usual pace, more goes out than comes in.' }, ir: 'balance'
   });
 
-  const ft = fatura(d.accounts || [], todas, hoje), falta = ft ? distancia(hoje, ft.vence) : -1;
-  if (ft && ft.fechada && falta >= 0 && falta <= 2) out.push({
-    id: 'fatura:' + ft.vence,
-    titulo: falta ? { pt: 'A fatura vence em ' + falta + (falta > 1 ? ' dias' : ' dia'), en: 'Card statement due in ' + falta + (falta > 1 ? ' days' : ' day') } : { pt: 'A fatura vence hoje', en: 'Card statement due today' },
+  faturas(d.accounts || [], todas, hoje).forEach((ft, i, l) => {
+    const falta = distancia(hoje, ft.vence), de = l.length > 1 ? ' ' + ft.cartao : '';
+    if (!ft.fechada || falta < 0 || falta > 2) return;
+    out.push({
+    id: 'fatura:' + ft.vence + (i ? ':' + i : ''),
+    titulo: falta ? { pt: 'A fatura' + de + ' vence em ' + falta + (falta > 1 ? ' dias' : ' dia'), en: 'Card statement' + de + ' due in ' + falta + (falta > 1 ? ' days' : ' day') } : { pt: 'A fatura' + de + ' vence hoje', en: 'Card statement' + de + ' due today' },
     texto: { pt: 'Cerca de ' + reais(ft.valor) + '. Confira o valor exato no app do banco.', en: 'About ' + reais(ft.valor) + '. Check the exact amount in your bank app.' }, ir: 'bill'
+    });
   });
 
   anuais(tx, s.yearly || {}, hoje).filter((a) => { const n = distancia(hoje, a.proxima); return n >= 0 && n <= 15; }).forEach((a) => out.push({

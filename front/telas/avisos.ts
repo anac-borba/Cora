@@ -25,6 +25,9 @@ export function viewAvisos(): string {
   const sem = expenseIn(CUR).filter((t) => !t.category).length;
   const hoje = agora.map(dito).join('') + (sem ? frase('<b>' + sem + (sem > 1 ? ' compras sem categoria' : ' compra sem categoria') + '</b>', '<small>Classifique uma vez e o app lembra</small>', 'data-act="goto-uncat"') : '');
 
+  const cheio = Math.round((new Blob([JSON.stringify(STORE)]).size / (500 * 1024)) * 100);
+  const espaco = cheio >= 80 ? frase('<b>Suas anotações ocupam ' + cheio + '% do espaço</b>', '<small>Apague lançamentos antigos para continuar salvando</small>', 'data-act="all-tx"') : '';
+
   const porDia = new Map<string, ReturnType<typeof proximas>>();
   proximas(7).forEach((x) => porDia.set(x.iso, [...(porDia.get(x.iso) || []), x]));
   const amanha = ymdOf(new Date(y, m - 1, d + 1));
@@ -46,6 +49,6 @@ export function viewAvisos(): string {
   const precos = priceChanges(TX, CUR).slice(0, 3).map((p) => frase('<b>' + esc(p.desc) + (p.to > p.from ? ' subiu ' : ' baixou ') + Math.abs(p.pct) + '%</b>', '<small>de ' + BRL(p.from) + ' para ' + BRL(p.to) + '</small>', '')).join('');
 
   const tom = !agora.length ? '' : BOAS.includes(tipo(agora[0]!)) ? ' bom' : ' alerta';
-  const corpo = (hoje ? dia('Hoje', hoje, ' hoje' + tom) : '') + futuro + passado + (precos ? dia('Neste mês', precos, ' foi') : '');
+  const corpo = (hoje || espaco ? dia('Hoje', hoje + espaco, ' hoje' + tom) : '') + futuro + passado + (precos ? dia('Neste mês', precos, ' foi') : '');
   return '<h2 class="sh-t av-t">Avisos</h2>' + (corpo ? '<div class="av">' + corpo + '</div>' : '<p class="av-v">Tudo em dia.</p>');
 }

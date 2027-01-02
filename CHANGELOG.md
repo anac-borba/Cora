@@ -2,6 +2,21 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.22.0] - 2027-01-02
+### Corrigido
+- "Desfaz" apagava o último lançamento. Agora volta a última mudança, seja ela qual for
+- "Gastei 50 no mercado 30 na farmácia" anotava um gasto só, "no débito" não era salvo e "cancela a Netflix" tentava apagar compras
+- Quem tem mais de um cartão via só a fatura do primeiro
+- Com o celular deitado, a barra cobria o valor do Início
+### Adicionado
+- A Penny responde o limite de uma categoria, compara dois meses, filtra por valor e por dias, diz quando uma parcela acaba e quando o salário costuma cair
+- A Penny cria metas e anota gastos de todo mês
+- Aviso antes de as anotações lotarem o espaço, que passou de 200 KB para 500 KB
+- Testes de ponta a ponta também no motor do Safari
+### Alterado
+- Início no tablet com as próximas contas e as últimas compras
+- Código da Penny dividido em três arquivos, e TypeScript 7
+
 ## [1.21.0] - 2027-01-02
 ### Corrigido
 - O app aberto de um dia para o outro continuava no dia anterior e lançava gastos com a data errada. Agora ele se atualiza sozinho

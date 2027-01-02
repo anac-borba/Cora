@@ -1,4 +1,4 @@
-import { assinaturas, dividas, ondeCortar, porDiaDaSemana, porQue, semana } from '../analises';
+import { assinaturas, dividas, ondeCortar, porDiaDaSemana, porQue, salario, semana } from '../analises';
 import { calIcon } from '../blocos';
 import { addM, sum } from '../calc';
 import { catColor, catLabel, daysInfo, expenseIn, fixed, NOCAT, STORE, TX } from '../estado';
@@ -24,6 +24,11 @@ export const abertas = (): ReturnType<typeof dividas> => dividas(STORE.owed || [
 export function analisar(id: string): Fala | null {
   if (id === 'oi') { const di = daysInfo(); return { say: 'Oi, Ana! ' + (di.B > 0 && di.left > 0 ? 'Você ainda pode gastar ' + BRL(di.left) + ' neste mês.' : 'O que você quer saber?'), card: '' }; }
   if (id === 'valeu') return { say: 'De nada! Estou por aqui.', card: '' };
+  if (id === 'salary') {
+    const x = salario(TX, TODAY);
+    if (!x) return { say: 'Ainda não achei uma entrada que se repete todo mês.', card: '' };
+    return { say: x.recebido ? 'Já caiu neste mês, em ' + dShort(x.recebido) + '.' : 'Costuma cair perto do dia ' + x.dia + '.', card: tarja('<span translate="no">' + esc(nameFor(x.desc)) + '</span>', x.valor, 'na última vez', '') };
+  }
   if (id === 'lembra') return { say: 'Eu aviso um dia antes de cada conta fixa. Para incluir uma, abra a compra e ligue “Gasto fixo”.', card: abrir('data-tab="fixos"', 'Ver fixos') };
   if (id === 'menu') return { say: 'Respondo sobre seus gastos, contas e planos, e anoto o que você contar.', card: abrir('data-act="penny-menu"', 'Ver tudo') };
   if (id === 'owe') {

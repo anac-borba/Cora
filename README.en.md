@@ -24,14 +24,14 @@ I tracked my spending in a spreadsheet, but it was all manual and I forgot to lo
 - Shows **how much I can still spend this month**, by category
 - Pulls **transactions** from the account and the card, with search and filters
 - **Categorizes automatically** and learns from my corrections
-- Detects **fixed costs** and **installments** in progress, and warns when a subscription price changes
+- Detects **fixed costs** and **installments** in progress, shows the **statement of each card** and warns when a subscription price changes
 - **Simulates a purchase** over the next 13 months (Pix, upfront or installments)
 - Tracks **investments** and **goals**
 - Sends a **notification** when a bill is due tomorrow, a subscription goes up or the budget is running out
 - Signs in with **Face ID / Touch ID** or a password
 - **Calendar** with every purchase of the month and what is still due
 - Reads a **receipt photo** on the device, without uploading it
-- **Free-text chat**: "spent 30 at the bakery", "can I afford 200 shoes?", "how much did I spend on ifood?"
+- **Free-text chat** with Penny: "spent 30 at the bakery", "can I afford 200 shoes?", "how much did I spend on ifood?"
 - Available in **Portuguese and English**
 - **Monthly PDF report** with the summary, categories against the average and every transaction
 - **Exports** all transactions to CSV
@@ -69,7 +69,7 @@ npm test            # login, Face ID, session, bank data, budget and installment
 npm run typecheck   # strict TypeScript
 npm run eval        # categorization quality (CI requires at least 90%)
 npm run e2e         # real-browser test: login, mark a fixed cost, CSV export
-npm run a11y        # accessibility (axe, WCAG 2.1 AA) across 88 screens
+npm run a11y        # accessibility (axe, WCAG 2.1 AA) across 176 screens
 ```
 
 They run on every push to `main` and on every pull request. Face ID is tested with a simulated authenticator that produces real keys and signatures, including phishing, replay and forgery attempts.

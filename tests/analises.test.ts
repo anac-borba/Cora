@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectFixed } from '../front/calc';
 import { assinaturas, contasAVencer, dividas, ondeCortar, porDiaDaSemana, porQue, semana } from '../front/analises';
-import { assuntoSolto, continuar, matchQuestion, parseMessage } from '../front/conversa';
+import { assuntoSolto, continuar, matchQuestion, parseMessage, parseVarios } from '../front/conversa';
 import type { Tx } from '../front/tipos';
 
 let n = 0;
@@ -13,7 +13,9 @@ test('contas a vencer: só as que ainda faltam neste mês', () => {
   const l = [...todoMes('Netflix', '08', 40, 'Assinaturas'), ...todoMes('Luz', '05', 100, 'Contas e planos'), ...todoMes('Internet', '20', 90, 'Contas e planos')], ver = (x: Tx[], hoje: string) => contasAVencer(detectFixed(x, hoje.slice(0, 7)), x, hoje);
   assert.equal(ver(l, '2027-01-02'), 230);
   assert.equal(ver([...l, tx('2027-01-05', 'Luz', 100, 'Contas e planos')], '2027-01-05'), 130);
-  assert.equal(ver(l, '2027-01-21'), 0);
+  assert.equal(ver(l, '2027-01-08'), 230, 'a que venceu há poucos dias e não chegou continua contando');
+  assert.equal(ver(l, '2027-01-12'), 130);
+  assert.equal(ver(l, '2027-01-27'), 0);
 });
 
 test('assinaturas: aparecem antes de cobrar e mostram o preço antigo', () => {
@@ -54,11 +56,25 @@ test('quem deve: o Pix do mesmo valor, com o nome, quita uma dívida só', () =>
 });
 
 test('mensagem: dívidas, sem confundir pergunta com registro', () => {
-  assert.deepEqual(parseMessage('o Léo me deve 30 do cinema'), { type: 'owe', who: 'Léo', amount: 30, desc: 'Cinema' });
-  assert.deepEqual(parseMessage('emprestei 50 para a Bia'), { type: 'owe', who: 'Bia', amount: 50, desc: 'Empréstimo' });
+  assert.deepEqual(parseMessage('o Léo me deve 30 do cinema'), { type: 'owe', who: ['Léo'], amount: 30, desc: 'Cinema' });
+  assert.deepEqual(parseMessage('emprestei 50 para a Bia'), { type: 'owe', who: ['Bia'], amount: 50, desc: 'Empréstimo' });
   assert.deepEqual(parseMessage('a Bia me pagou'), { type: 'paid', who: 'Bia' });
+  assert.deepEqual(parseMessage('a Bia me pagou 45'), { type: 'paid', who: 'Bia', amount: 45 });
+  assert.deepEqual(parseMessage('devo 50 para a Bia do jantar'), { type: 'owe', who: ['Bia'], amount: 50, desc: 'Jantar', eu: true });
+  assert.deepEqual(parseMessage('a Bia e o Leo me devem 30'), { type: 'owe', who: ['Bia', 'Leo'], amount: 15, desc: '' });
+  assert.deepEqual(parseMessage('dividi a pizza de 60 com a Bia e o Leo'), { type: 'add', amount: 60, desc: 'Pizza', method: null, ago: 0, split: 3, com: ['Bia', 'Leo'] });
   for (const s of ['quem me deve?', 'quanto a Bia me deve?', 'a Bia não me pagou']) assert.equal(parseMessage(s), null, s);
   assert.equal(parseMessage('paguei 30 no mercado')?.type, 'add');
+});
+
+test('mensagem: datas próprias, correção de valor e perguntas de soma', () => {
+  assert.deepEqual(parseVarios('gastei 30 ontem e 20 hoje', '2027-01-02')?.map((r) => [r.amount, r.ago]), [[30, 1], [20, 0]]);
+  assert.deepEqual(parseVarios('gastei 30 na padaria e 20 no uber ontem', '2027-01-02')?.map((r) => [r.desc, r.ago]), [['Padaria', 1], ['Uber', 1]]);
+  for (const s of ['corrige para 40', 'não foi 30, foi 40']) assert.deepEqual(parseMessage(s), { type: 'valor', term: '', amount: 40 }, s);
+  assert.deepEqual(parseMessage('muda o valor da padaria para 20'), { type: 'valor', term: 'padaria', amount: 20 });
+  assert.equal(parseMessage('muda a padaria para lazer')?.type, 'recat');
+  const casos: Array<[string, object]> = [['quanto recebi esse mês?', { tipo: 'entrou' }], ['quanto sobrou em dezembro?', { tipo: 'sobrou', per: { mes: 12 } }], ['média de gastos com mercado', { term: 'mercado', tipo: 'media' }], ['quanto gastei no total esse ano?', { per: { ano: true } }], ['gastei quanto em dezembro?', { per: { mes: 12 } }], ['quanto gastei no cartão?', { term: 'cartao' }]];
+  for (const [s, r] of casos) assert.deepEqual(parseMessage(s), { type: 'sum', term: '', ...r }, s);
 });
 
 test('conversa: continua a pergunta anterior', () => {
@@ -73,6 +89,6 @@ test('conversa: continua a pergunta anterior', () => {
 });
 
 test('perguntas: cada uma cai no assunto certo', () => {
-  const casos: Array<[string, string]> = [['qual dia da semana gasto mais?', 'wday'], ['onde posso economizar?', 'economy'], ['por que gastei mais esse mês?', 'why'], ['quem me deve?', 'owe'], ['quais assinaturas eu tenho?', 'subs'], ['o que vence esta semana?', 'week'], ['como foi minha semana?', 'semana'], ['oi', 'oi'], ['obrigada!', 'valeu'], ['o que você sabe fazer?', 'menu'], ['quanto posso gastar por dia?', 'day'], ['quanto tenho na conta?', 'balance'], ['qual o sentido da vida', 'help']];
+  const casos: Array<[string, string]> = [['qual dia da semana gasto mais?', 'wday'], ['onde posso economizar?', 'economy'], ['por que gastei mais esse mês?', 'why'], ['quem me deve?', 'owe'], ['quais assinaturas eu tenho?', 'subs'], ['o que vence esta semana?', 'week'], ['como foi minha semana?', 'semana'], ['oi', 'oi'], ['obrigada!', 'valeu'], ['o que você sabe fazer?', 'menu'], ['paguei o aluguel', 'valor'], ['me lembra de pagar a luz dia 10', 'lembra'], ['qual foi minha compra mais cara?', 'top'], ['tô no vermelho?', 'balance'], ['quanto posso gastar por dia?', 'day'], ['quanto tenho na conta?', 'balance'], ['qual o sentido da vida', 'help']];
   for (const [frase, id] of casos) assert.equal(matchQuestion(frase), id, frase);
 });

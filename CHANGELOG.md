@@ -2,6 +2,21 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.21.0] - 2027-01-02
+### Corrigido
+- O app aberto de um dia para o outro continuava no dia anterior e lançava gastos com a data errada. Agora ele se atualiza sozinho
+- "Gastei 30 ontem e 20 hoje" perdia um dos gastos, e dividir com duas pessoas contava só uma
+- "A Bia me pagou 45" quitava tudo; agora abate só esse valor
+- Uma conta que venceu e ainda não foi cobrada sumia do desconto. Ela continua por 5 dias
+- Mês futuro no Início aparecia como encerrado
+- "Quanto gastei no cartão?", "no total esse ano" e "gastei quanto em dezembro?" respondiam outra coisa
+### Adicionado
+- A Penny responde quanto entrou, quanto sobrou e a média por mês, soma dois assuntos de uma vez, corrige um valor e anota o que você deve
+### Alterado
+- Janelas de categorias, filtros, lançamento, meta, valores e backup redesenhadas, sem botões quadrados e com menos texto
+- Cada resposta da Penny só é refeita quando algo muda
+- Um aviso por vez no topo da tela
+
 ## [1.20.0] - 2027-01-02
 ### Adicionado
 - A Penny responde por que você gastou mais, onde dá para economizar, em que dia da semana você gasta mais e como foi a semana. No começo do mês, ela olha o mês que fechou e diz isso

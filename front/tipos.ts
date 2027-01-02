@@ -47,7 +47,7 @@ export interface Lancamento {
   parc?: number;
 }
 
-export interface Divida { id: string; who: string; amount: number; desc: string; date: string; paid?: boolean; tx?: string }
+export interface Divida { id: string; who: string; amount: number; desc: string; date: string; paid?: boolean; tx?: string; eu?: boolean }
 export interface Categoria { id: string; name: string; color: string }
 export interface Meta { id: string; name: string; target: number; saved: number; monthly: number; until?: string }
 export type Destaque = 'blue' | 'green' | 'violet';
@@ -72,7 +72,7 @@ export interface Guardado {
   limits?: Mapa<number>;
   yearly?: Mapa<boolean>;
   bills?: Mapa<boolean>;
-  /** O que outras pessoas devem; `tx` é o lançamento que deu origem. */
+  /** O que outras pessoas devem ou, com `eu`, o que a pessoa deve; `tx` é o lançamento que deu origem. */
   owed?: Divida[];
   invest: { rate: number; monthly: number | null; mine?: boolean };
   look: Visual;
@@ -101,15 +101,16 @@ export type Pedido =
   | { type: 'income'; amount: number; desc: string; method: string | null; ago: number }
   | { type: 'save'; amount: number; term: string }
   | { type: 'limit'; amount: number; term: string }
-  | { type: 'split'; term: string; n: number; com?: string }
-  | { type: 'owe'; who: string; amount: number; desc: string }
-  | { type: 'paid'; who: string }
+  | { type: 'split'; term: string; n: number; com?: string[] }
+  | { type: 'owe'; who: string[]; amount: number; desc: string; eu?: boolean }
+  | { type: 'paid'; who: string; amount?: number; metade?: boolean; eu?: boolean }
+  | { type: 'valor'; term: string; amount: number }
   | { type: 'del'; term: string }
   | { type: 'recat'; term: string; cat: string }
-  | { type: 'sum'; term: string; per?: Periodo }
+  | { type: 'sum'; term: string; per?: Periodo; tipo?: 'entrou' | 'sobrou' | 'media' }
   | { type: 'sim'; amount: number | null; n?: number }
   | { type: 'fit'; amount: number; desc: string }
-  | { type: 'add'; amount: number; desc: string; method: string | null; ago: number; split?: number; com?: string };
+  | { type: 'add'; amount: number; desc: string; method: string | null; ago: number; split?: number; com?: string[] };
 export type Resposta = Recibo | { type: 'add'; id: string; guess?: boolean } | { type: 'adds'; ids: string[]; guess?: boolean } | { type: 'feito'; say: string; tx?: string; volta?: string } | Extract<Pedido, { type: 'sum' | 'sim' | 'fit' }>;
 export interface Mensagem { w: 'u' | 'p'; t?: string; id?: string | null; r?: Resposta }
 

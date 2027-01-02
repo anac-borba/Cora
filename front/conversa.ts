@@ -127,14 +127,15 @@ const PERIODOS: Array<[RegExp, (m: RegExpExecArray) => Periodo | undefined]> = [
   [/\b(?:n?est[ea]|esse|nesse|no)\s+mes\b|\bthis\s+month\b/, () => undefined]
 ];
 export function periodo(s: string): { per?: Periodo; resto: string } {
-  for (const [re, f] of PERIODOS) { const m = re.exec(s); if (m) return { per: f(m), resto: s.replace(re, ' ').replace(/\s+/g, ' ') }; }
+  const TOTAL = /\b(?:no\s+total|ao\s+todo|em\s+tudo|in\s+total|overall)\b/, semTotal = TOTAL.test(s) ? s.replace(TOTAL, ' ') : s;
+  for (const t of semTotal === s ? [s] : [semTotal, s]) for (const [re, f] of PERIODOS) { const m = re.exec(t); if (m) return { per: f(m), resto: t.replace(re, ' ').replace(/\s+/g, ' ') }; }
   return { resto: s };
 }
 
 const RECEBI = /\b(?:recebi|ganhei|entrou|caiu|received|got|earned)\b/, DIVIDI = /\b(?:dividi(?:mos|do|da)?|rachei|rachamos|split)\b/;
 const PESSOAS = /\b(?:por|em|entre|by|between|in)\s+(\d|dois|duas|tres|quatro|cinco|seis|two|three|four|five|six)\b(?:\s+(?:pessoas|partes|amig[oa]s|people|ways))?/;
-/** O nome de quem dividiu a conta, na frase original. "com amigos" ou "com 3 pessoas" não é um nome. */
-const PARCEIRO = /\s(?:com|with)\s+(?:(?:o|a|meu|minha|my)\s+)?([a-z]{2,20})\s*[.!]*\s*$/;
+/** Os nomes de quem dividiu a conta, na frase original. "com amigos" ou "com 3 pessoas" não é um nome. */
+const PARCEIROS = /\s(?:com|with)\s+((?:(?:o|a|meu|minha|my)\s+)?[a-z]{2,20}(?:(?:\s*,\s*|\s+(?:e|and)\s+)(?:(?:o|a|meu|minha|my)\s+)?[a-z]{2,20})*)\s*[.!]*\s*$/;
 const GRUPO = /^(?:amig[oa]s|gente|pessoas|todos|todas|pessoal|galera|familia|ela|ele|eles|elas|friends|people|everyone|him|her|them|pix|dinheiro|cartao|cash|card)$/;
 const nomeBonito = (v: string): string => (v ? v.charAt(0).toUpperCase() + v.slice(1) : '');
 const VEZES = /\b(?:em\s+|in\s+)?(\d{1,2})\s*(?:x|vezes|parcelas|installments?)\b(\s*de\b|\s*of\b)?/;
@@ -154,25 +155,44 @@ export function parseMessage(text: string, hoje = hojeIso()): Pedido | null {
   };
 
   const daOriginal = (m: RegExpExecArray, g: number): string => { const at = m.index + m[0].indexOf(m[g]!, 0); return nomeBonito(src.slice(at, at + m[g]!.length).join('').trim()); };
-  const parceiro = (): string | undefined => { const m = PARCEIRO.exec(s); if (!m || GRUPO.test(m[1]!)) return undefined; const at = m.index + m[0].lastIndexOf(m[1]!); return nomeBonito(src.slice(at, at + m[1]!.length).join('')); };
-  const deve = /^(?:(?:o|a|meu|minha|my)\s+)?([a-z][a-z ]{0,30}?)\s+(?:me\s+deve|ta\s+me\s+devendo|esta\s+me\s+devendo|owes\s+me)\s+(.+)$/.exec(s), dei = /\b(?:emprestei|lent|i\s+lent)\b.*?\b(?:para|pra|pro|ao?|to)\s+(?:(?:o|a|meu|minha|my)\s+)?([a-z]{2,20})\b/.exec(s), emprestimo = deve || dei;
+  const nomes = (texto: string): string[] => texto.split(/\s*,\s*|\s+(?:e|and)\s+/i).map((x) => nomeBonito(x.trim().replace(/^(?:o|a|os|as|meu|minha|my)\s+/i, ''))).filter(Boolean);
+  const parceiros = (): string[] | undefined => { const m = PARCEIROS.exec(mask.join('').trimEnd()); if (!m) return undefined; const at = m.index + m[0].indexOf(m[1]!), l = nomes(src.slice(at, at + m[1]!.length).join('')); return l.some((x) => GRUPO.test(strip(x))) ? undefined : l; };
+  const deve = /^(?:(?:o|a|meu|minha|my)\s+)?([a-z][a-z ]{0,30}?)\s+(?:me\s+deve[m]?|(?:es)?ta[o]?\s+me\s+devendo|owes?\s+me)\s+(.+)$/.exec(s), dei = /\b(?:emprestei|lent|i\s+lent)\b.*?\b(?:para|pra|pro|ao?|to)\s+(?:(?:o|a|meu|minha|my)\s+)?([a-z]{2,20})\b/.exec(s), emprestimo = deve || dei;
   if (emprestimo && !/^(?:quem|quanto|who|quantos)\b/.test(emprestimo[1]!) && !/\?/.test(s)) {
     const v = findAmount(deve ? deve[2]! : s);
-    if (v) return { type: 'owe', who: daOriginal(emprestimo, 1), amount: v.v, desc: nomeBonito(deve ? clean(deve[2]!.replace(v.raw, ' ')) : 'empréstimo') };
+    if (v) { const who = nomes(daOriginal(emprestimo, 1)), cada = /\b(?:cada|each)\b/.test(s); return { type: 'owe', who, amount: cada ? v.v : Math.round((v.v / who.length) * 100) / 100, desc: nomeBonito(deve ? clean(deve[2]!.replace(v.raw, ' ').replace(/\b(?:cada|each)\b/, ' ')) : 'empréstimo') }; }
   }
-  const pagou = /^(?:(?:o|a|meu|minha|my)\s+)?([a-z][a-z ]{0,30}?)\s+(?:ja\s+)?(?:me\s+)?(?:pagou|paid\s+me|devolveu)\b/.exec(s);
-  if (pagou && !/^(?:quem|quanto|who|nao|eu|ela|ele)\b/.test(pagou[1]!) && !/\?|\bnao\b/.test(s)) return { type: 'paid', who: daOriginal(pagou, 1) };
+  const euDevo = /^(?:eu\s+|i\s+)?(?:devo|estou\s+devendo|to\s+devendo|owe)\s+(.+)$/.exec(s), valorDevo = euDevo && !/\?/.test(s) ? findAmount(euDevo[1]!) : null;
+  if (valorDevo) {
+    const q = /\b(?:para|pra|pro|ao?|to)\s+(?:(?:o|a|meu|minha|my)\s+)?([a-z]{2,20})\b/.exec(s) || /\bowe\s+([a-z]{2,20})\b/.exec(s);
+    if (q) return { type: 'owe', who: [daOriginal(q, 1)], amount: valorDevo.v, desc: nomeBonito(clean(s.slice(q.index + q[0].length).replace(valorDevo.raw, ' '))), eu: true };
+  }
+  const corrige = /^(?:(?:por favor|pode|please)\s+)?(?:muda|mude|corrige|corrija|corrigir|altera|altere|troca|troque|conserta|change|fix)\s+(?:o\s+valor\s+)?(?:(?:de|do|da|d[oa]s|of|the|[oa]s?)\s+)?(.*?)\s*\b(?:para|pra|por|to)\s+(?:r\$\s*)?([\d.,]+)\s*(?:reais|real)?\s*[.!]*$/.exec(s) || /^()nao\s+(?:foi|foram|era|eram|sao)\b.*?\b(?:foi|foram|era|eram|sao|mas|e)\s+(?:r\$\s*)?([\d.,]+)\s*(?:reais|real)?\s*[.!]*$/.exec(s);
+  const novoValor = corrige ? findAmount(corrige[2]!) : null;
+  if (novoValor) return { type: 'valor', term: clean(corrige![1]!), amount: novoValor.v };
+  const pagou = /^(?:(?:o|a|meu|minha|my)\s+)?([a-z][a-z ]{0,30}?)\s+(?:ja\s+)?(?:me\s+)?(?:pagou|paid\s+me|devolveu)\b(.*)$/.exec(s);
+  if (pagou && !/^(?:quem|quanto|who|nao|eu|ela|ele)\b/.test(pagou[1]!) && !/\?|\bnao\b/.test(s)) { const v = findAmount(pagou[2]!); return { type: 'paid', who: daOriginal(pagou, 1), ...(v && { amount: v.v }), ...(/\b(?:metade|half)\b/.test(pagou[2]!) && { metade: true }) }; }
 
   const sim = /\bsimul/.test(s) ? VEZES.exec(s) : null;
   if (/\bsimul/.test(s)) { const n = sim ? Number(sim[1]) : 0, v = findAmount(sim ? s.replace(sim[0], ' ') : s)?.v ?? null; return { type: 'sim', amount: v && sim?.[2] ? v * n : v, ...(n > 1 && n <= MAX_PARCELAS && { n }) }; }
   const teto = /\blimite\b|\blimit\b/.test(s) && !/\?|cart/.test(s) ? findAmount(s) : null;
   if (teto) return { type: 'limit', amount: teto.v, term: clean(s.replace(teto.raw, ' ').replace(/\b(?:limite|limit|quero|coloca|poe|define|set|por mes|a month|mensal)\b/g, ' ')) };
-  const apaga = /^(?:(?:por favor|pode|please)\s+)?(?:apag|delet|desfaz|desfa[zc]|remov|exclu|undo)\w*\s*(.*)$/.exec(s);
+  const apaga = /^(?:(?:por favor|pode|please)\s+)?(?:apag|delet|desfaz|desfa[zc]|remov|exclu|cancel|undo)\w*\s*(.*)$/.exec(s);
   if (apaga) return { type: 'del', term: clean(apaga[1]!.replace(/\b(?:gasto|lancamento|compra|entrada|expense|entry|purchase)\b/g, ' ')) };
   const muda = /^(?:(?:por favor|pode|please)\s+)?(?:muda|mude|mudar|troca|troque|trocar|coloca|coloque|colocar|poe|passa|passe|change|move|put)\s+(.+?)\s+(?:para|pra|pro|em|to|as|in)\s+(?:a\s+categoria\s+)?(.+)$/.exec(s);
   if (muda && !/\d/.test(muda[2]!)) return { type: 'recat', term: clean(muda[1]!.replace(/\b(?:a\s+)?categoria\s+(?:de|do|da)\b/, ' ')), cat: clean(muda[2]!) };
   const { per, resto } = periodo(s);
-  const ask = /\bquanto\b.*\b(?:gastei|gasto|foi|paguei|saiu|deu)\b\s*(?:(?:com|em|no|na|nos|nas|de|do|da|pro|pra)\s+)(.+)$/.exec(resto) || /\bhow much\b.*\b(?:spend|spent|paid|pay|go|went)\b\s*(?:(?:on|at|in|for|to|with)\s+)(.+)$/.exec(resto);
+  const pergunta = /\b(?:quanto|quantos|qual|how much|what)\b/.test(s) || /\?/.test(s);
+  const media = /\bmedia\b|\bem\s+media\b|\baverage\b/.test(s);
+  if (pergunta && !/\d/.test(resto) || media) {
+    const assunto = /\b(?:com|em|no|na|nos|nas|de|do|da|on|at|from)\s+(?!media|mes|average)([a-z][a-z ]*?)(?:\s+(?:em media|por mes|on average|a month|per month))*\s*[?!.]*$/.exec(resto.replace(/\b(?:por mes|em media|on average|per month|a month)\b/g, ' ').trim());
+    if (media) return { type: 'sum', term: assunto ? clean(assunto[1]!.replace(/^gast\w*\s+(?:com|em|no|na|de)\s+/, '')) : '', tipo: 'media' };
+    if (/\b(?:recebi|entrou|ganhei|received|earned|came in)\b/.test(s)) return { type: 'sum', term: '', tipo: 'entrou', ...(per && { per }) };
+    if (/\b(?:sobrou|sobraram|faltou)\b|\bwas left\b/.test(s)) return { type: 'sum', term: '', tipo: 'sobrou', ...(per && { per }) };
+  }
+  const aoContrario = /\b(?:gastei|paguei|gasto)\s+quanto\b(?:\s+(?:com|em|no|na|nos|nas|de|do|da)\s+(.+))?/.exec(resto);
+  if (aoContrario && (aoContrario[1] || per)) return { type: 'sum', term: clean(aoContrario[1] || ''), ...(per && { per }) };
+  const ask = /\bquanto\b.*\b(?:gastei|gasto|foi|paguei|saiu|deu)\b\s*(?:(?:com|em|no|na|nos|nas|de|do|da|pro|pra|por)\s+)(.+)$/.exec(resto) || /\bhow much\b.*\b(?:spend|spent|paid|pay|go|went)\b\s*(?:(?:on|at|in|for|to|with)\s+)(.+)$/.exec(resto);
   if (ask) {
     const term = clean(ask[1]!.replace(/\b(?:ate agora|hoje|por dia|so far|today|per day)\b/g, ' '));
     return term && !/^(?:mes|dia|total|tudo|media|month|day|all|average|\d+$)\b/.test(term) ? { type: 'sum', term, ...(per && { per }) } : null;
@@ -186,9 +206,9 @@ export function parseMessage(text: string, hoje = hojeIso()): Pedido | null {
   const amt = findAmount(parcelado ? semData.slice(0, x!.index) + ' '.repeat(x![0].length) + semData.slice(x!.index + x![0].length) : semGente);
   if (!amt) {
     if (!DIVIDI.test(s) || /\?|\bnao\b/.test(s)) return null;
-    const com = gente ? undefined : parceiro();
+    const com = parceiros(), n = gente ? NUMEROS[gente[1]!] || Number(gente[1]) : com ? com.length + 1 : 2;
     cut(DIVIDI); if (gente) cut(PESSOAS); cut(/\s(?:com|with)\s.*$/);
-    return { type: 'split', term: rest(), n: gente ? NUMEROS[gente[1]!] || Number(gente[1]) : 2, ...(com && { com }) };
+    return { type: 'split', term: rest(), n, ...(com && { com }) };
   }
   if (parcelado && FIT.test(s)) return { type: 'sim', amount: x![2] ? Math.round(amt.v * n * 100) / 100 : amt.v, n };
   for (let i = amt.at; i < amt.at + amt.raw.length; i++) mask[i] = ' ';
@@ -213,13 +233,13 @@ export function parseMessage(text: string, hoje = hojeIso()): Pedido | null {
     return { type: 'income', amount: amt.v, desc: pos(rest().slice(0, 60)) || 'Entrada', method, ago };
   }
   if (parcelado) { cut(VEZES); cut(/\bparcel(?:ad[oa]|ei)\b/); }
-  const racha = DIVIDI.test(s), por = racha ? PESSOAS.exec(s) : null, com = racha && !por ? parceiro() : undefined;
-  if (racha) { cut(new RegExp('(?:\\be\\s+)?' + DIVIDI.source)); if (por) cut(PESSOAS); cut(/\s(?:com|with)\s+(?:(?:o|a|os|as|meu|minha|my)\s+)?[^\s]+\s*$/); }
+  const racha = DIVIDI.test(s), por = racha ? PESSOAS.exec(s) : null, com = racha ? parceiros() : undefined;
+  if (racha) { cut(new RegExp('(?:\\be\\s+)?' + DIVIDI.source)); if (por) cut(PESSOAS); if (!com || !cut(PARCEIROS)) cut(/\s(?:com|with)\s+(?:(?:o|a|os|as|meu|minha|my)\s+)?[^\s]+\s*$/); }
   cut(ADD);
   const desc = rest().slice(0, 60);
   if (!ADD.test(s) && !desc) return null;
   if (parcelado) return { type: 'parc', amount: x![2] ? amt.v : Math.round((amt.v / n) * 100) / 100, n, desc: pos(desc) || 'Compra', ago };
-  return { type: 'add', amount: amt.v, desc: desc ? desc.charAt(0).toUpperCase() + desc.slice(1) : 'Gasto', method, ago, ...(racha && { split: por ? NUMEROS[por[1]!] || Number(por[1]) : 2 }), ...(com && { com }) };
+  return { type: 'add', amount: amt.v, desc: desc ? desc.charAt(0).toUpperCase() + desc.slice(1) : 'Gasto', method, ago, ...(racha && { split: por ? NUMEROS[por[1]!] || Number(por[1]) : com ? com.length + 1 : 2 }), ...(com && { com }) };
 }
 
 /** Separa "30 na padaria e 20 no uber". Devolve null quando a frase fala de um gasto só. */
@@ -230,9 +250,10 @@ export function parseVarios(text: string, hoje = hojeIso()): Array<Extract<Pedid
   t.split(/\s*[;\n]\s*|,\s+|\s+(?:e|and|mais)\s+/i).filter(Boolean).forEach((p) => { if (partes.length && !findAmount(strip(p))) partes[partes.length - 1] += ', ' + p; else partes.push(p); });
   if (partes.length < 2) return null;
   const lidas = partes.map((p) => parseMessage(ADD.test(strip(p)) ? p : 'gastei ' + p, hoje));
-  if (!lidas.every((r): r is Extract<Pedido, { type: 'add' }> => r?.type === 'add' && r.desc !== 'Gasto')) return null;
-  const datas = lidas.map((r) => r.ago).filter(Boolean);
-  return lidas.map((r) => ({ ...r, ago: datas.length === 1 ? datas[0]! : r.ago }));
+  const comData = partes.map((p) => DAYS.some(([, re]) => re.test(strip(p))) || !!quandoFoi(strip(p), hoje));
+  if (!lidas.every((r, i): r is Extract<Pedido, { type: 'add' }> => r?.type === 'add' && (r.desc !== 'Gasto' || comData[i]!))) return null;
+  const so = comData.filter(Boolean).length === 1 ? lidas[comData.indexOf(true)]!.ago : null;
+  return lidas.map((r) => ({ ...r, ago: so ?? r.ago }));
 }
 
 type Conta = Extract<Pedido, { type: 'sum' | 'sim' | 'fit' }>;
@@ -264,7 +285,12 @@ export function matchQuestion(text: string): string {
   if (/^(?:oi+|ola|opa|e ai|bom dia|boa (?:tarde|noite)|hey|hi|hello)\b.{0,12}$/.test(t)) return 'oi';
   if (/^(?:muito )?(?:obrigad|brigad|valeu|thanks|thank you|perfeito|beleza|otimo|legal|ok\b).{0,16}$/.test(t)) return 'valeu';
   if (/o que (?:voce|vc|tu) (?:sabe|faz|pode|consegue)|^(?:ajuda|help|menu)\b|what can you/.test(t)) return 'menu';
-  if (/me dev(?:e|em|endo)|owes? me/.test(t)) return 'owe';
+  if (/me lembr|remind me/.test(t)) return 'lembra';
+  if (/me dev(?:e|em|endo)|owes? me|\b(?:eu )?devo\b|do i owe/.test(t)) return 'owe';
+  if (/conseguir pagar|vermelho|vai dar para pagar|in the red/.test(t)) return 'balance';
+  if (/gastando (?:muito|demais)|spending too much/.test(t)) return 'why';
+  if (/ja paguei/.test(t)) return 'fixed';
+  if (/falta\w* (?:pro|pra|para) (?:o |a )?(?!o mes|acabar)|(?:close|far) to my goal/.test(t)) return 'saved';
   if (/dia (?:da|de) semana|que dia.*gast|qual dia|day of the week|which day/.test(t)) return 'wday';
   if (/econom|gastar menos|cortar|reduzir|onde.*(?:poup|diminu)|cut back|spend less|save money/.test(t)) return 'economy';
   if (/^(?:por ?que|pq|why)\b|por ?que.*(?:gast|mais|alto|caro)|\bwhy\b/.test(t)) return 'why';
@@ -280,13 +306,14 @@ export function matchQuestion(text: string): string {
   if (/\bfix[oa]s?\b|recorren|\brecurring\b|\bfixed\b/.test(t)) return 'fixed';
   if (/guardad|guardei|\bmetas?\b|cofrinho|\bsaved\b|\bgoals?\b/.test(t)) return 'saved';
   if (/categori|categor(?:y|ies)/.test(t)) return 'cats';
-  if (/maior|mais caro|biggest|largest/.test(t)) return 'top';
+  if (/maior|mais car[oa]|biggest|largest|most expensive/.test(t)) return 'top';
   if (/venc|esta semana|essa semana|\bcontas\b|a pagar|\bdue\b|week|\bbills?\b/.test(t)) return 'week';
   if (/passad|compar|antes|last month/.test(t)) return 'month';
   if (/assin|netflix|stream|subscri/.test(t)) return 'subs';
   if (/guard|poup|invest|cofre|\bsav(?:e|ing)/.test(t)) return 'save';
   if (/\bdia\b|diari|sobr|posso|per day|a day|\bleft\b|can i/.test(t)) return 'day';
-  if (/onde|gast|\bvai\b|where|spen|\bgo\b/.test(t)) return 'spend';
+  if (/onde|\bgast(?!ei\s+(?:com|n[oa]|em|de)\b)|\bvai\b|where|\bspend|\bgo\b/.test(t)) return 'spend';
+  if (/^(?:eu )?(?:gastei|paguei|comprei|spent|paid|bought)\b/.test(t) && !/\?/.test(t)) return 'valor';
   return 'help';
 }
 

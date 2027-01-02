@@ -1,6 +1,6 @@
 import { addM, installment, parseNum, projectPurchase } from '../calc';
 import { budgetValue, fixed, plannedMonthly, savedTotal, state, varAvg } from '../estado';
-import { BRL, CUR, esc, mName, mShort } from '../util';
+import { BRL, CUR, esc, largura, mName, mShort } from '../util';
 
 interface Cenario { id: string; label: string; start: number; n: number; parcela: number; total: number; sub: string; totals: number[]; worst: number; gap: number }
 
@@ -40,7 +40,7 @@ export function saidaSimulador(): string {
 }
 export function viewSimular(): string {
   const n = Number(state.sim.pay) || 0, op = VEZES.includes(n) ? VEZES : [...VEZES, n], campoDe = (k: 'juros' | 'desc' | 'pay', rotulo: string, v: string): string => '<label><span>' + rotulo + '</span><input class="input" inputmode="decimal" data-sim="' + k + '" value="' + esc(v) + '"></label>';
-  return '<div class="tl sm"><label class="sm-v"><span>R$</span><input id="s-valor" inputmode="decimal" autocomplete="off" data-sim="valor" placeholder="0" aria-label="Valor da compra (R$)" value="' + esc(state.sim.valor) + '"></label>' +
+  return '<div class="tl sm"><label class="sm-v"><span>R$</span><input id="s-valor" data-largo style="width:' + largura(state.sim.valor) + '" inputmode="decimal" autocomplete="off" data-sim="valor" placeholder="0" aria-label="Valor da compra (R$)" value="' + esc(state.sim.valor) + '"></label>' +
     '<div class="sm-o" role="group" aria-label="Forma de pagamento">' + op.map((k) => '<button type="button" data-act="pay" data-id="' + k + '" aria-pressed="' + (k === n) + '">' + (k ? k + 'x' : 'Pix') + '</button>').join('') + '</div><div id="s-out">' + saidaSimulador() + '</div>' +
     '<details class="sm-d"><summary>Juros, desconto e mais parcelas</summary><div>' + campoDe('juros', 'Juros do parcelado (% ao mês)', state.sim.juros) + campoDe('desc', 'Desconto no Pix (%)', state.sim.desc) + campoDe('pay', 'Número de parcelas', String(n)) + '</div></details></div>';
 }

@@ -1,7 +1,7 @@
 import { assinaturas, dividas, ondeCortar, porDiaDaSemana, porQue, semana } from '../analises';
 import { calIcon } from '../blocos';
 import { addM, sum } from '../calc';
-import { catColor, catLabel, daysInfo, fixed, NOCAT, STORE, TX } from '../estado';
+import { catColor, catLabel, daysInfo, expenseIn, fixed, NOCAT, STORE, TX } from '../estado';
 import { locale } from '../idioma';
 import { distancia } from '../planos';
 import { nameFor } from '../servicos';
@@ -17,19 +17,23 @@ export const maiuscula = (x: string): string => x.charAt(0).toUpperCase() + x.sl
 export const malComecou = (ym: string): string => maiuscula(mName(CUR)) + ' mal começou, então olhei ' + mName(ym) + '. ';
 const lista = (l: string[]): string => (l.length ? '<ul class="pt-l">' + l.join('') + '</ul>' : '');
 const diaSemana = (i: number, weekday: 'long' | 'short' = 'long'): string => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday }).replace('.', '');
-const colunas = (v: number[], nomes: string[], forte: number): string => { const mx = Math.max(...v, 1); return '<div class="cols" aria-hidden="true">' + v.map((x, i) => '<div' + (i === forte ? ' class="on"' : '') + '><i style="--v:' + Math.max(3, Math.round((x / mx) * 100)) + '"></i><span translate="no">' + esc(nomes[i]!) + '</span></div>').join('') + '</div>'; };
+export const colunas = (v: number[], nomes: string[], forte: number): string => { const mx = Math.max(...v, 1); return '<div class="cols" aria-hidden="true">' + v.map((x, i) => '<div' + (i === forte ? ' class="on"' : '') + '><i style="--v:' + Math.max(3, Math.round((x / mx) * 100)) + '"></i><span translate="no">' + esc(nomes[i]!) + '</span></div>').join('') + '</div>'; };
 export const abertas = (): ReturnType<typeof dividas> => dividas(STORE.owed || [], TX);
 
 /** As respostas que comparam, somam ou procuram um padrão. Devolve null quando o assunto não é daqui. */
 export function analisar(id: string): Fala | null {
   if (id === 'oi') { const di = daysInfo(); return { say: 'Oi, Ana! ' + (di.B > 0 && di.left > 0 ? 'Você ainda pode gastar ' + BRL(di.left) + ' neste mês.' : 'O que você quer saber?'), card: '' }; }
   if (id === 'valeu') return { say: 'De nada! Estou por aqui.', card: '' };
+  if (id === 'lembra') return { say: 'Eu aviso um dia antes de cada conta fixa. Para incluir uma, abra a compra e ligue “Gasto fixo”.', card: abrir('data-tab="fixos"', 'Ver fixos') };
   if (id === 'menu') return { say: 'Respondo sobre seus gastos, contas e planos, e anoto o que você contar.', card: abrir('data-act="penny-menu"', 'Ver tudo') };
   if (id === 'owe') {
-    const l = abertas(), falta = l.filter((d) => !d.paid), chegou = l.filter((d) => d.pix && distancia(d.pix, TODAY) <= 30);
+    const todas = abertas(), l = todas.filter((d) => !d.eu), devo = todas.filter((d) => d.eu && !d.paid), falta = l.filter((d) => !d.paid), chegou = l.filter((d) => d.pix && distancia(d.pix, TODAY) <= 30);
     const pagas = chegou.map((d) => fila('<em translate="no" class="dv-n">' + esc(d.who) + '</em>', 'pagou em ' + dShort(d.pix!), BRL(d.amount)));
+    const pendente = (d: (typeof l)[number], nome: string): string => '<li class="pt-r dv"><span translate="no">' + esc(d.who) + '<small>' + esc([d.desc, dShort(d.date)].filter(Boolean).join(', ')) + '</small></span><b>' + BRL(d.amount) + '</b><button type="button" class="dv-b" data-act="recebi" data-id="' + esc(d.id) + '">' + nome + '</button></li>';
+    const meu = devo.length ? tarja('Você deve', sum(devo), '', lista(devo.map((d) => pendente(d, 'Paguei')))) : '';
+    if (!falta.length && meu) return { say: 'Ninguém te deve, mas você deve ' + BRL(sum(devo)) + '.', card: meu };
     if (!falta.length) return { say: chegou.length ? 'Todo mundo já pagou.' : 'Ninguém te deve. Para anotar, diga “a Bia me deve 45 do jantar”.', card: pagas.length ? tarja('Já pagaram', sum(chegou), 'nos últimos 30 dias', lista(pagas)) : '' };
-    return { say: 'Quando o Pix chegar com o nome da pessoa, eu marco sozinha.', card: tarja('Te devem', sum(falta), '', lista(falta.map((d) => '<li class="pt-r dv"><span translate="no">' + esc(d.who) + '<small>' + esc([d.desc, dShort(d.date)].filter(Boolean).join(', ')) + '</small></span><b>' + BRL(d.amount) + '</b><button type="button" class="dv-b" data-act="recebi" data-id="' + esc(d.id) + '">Recebi</button></li>').concat(pagas))) };
+    return { say: 'Quando o Pix chegar com o nome da pessoa, eu marco sozinha.', card: tarja('Te devem', sum(falta), '', lista(falta.map((d) => pendente(d, 'Recebi')).concat(pagas))) + meu };
   }
   if (id === 'why') {
     const m = porQue(TX, TODAY);
@@ -41,6 +45,7 @@ export function analisar(id: string): Fala | null {
   }
   if (id === 'economy') {
     const l = ondeCortar(TX, fixed(), TODAY), a = l[0], t = l.reduce((s, x) => s + x.poupa, 0);
+    if (!a && (!expenseIn(mesPassado()).length || !expenseIn(addM(CUR, -2)).length)) return { say: 'Preciso de dois meses completos de compras para sugerir algo.', card: '' };
     if (!a) return { say: 'Nada fora do normal: você está gastando como sempre.', card: abrir('data-act="ask" data-id="subs"', 'Rever assinaturas') };
     return { say: a.tipo === 'categoria' ? 'Comece por ' + catLabel(a.id) + ', que passou do normal no mês passado.' : 'Comece por ' + nameFor(a.desc) + ': são ' + a.vezes + ' compras por mês.',
       card: tarja('Dá para poupar', t, 'por mês, e ' + BRL(t * 12) + ' em um ano', lista(l.map((x) => (x.tipo === 'categoria' ? fila(daCategoria(x.id), 'voltar ao normal', BRL(x.poupa)) : fila(comLogo({ desc: x.desc, key: x.id }), 'metade das vezes', BRL(x.poupa)))))) };

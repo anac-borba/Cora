@@ -1,7 +1,7 @@
 import type { Aviso } from './tipos';
 import { $, $$ } from './util';
 
-const TOAST_MAX = 3;
+const TOAST_MAX = 1;
 
 let toastBox: HTMLElement | null = null;
 const relogios = new WeakMap<HTMLElement, number>();

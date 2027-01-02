@@ -19,7 +19,6 @@ const DEFAULT_CATS: Categoria[] = [
   { id: 'Contas e planos', name: 'Contas e planos', color: '#0D9488' },
   { id: 'Outros', name: 'Outros', color: '#94A3B8' }
 ];
-export const PALETTE = ['#BE123C', '#E11D48', '#EF4444', '#F43F5E', '#EC4899', '#DB2777', '#EA580C', '#F97316', '#F59E0B', '#EAB308', '#CA8A04', '#A16207', '#84CC16', '#65A30D', '#22C55E', '#16A34A', '#10B981', '#0D9488', '#14B8A6', '#06B6D4', '#0EA5E9', '#0284C7', '#3B82F6', '#2563EB', '#1D4ED8', '#4F46E5', '#6366F1', '#8B5CF6', '#7C3AED', '#A855F7', '#C026D3', '#D946EF', '#64748B', '#94A3B8', '#475569', '#334155', '#78716C', '#A8A29E', '#92400E', '#7F1D1D'];
 export const NOCAT = 'Sem categoria';
 export const HEX = /^#[0-9a-fA-F]{6}$/;
 let CATMAP: Mapa<Categoria> = {};
@@ -45,6 +44,9 @@ export let TX: Tx[] = [];
 export let KEYCAT: Mapa<string> = {};
 export let offlineAt: number | null = null;
 let FIX: Fixos | null = null;
+let POR_MES: Mapa<{ expense: Tx[]; income: Tx[] }> = {};
+/** Muda a cada vez que os dados são remontados; serve para saber se algo calculado antes ainda vale. */
+export let versao = 0;
 
 export function setData(d: Dados, copiaDe: number | null = null): void { DATA = d; offlineAt = copiaDe; }
 export function setStore(s: Partial<Guardado>): void { STORE = armazenamento.withDefaults(s); }
@@ -53,13 +55,16 @@ export function buildTx() {
   const list = montar(DATA.transactions, STORE, TODAY, DATA.accounts || []);
   list.forEach((t) => { if (t.kind !== 'internal' && t.category && !CATMAP[t.category]) t.category = null; });
   TX = list;
+  POR_MES = {};
+  list.forEach((t) => { if (t.kind !== 'internal') (POR_MES[t.date.slice(0, 7)] ||= { expense: [], income: [] })[t.kind].push(t); });
+  versao++;
   KEYCAT = {};
   list.forEach((t) => { if (t.kind === 'expense' && t.category && !KEYCAT[t.key]) KEYCAT[t.key] = t.category; });
   FIX = null;
 }
 
-export const expenseIn = (ym: string): Tx[] => TX.filter((t) => t.kind === 'expense' && t.date.slice(0, 7) === ym);
-export const incomeIn = (ym: string): Tx[] => TX.filter((t) => t.kind === 'income' && t.date.slice(0, 7) === ym);
+export const expenseIn = (ym: string): Tx[] => (POR_MES[ym]?.expense || []).slice();
+export const incomeIn = (ym: string): Tx[] => (POR_MES[ym]?.income || []).slice();
 export function byCat(list: Tx[]): Array<[string, number]> {
   const m: Mapa<number> = {};
   list.forEach((t) => { const c = catOf(t); m[c] = (m[c] || 0) + t.amount; });

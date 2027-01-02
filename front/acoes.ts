@@ -26,7 +26,7 @@ import { menuHtml, nomeDaPergunta } from './telas/perguntas';
 import { viewAvisos } from './telas/avisos';
 import { fixoHtml } from './telas/fixos';
 import { saidaSimulador } from './telas/simular';
-import { $, BRL, campo, CUR, dShort, esconder, mLong, oculto, perto, reais, TODAY } from './util';
+import { $, BRL, campo, CUR, dShort, esconder, largura, mLong, oculto, perto, reais, TODAY } from './util';
 import type { Mapa } from './tipos';
 
 function restaurar(st: Partial<Guardado>, pergunta: string): void {
@@ -80,6 +80,12 @@ function salvarDetalhes(t: Tx): void {
   const parte = parseNum(campo('#t-parte').value), partes = { ...STORE.shares };
   if (parte > 0 && parte < (t.total || t.amount)) partes[t.id] = parte; else delete partes[t.id];
   STORE.shares = partes;
+}
+/** Muda a categoria de lugar sem perder o que já foi escrito na janela. */
+function mover(el: Botao, d: number): void {
+  moveCat(el.dataset.id, d);
+  const l = catsList(), i = l.findIndex((c) => c.id === el.dataset.id), par = el.parentElement!.querySelectorAll<HTMLButtonElement>('button');
+  par[0]!.disabled = i === 0; par[1]!.disabled = i === l.length - 1;
 }
 /** Confirma o que mudou e oferece voltar atrás. */
 function comVolta(title: string, era: string): void {
@@ -163,10 +169,10 @@ export const actions: Record<string, Acao> = {
   },
   'restore-tx': (el) => { if (STORE.hidden) delete STORE.hidden[el.dataset.id]; saveStore(); reopenDlg(); },
   'restore-key': (el) => { if (STORE.hideKeys) delete STORE.hideKeys[el.dataset.key]; saveStore(); reopenDlg(); },
-  'cat-up': (el) => { moveCat(el.dataset.id, -1); reopenDlg(); },
-  'cat-down': (el) => { moveCat(el.dataset.id, 1); reopenDlg(); },
-  rate: () => openValue('fRate', 'Rendimento estimado', 'Percentual bruto ao ano usado nas previsões. Confira a taxa do seu Cofrinho no app do Itaú.', String(invCfg().rate).replace('.', ','), '<button type="button" class="btn" data-act="taxa-auto">Usar o CDI</button>', 'Taxa (% ao ano)'),
-  aporte: () => openValue('fAporte', 'Aporte mensal planejado', 'Quanto você pretende guardar por mês. No modo automático, o app usa a sobra média entre entradas e gastos.', plannedMonthly().v, '<button type="button" class="btn" data-act="aporte-auto">Automático</button>', 'Valor por mês (R$)'),
+  'cat-up': (el) => mover(el, -1),
+  'cat-down': (el) => mover(el, 1),
+  rate: () => openValue('fRate', 'Rendimento', 'ao ano, antes do imposto', String(invCfg().rate).replace('.', ','), '<button type="button" class="btn" data-act="taxa-auto">Usar o CDI</button>', 'Taxa (% ao ano)'),
+  aporte: () => openValue('fAporte', 'Guardar por mês', 'quanto você quer guardar todo mês', plannedMonthly().v, '<button type="button" class="btn" data-act="aporte-auto">Automático</button>', 'Valor por mês (R$)'),
   'aporte-auto': () => { STORE.invest = Object.assign(invCfg(), { monthly: null }); closeDlg(); saveStore(); },
   'set-theme': (el) => { applyTheme(el.dataset.id); render(); },
   'faceid-login': () => faceLogin(),
@@ -234,18 +240,18 @@ export const actions: Record<string, Acao> = {
   'cat-reset': () => undoable('Categorias originais restauradas', '', () => { STORE.cats = null; }),
   goal: (el) => openGoal(el.dataset.id),
   'del-goal': (el) => undoable('Meta apagada', '', () => { STORE.goals = STORE.goals.filter((g) => g.id !== el.dataset.id); }),
-  budget: () => openValue('fBudget', 'Orçamento mensal', 'Quanto você quer gastar por mês, no máximo.', STORE.budget || budgetValue(), '<button type="button" class="btn" data-act="budget-auto">Automático</button>'),
+  budget: () => openValue('fBudget', 'Combinado do mês', 'o máximo que você quer gastar', STORE.budget || budgetValue(), '<button type="button" class="btn" data-act="budget-auto">Automático</button>'),
   'budget-auto': () => { STORE.budget = null; closeDlg(); saveStore(); },
-  cofrinho: () => openValue('fCof', 'Saldo do Cofrinho', 'Informe o saldo atual do seu Cofrinho no app do Itaú.', STORE.cofrinho),
+  cofrinho: () => openValue('fCof', 'Saldo do Cofrinho', 'como aparece no app do Itaú', STORE.cofrinho),
   sync: () => { syncNow(false); },
-  backup: () => pedirSenha({ titulo: 'Fazer backup', texto: 'Com senha, só você abre o arquivo. Se esquecer a senha, não dá para recuperar. Deixe em branco para salvar sem senha.', botao: 'Salvar arquivo', nova: true, opcional: true, tentar: async (senha) => {
+  backup: () => pedirSenha({ titulo: 'Fazer backup', texto: 'A senha é opcional. Se esquecer, não dá para recuperar o arquivo.', botao: 'Salvar arquivo', nova: true, opcional: true, tentar: async (senha) => {
     const blob = new Blob([senha ? await exportar.backupComSenha(STORE, senha) : exportar.backupFrom(STORE)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cora-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     return true;
   } }),
   'restore-backup': () => openCopias(),
   'report-pdf': (el) => {
-    const ym = el.dataset.ym || state.month, gastos = expenseIn(ym), entradas = incomeIn(ym);
+    const ym = el.dataset.ym || (state.month > CUR ? CUR : state.month), gastos = expenseIn(ym), entradas = incomeIn(ym);
     if (!gastos.length && !entradas.length) { toast({ title: 'Nada para mostrar neste mês', duration: 2400 }); return; }
     const antes = [1, 2, 3].map((i) => expenseIn(addM(ym, -i))).filter((l) => l.length), medias: Mapa<number> = {};
     antes.forEach((l) => byCat(l).forEach(([c, v]) => { medias[c] = (medias[c] || 0) + v / antes.length; }));
@@ -296,6 +302,7 @@ document.addEventListener('change', (e) => {
 });
 document.addEventListener('input', (e) => {
   const alvo = e.target as HTMLInputElement;
+  if (alvo.dataset.largo !== undefined) alvo.style.width = largura(alvo.value);
   if (alvo.id === 's-valor') { state.sim.valor = alvo.value; $('#s-out').innerHTML = saidaSimulador(); return; }
   if (alvo.id === 'q') { state.q = alvo.value; state.showAll = false; marcarBusca(); $('#txlist').innerHTML = txListHtml(); }
 });
@@ -348,7 +355,7 @@ document.addEventListener('submit', (e) => {
     closeDlg(); saveStore(); if (back) openCats();
   } else if (f.id === 'fGoal') {
     const id = f.dataset.id || '';
-    const g = { id: id || 'g' + Date.now().toString(36), name: campo('#g-name').value.trim(), target: parseNum(campo('#g-target').value), saved: parseNum(campo('#g-saved').value), monthly: parseNum(campo('#g-monthly').value), until: campo('#g-until').value || '' };
+    const g = { id: id || 'g' + Date.now().toString(36), name: campo('#g-name').value.trim(), target: parseNum(campo('#g-target').value), saved: parseNum(campo('#g-saved').value), monthly: (STORE.goals || []).find((x) => x.id === id)?.monthly || 0, until: campo('#g-until').value || '' };
     STORE.goals = STORE.goals || [];
     const i = STORE.goals.findIndex((x) => x.id === g.id);
     if (i >= 0) STORE.goals[i] = g; else STORE.goals.push(g);

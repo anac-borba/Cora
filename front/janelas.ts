@@ -1,21 +1,19 @@
 import type { Cupom, Grupo } from './tipos';
 import { calIcon, slideHtml } from './blocos';
-import { catColor, catLabel, catsList, isFixedTx, NOCAT, PALETTE, state, STORE, TX } from './estado';
+import { catColor, catLabel, catsList, isFixedTx, NOCAT, state, STORE, TX } from './estado';
 import { t as T } from './idioma';
 import { DOWN, UP } from './telas/config';
 import { anuais } from './planos';
 import { nameFor } from './servicos';
 import { filteredTx, METHODS } from './telas/gastos';
-import { $, $$, BRL, campo, dShort, esc, mName, money, pad, TODAY } from './util';
+import { $, $$, BRL, campo, CHV, dShort, esc, largura, mName, money, pad, TODAY } from './util';
 
 export function openB(html: string): void { $('#sheetBin').innerHTML = html; $('#sheetBg').hidden = false; $('#sheetB').hidden = false; requestAnimationFrame(() => document.body.classList.add('shb-open')); }
 export function openCats(): void {
-  const cl = catsList();
-  openDlg('<h2>Categorias</h2><div class="cf-list">' + cl.map((c, i) => '<div class="cl-r"><button type="button" class="cl-n" data-act="cat-edit" data-id="' + esc(c.id) + '"><span class="dot" style="margin:0;background:' + catColor(c.id) + '"></span><span>' + esc(c.name) + '</span></button>' +
-    '<button type="button" class="icon-btn sm" data-act="cat-up" data-id="' + esc(c.id) + '" aria-label="Subir ' + esc(c.name) + '"' + (i === 0 ? ' disabled' : '') + '>' + UP + '</button>' +
-    '<button type="button" class="icon-btn sm" data-act="cat-down" data-id="' + esc(c.id) + '" aria-label="Descer ' + esc(c.name) + '"' + (i === cl.length - 1 ? ' disabled' : '') + '>' + DOWN + '</button></div>').join('') + '</div>' +
-    '<button type="button" class="linkbtn cl-add" data-act="cat-edit">+ Nova categoria</button>' +
-    '<div class="actions">' + (Array.isArray(STORE.cats) ? '<button type="button" class="btn" data-act="cat-reset">Restaurar padrão</button>' : '') + '<button type="button" class="btn primary" data-act="close">Pronto</button></div>');
+  const cl = catsList(), lim = STORE.limits || {};
+  openDlg('<h2>Categorias</h2><div class="fl">' + cl.map((c) => '<button type="button" class="fr" data-act="cat-edit" data-id="' + esc(c.id) + '"><i class="dot" style="background:' + catColor(c.id) + '"></i><span>' + esc(c.name) + '</span>' + (lim[c.id] ? '<small>até ' + BRL(lim[c.id]).replace(/,00$/, '') + '</small>' : '') + CHV + '</button>').join('') + '</div>' +
+    (Array.isArray(STORE.cats) ? '<button type="button" class="tx-x neutro" data-act="cat-reset">Voltar às categorias originais</button>' : '') +
+    '<div class="actions"><button type="button" class="btn" data-act="cat-edit">Nova</button><button type="button" class="btn primary" data-act="close">Pronto</button></div>');
   dlg().dataset.v = 'cats';
 }
 export function openRemoved(): void {
@@ -37,13 +35,17 @@ export function reopenDlg(): void {
 export const dlg = (): HTMLDialogElement => $<HTMLDialogElement>('#dlg');
 export function openDlg(html: string): void { delete dlg().dataset.v; dlg().classList.remove('editando'); dlg().innerHTML = html; if (!dlg().open) dlg().showModal(); }
 export function closeDlg(): void { if (dlg().open) dlg().close(); }
+/** Uma linha de formulário: o nome à esquerda e o valor à direita, como nas configurações. */
+const linha = (nome: string, campo: string): string => '<label class="fr"><span>' + nome + '</span>' + campo + '</label>';
+const texto = (id: string, attr = ''): string => '<input id="' + id + '" class="fi" autocomplete="off" ' + attr + '>';
+/** O valor grande no centro, que abre o teclado de números. */
+const valorao = (id: string, v: string, attr = '', antes = 'R$'): string => '<label class="fv">' + (antes ? '<span>' + antes + '</span>' : '') + '<input id="' + id + '" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Valor" data-largo style="width:' + largura(v) + '" value="' + v + '" ' + attr + '></label>';
 const cancelBtn = '<button type="button" class="btn" data-act="close">Cancelar</button>';
 interface PedidoSenha { titulo: string; texto: string; botao: string; nova?: boolean; opcional?: boolean; tentar: (senha: string) => Promise<boolean> }
 /** Pede uma senha e só fecha quando ela serve. Devolve false se a pessoa desistir. */
 export function pedirSenha(p: PedidoSenha): Promise<boolean> {
-  const tipo = 'type="password" class="input" autocomplete="' + (p.nova ? 'new-password' : 'current-password') + '" autocapitalize="off" maxlength="200"' + (p.opcional ? '' : ' required') + (p.nova ? ' minlength="8"' : '');
-  openDlg('<h2>' + p.titulo + '</h2><p class="muted small">' + p.texto + '</p><form id="fSenha"><label class="lbl" for="s-1">Senha</label><input id="s-1" ' + tipo + '>' +
-    (p.nova ? '<label class="lbl" for="s-2">Repita a senha</label><input id="s-2" ' + tipo + '>' : '') + '<p class="msg" id="s-msg" role="alert" hidden></p>' +
+  const tipo = 'type="password" class="fi" autocomplete="' + (p.nova ? 'new-password' : 'current-password') + '" autocapitalize="off" maxlength="200"' + (p.opcional ? '' : ' required') + (p.nova ? ' minlength="8" placeholder="8 letras ou mais"' : '');
+  openDlg('<h2>' + p.titulo + '</h2><p class="fs">' + p.texto + '</p><form id="fSenha"><div class="fl">' + linha('Senha', '<input id="s-1" ' + tipo + '>') + (p.nova ? linha('Repita', '<input id="s-2" ' + tipo + '>') : '') + '</div>' + '<p class="msg" id="s-msg" role="alert" hidden></p>' +
     '<div class="actions">' + cancelBtn + '<button class="btn primary" type="submit">' + p.botao + '</button></div></form>');
   const f = $<HTMLFormElement>('#fSenha'), msg = $('#s-msg'), botao = $<HTMLButtonElement>('#fSenha [type=submit]');
   setTimeout(() => campo('#s-1').focus(), 50);
@@ -72,7 +74,7 @@ export async function openAparelhos(): Promise<void> {
   if (erro) return corpo('<p class="muted">Sem conexão. Tente de novo.</p>');
   if (!l) return corpo('<p class="muted">Funciona quando a sincronização entre aparelhos está ligada.</p>');
   const quando = (t: number): string => dShort(new Date(t).toLocaleDateString('sv-SE')) + ', ' + new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  corpo('<p class="muted small">Encerrar desconecta o aparelho e desliga o Face ID dele.</p><div class="cf-list">' + l.map((a) => '<div class="cl-r"><div class="cl-n"><span translate="no">' + esc(a.nome) + '</span><small>' + (a.este ? 'Este aparelho' : esc(quando(a.visto))) + '</small></div>' +
+  corpo('<div class="cf-list">' + l.map((a) => '<div class="cl-r"><div class="cl-n"><span translate="no">' + esc(a.nome) + '</span><small>' + (a.este ? 'Este aparelho' : esc(quando(a.visto))) + '</small></div>' +
     (a.este ? '' : '<button type="button" class="btn small" data-act="encerrar-aparelho" data-id="' + esc(a.id) + '" aria-label="Encerrar ' + esc(a.nome) + '">Encerrar</button>') + '</div>').join('') + '</div>',
     '<button type="button" class="btn danger" data-act="encerrar-outros">Encerrar os outros</button>');
 }
@@ -83,25 +85,23 @@ export async function openCopias(): Promise<void> {
   let dias: string[] = [];
   try { const r = await fetch('/api/store?copias=1', { credentials: 'same-origin' }); dias = (await r.json()).dias || []; } catch { dias = []; }
   if (!dlg().open || dlg().dataset.v !== 'copias') return;
-  corpo(dias.length ? '<p class="muted small">O Cora guarda uma cópia por dia das suas anotações, por 30 dias.</p><div class="cf-list">' + dias.map((d) => '<div class="cl-r"><div class="cl-n"><span>' + esc(dShort(d)) + '</span></div><button type="button" class="btn small" data-act="restaurar-copia" data-id="' + esc(d) + '">Voltar a este dia</button></div>').join('') + '</div>' : '<p class="muted small">Ainda não há cópias automáticas. Você pode usar um arquivo de backup.</p>');
+  corpo(dias.length ? '<p class="fs">Uma cópia por dia, dos últimos 30 dias</p><div class="cf-list">' + dias.map((d) => '<div class="cl-r"><div class="cl-n"><span>' + esc(dShort(d)) + '</span></div><button type="button" class="btn small" data-act="restaurar-copia" data-id="' + esc(d) + '">Voltar a este dia</button></div>').join('') + '</div>' : '<p class="fs">Ainda não há cópias automáticas. Você pode usar um arquivo de backup.</p>');
 }
 const catOptions = (sel: string): string => '<option value="">Sem categoria</option>' + catsList().map((c) => '<option value="' + esc(c.id) + '"' + (c.id === sel ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
 
 export function openAdd(type: string, pre?: Cupom | null): void {
   const inc = type === 'in';
-  const seg = '<div class="seg" role="group" aria-label="Tipo" style="margin-top:12px"><button type="button" data-act="add-type" data-id="out" aria-pressed="' + !inc + '">Gasto</button><button type="button" data-act="add-type" data-id="in" aria-pressed="' + inc + '">Entrada</button></div>';
+  const seg = '<div class="seg cheio" role="group" aria-label="Tipo"><button type="button" data-act="add-type" data-id="out" aria-pressed="' + !inc + '">Gasto</button><button type="button" data-act="add-type" data-id="in" aria-pressed="' + inc + '">Entrada</button></div>';
   const methods = inc ? ['Pix', 'Dinheiro', 'Transferência'] : ['Dinheiro', 'Pix', 'Cartão', 'Boleto'];
-  openDlg('<h2>' + (inc ? 'Lançar entrada' : 'Lançar gasto') + '</h2>' + seg +
-    '<form id="fAdd" data-type="' + (inc ? 'in' : 'out') + '">' +
-    '<label class="lbl" for="a-val">Valor</label><div class="amt-in"><span aria-hidden="true">R$</span><input id="a-val" inputmode="decimal" placeholder="0,00" required autocomplete="off"></div>' +
-    '<label class="lbl" for="a-desc">' + (inc ? 'De quem ou de onde veio?' : 'O que foi?') + '</label><input id="a-desc" class="input" required maxlength="60" autocomplete="off" placeholder="' + (inc ? 'Ex.: Pix da mãe' : 'Ex.: padaria') + '">' +
-    (inc ? '<label class="lbl" for="a-note">Descritivo (opcional)</label><input id="a-note" class="input" maxlength="80" placeholder="Ex.: meu pai me emprestou" autocomplete="off">'
-         : '<label class="lbl" for="a-cat">Categoria</label><select id="a-cat" class="input">' + catOptions('') + '</select>') +
-    '<div class="r2"><div><label class="lbl" for="a-met">Pagamento</label><select id="a-met" class="input">' + methods.map((m) => '<option>' + m + '</option>').join('') + '</select></div>' +
-    '<div><label class="lbl" for="a-date">Data</label><input id="a-date" type="date" class="input" value="' + TODAY + '" max="' + TODAY + '" required></div></div>' +
-    '<div class="actions">' + cancelBtn + '<button class="btn primary" type="submit">Salvar</button></div></form>');
+  openDlg(seg + '<form id="fAdd" data-type="' + (inc ? 'in' : 'out') + '">' + valorao('a-val', '', 'required') + '<div class="fl">' +
+    linha(inc ? 'De quem' : 'O que foi', texto('a-desc', 'required maxlength="60" placeholder="' + (inc ? 'Pix da mãe' : 'Padaria') + '"')) +
+    (inc ? '' : linha('Categoria', '<select id="a-cat" class="fi">' + catOptions('') + '</select>')) +
+    linha('Pagamento', '<select id="a-met" class="fi">' + methods.map((m) => '<option>' + m + '</option>').join('') + '</select>') +
+    linha('Data', '<input id="a-date" type="date" class="fi" value="' + TODAY + '" max="' + TODAY + '" required>') +
+    (inc ? linha('Observação', texto('a-note', 'maxlength="80" placeholder="Opcional"')) : '') +
+    '</div><div class="actions">' + cancelBtn + '<button class="btn primary" type="submit">Salvar</button></div></form>');
   if (pre) {
-    campo('#a-val').value = String(pre.amount.toFixed(2)).replace('.', ','); campo('#a-desc').value = pre.desc; campo('#a-cat').value = pre.category || '';
+    campo('#a-val').value = String(pre.amount.toFixed(2)).replace('.', ','); campo('#a-val').style.width = largura(campo('#a-val').value); campo('#a-desc').value = pre.desc; campo('#a-cat').value = pre.category || '';
     campo('#a-met').value = pre.method; campo('#a-date').value = pre.date;
   }
   setTimeout(() => $('#a-val').focus(), 50);
@@ -115,11 +115,12 @@ export function openTx(id: string): void {
   const metodos = income ? ['Pix', 'Dinheiro', 'Transferência'] : ['Dinheiro', 'Pix', 'Cartão', 'Boleto'];
   const info = [t.back ? BRL(t.back) + ' de estorno já descontado.' : '', t.total ? 'Sua parte de ' + BRL(t.total) + '.' : ''].filter(Boolean);
   openDlg('<div class="tx-h">' + calIcon(t, 56) + '<h2 translate="no">' + esc(nameFor(t.desc)) + '</h2><div class="tl-n">' + (income ? '<span class="mais">+</span>' : '') + money(t.amount) + '</div><p>' + esc(t.method) + ' · ' + dShort(t.date) + (parcelada ? ' · ' + t.inst!.n + '/' + t.inst!.total : '') + '</p>' + info.map((x) => '<p>' + x + '</p>').join('') + (t.note ? '<p class="tx-o">' + esc(t.note) + '</p>' : '') + '</div>' +
-    '<form id="fTx" data-id="' + esc(id) + '"><div id="t-mais" hidden><label class="lbl" for="t-nome">Nome</label><input id="t-nome" class="input" maxlength="60" autocomplete="off" value="' + esc(nameFor(t.desc)) + '">' +
-    (t.manual ? '<div class="r2"><div><label class="lbl" for="t-val">' + (parcelada ? 'Valor da parcela (R$)' : 'Valor (R$)') + '</label><input id="t-val" class="input" inputmode="decimal" autocomplete="off" required value="' + valor(t.amount) + '"></div><div><label class="lbl" for="t-met">Pagamento</label><select id="t-met" class="input">' + Array.from(new Set(metodos.concat(t.method))).map((m) => '<option' + (m === t.method ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select></div></div>' +
-      (t.id.includes('~') ? '' : '<label class="lbl" for="t-data">Data</label><input id="t-data" type="date" class="input" max="' + TODAY + '" required value="' + t.date + '">')
-      : income ? '' : '<label class="lbl" for="t-parte">Minha parte (R$)</label><input id="t-parte" class="input" inputmode="decimal" autocomplete="off" placeholder="' + valor(t.total || t.amount) + '" value="' + (t.total ? valor(t.amount) : '') + '">') +
-    '<label class="lbl" for="t-note">Observação</label><input id="t-note" class="input" maxlength="80" autocomplete="off" placeholder="' + (income ? 'Ex.: meu pai me emprestou' : 'Ex.: presente da minha mãe') + '" value="' + esc(t.note || '') + '">' +
+    '<form id="fTx" data-id="' + esc(id) + '"><div id="t-mais" class="fl" hidden>' + linha('Nome', texto('t-nome', 'maxlength="60" value="' + esc(nameFor(t.desc)) + '"')) +
+    (t.manual ? linha(parcelada ? 'Valor da parcela (R$)' : 'Valor (R$)', texto('t-val', 'inputmode="decimal" required value="' + valor(t.amount) + '"')) +
+      linha('Pagamento', '<select id="t-met" class="fi">' + Array.from(new Set(metodos.concat(t.method))).map((m) => '<option' + (m === t.method ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select>') +
+      (t.id.includes('~') ? '' : linha('Data', '<input id="t-data" type="date" class="fi" max="' + TODAY + '" required value="' + t.date + '">'))
+      : income ? '' : linha('Minha parte (R$)', texto('t-parte', 'inputmode="decimal" placeholder="' + valor(t.total || t.amount) + '" value="' + (t.total ? valor(t.amount) : '') + '"'))) +
+    linha('Observação', texto('t-note', 'maxlength="80" placeholder="Opcional" value="' + esc(t.note || '') + '"')) +
     (income || parcelada || t.manual ? '' : '<div class="tx-l"><span>Conta anual</span>' + chave('toggle-year', 'Conta anual', anuais(TX, STORE.yearly || {}, TODAY).some((a) => a.key === t.key), ' data-id="' + esc(id) + '"') + '</div>') + '</div>' +
     (income ? '' : '<details class="tx-c"><summary class="tx-l"><span>Categoria</span><small><i class="dot" style="background:' + catColor(t.category || NOCAT) + '"></i>' + esc(catLabel(t.category || NOCAT)) + '</small></summary>' +
       (t.manual ? '' : '<div class="tx-l"><span>Mudar também as parecidas</span>' + chave('chave', 'Mudar também as parecidas', !(STORE.onlyCat || {})[t.id], ' id="t-todas"') + '</div>') +
@@ -142,30 +143,28 @@ export function openFilter(keepScroll: boolean): void {
   const has = new Set(TX.filter((t) => t.kind !== 'internal' && t.date.slice(0, 7) === state.month).map((t) => t.date.slice(8, 10)));
   const days = Array.from({ length: nDays }, (_, i) => { const d = pad(i + 1); return '<button type="button" class="day' + (has.has(d) ? ' has' : '') + '" data-act="fl" data-g="days" data-v="' + d + '" aria-pressed="' + sel('days', d) + '" aria-label="Dia ' + (i + 1) + '">' + (i + 1) + '</button>'; }).join('');
   const isIn = state.dir === 'in';
-  openDlg('<div class="between" style="align-items:center"><h2>Filtros</h2><button type="button" class="btn small" data-act="fl-clear">Limpar</button></div>' +
-    '<p class="muted small">Escolha um ou vários. Dentro de cada grupo vale qualquer um; entre grupos, todos.</p>' +
-    '<span class="lbl">Tipo de transação</span><div class="chips">' + METHODS.map((x) => chip('methods', x, x)).join('') + '</div>' +
-    (isIn ? '' : '<span class="lbl">Categoria</span><div class="chips">' + catsList().map((c) => chip('cats', c.id, c.name, catColor(c.id))).join('') + chip('cats', NOCAT, 'Sem categoria', '#D97706') + '</div>') +
-    '<span class="lbl">Dia de ' + esc(mName(state.month)) + '</span><div class="days">' + days + '</div><p class="note" style="margin-top:6px">O ponto marca os dias com transações.</p>' +
-    '<div class="actions"><button type="button" class="btn primary" data-act="close">Ver ' + filteredTx().length + ' resultado' + (filteredTx().length === 1 ? '' : 's') + '</button></div>');
+  openDlg('<h2>Filtros</h2><h3 class="ft">Pagamento</h3><div class="chips">' + METHODS.map((x) => chip('methods', x, x)).join('') + '</div>' +
+    (isIn ? '' : '<h3 class="ft">Categoria</h3><div class="chips">' + catsList().map((c) => chip('cats', c.id, c.name, catColor(c.id))).join('') + chip('cats', NOCAT, 'Sem categoria', '#D97706') + '</div>') +
+    '<h3 class="ft">Dia de ' + esc(mName(state.month)) + '</h3><div class="days">' + days + '</div>' +
+    '<div class="actions">' + (fl.methods.length + fl.cats.length + fl.days.length ? '<button type="button" class="btn" data-act="fl-clear">Limpar</button>' : '') + '<button type="button" class="btn primary"data-act="close">Ver ' + filteredTx().length + ' resultado' + (filteredTx().length === 1 ? '' : 's') + '</button></div>');
   dlg().scrollTop = top;
 }
+const CORES = ['#EF4444', '#F97316', '#F59E0B', '#84CC16', '#16A34A', '#0D9488', '#0EA5E9', '#2563EB', '#6366F1', '#8B5CF6', '#A855F7', '#EC4899', '#64748B'];
 function swatchesHtml(sel: string): string {
-  const all = PALETTE.includes(sel) ? PALETTE : PALETTE.concat([sel]);
-  return all.map((c) => '<button type="button" class="swatch" data-act="pickcolor" data-color="' + c + '" style="background:' + c + '" aria-label="Cor ' + c + '" aria-pressed="' + (c.toLowerCase() === sel.toLowerCase()) + '"></button>').join('');
+  const igual = (c: string): boolean => c.toLowerCase() === sel.toLowerCase(), all = CORES.some(igual) ? CORES : [sel, ...CORES.slice(0, 12)];
+  return all.map((c) => '<button type="button" class="swatch" data-act="pickcolor" data-color="' + c + '" style="background:' + c + '" aria-label="Cor ' + c + '" aria-pressed="' + igual(c) + '"></button>').join('') + '<label class="swatch outra"><input id="c-color" type="color" value="' + sel + '" aria-label="Outra cor"></label>';
 }
 export function openCatEdit(id: string): void {
-  const back = dlg().open && dlg().dataset.v === 'cats';
-  const c = catsList().find((x) => x.id === id) || { id: '', name: '', color: PALETTE[Math.floor(Math.random() * PALETTE.length)]! };
-  openDlg('<h2>' + (id ? 'Editar categoria' : 'Nova categoria') + '</h2><form id="fCat" data-id="' + esc(c.id) + '"' + (back ? ' data-back="1"' : '') + '>' +
-    '<label class="lbl" for="c-name">Nome</label><input id="c-name" class="input" required maxlength="24" autocomplete="off" value="' + esc(c.name) + '">' +
-    '<label class="lbl" for="c-lim">Limite por mês (opcional)</label><input id="c-lim" class="input" inputmode="decimal" autocomplete="off" value="' + esc(String((STORE.limits || {})[c.id] || '').replace('.', ',')) + '">' +
-    '<span class="lbl">Cor</span><div class="swatches" id="swatches">' + swatchesHtml(c.color) + '</div>' +
-    '<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><label class="lbl" for="c-color" style="margin:0">Outra cor</label><input id="c-color" type="color" value="' + c.color + '"></div>' +
-    '<input type="hidden" id="c-hex" value="' + c.color + '">' +
-    '<div class="actions">' + cancelBtn + (id ? '<button type="button" class="btn danger" data-act="del-cat" data-id="' + esc(id) + '">Apagar</button>' : '') + '<button class="btn primary" type="submit">Salvar</button></div>' +
-    (id ? '<p class="muted small" style="margin-top:10px">Ao apagar, os gastos dessa categoria ficam em "Sem categoria".</p>' : '') + '</form>');
-  setTimeout(() => $('#c-name').focus(), 50);
+  const back = dlg().open && dlg().dataset.v === 'cats', l = catsList(), i = l.findIndex((x) => x.id === id);
+  const c = l[i] || { id: '', name: '', color: CORES[l.length % CORES.length]! };
+  const mover = (act: string, nome: string, ic: string, fim: boolean): string => '<button type="button" class="rd" data-act="' + act + '" data-id="' + esc(id) + '" aria-label="' + nome + '"' + (fim ? ' disabled' : '') + '>' + ic + '</button>';
+  openDlg('<h2>' + (id ? 'Editar categoria' : 'Nova categoria') + '</h2><form id="fCat" data-id="' + esc(c.id) + '"' + (back ? ' data-back="1"' : '') + '><div class="swatches" id="swatches">' + swatchesHtml(c.color) + '</div><div class="fl">' +
+    linha('Nome', texto('c-name', 'required maxlength="24" value="' + esc(c.name) + '"')) +
+    linha('Limite por mês', texto('c-lim', 'inputmode="decimal" placeholder="Sem limite" value="' + esc(String((STORE.limits || {})[c.id] || '').replace('.', ',')) + '"')) +
+    (id ? '<div class="fr"><span>Posição na lista</span><span class="rds">' + mover('cat-up', 'Subir', UP, i === 0) + mover('cat-down', 'Descer', DOWN, i === l.length - 1) + '</span></div>' : '') + '</div>' +
+    '<input type="hidden" id="c-hex" value="' + c.color + '">' + (id ? '<button type="button" class="tx-x" data-act="del-cat" data-id="' + esc(id) + '">Apagar categoria</button>' : '') +
+    '<div class="actions">' + cancelBtn + '<button class="btn primary" type="submit">Salvar</button></div></form>');
+  if (!id) setTimeout(() => $('#c-name').focus(), 50);
 }
 export function setPickedColor(hex: string): void {
   campo('#c-hex').value = hex;
@@ -173,18 +172,16 @@ export function setPickedColor(hex: string): void {
   $$('#swatches .swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color?.toLowerCase() === hex.toLowerCase())));
 }
 export function openGoal(id?: string): void {
-  const g = (STORE.goals || []).find((x) => x.id === id) || { name: '', target: '', saved: '', monthly: 300, until: '' };
-  openDlg('<h2>' + (id ? 'Editar meta' : 'Nova meta') + '</h2><form id="fGoal" data-id="' + esc(id || '') + '">' +
-    '<label class="lbl" for="g-name">Nome</label><input id="g-name" class="input" required maxlength="40" value="' + esc(g.name) + '">' +
-    '<label class="lbl" for="g-target">Quanto quer juntar (R$)</label><input id="g-target" class="input" inputmode="decimal" required value="' + esc(g.target) + '">' +
-    '<label class="lbl" for="g-saved">Quanto já tem (R$)</label><input id="g-saved" class="input" inputmode="decimal" value="' + esc(g.saved) + '">' +
-    '<label class="lbl" for="g-monthly">Quanto guarda por mês (R$)</label><input id="g-monthly" class="input" inputmode="decimal" value="' + esc(g.monthly) + '">' +
-    '<label class="lbl" for="g-until">Prazo (opcional)</label><input id="g-until" class="input" type="month" value="' + esc(g.until || '') + '">' +
-    '<div class="actions">' + cancelBtn + (id ? '<button type="button" class="btn danger" data-act="del-goal" data-id="' + esc(id) + '">Apagar</button>' : '') + '<button class="btn primary" type="submit">Salvar</button></div></form>');
+  const g = (STORE.goals || []).find((x) => x.id === id) || { name: '', target: '', saved: '', until: '' };
+  openDlg('<h2>' + (id ? 'Editar meta' : 'Nova meta') + '</h2><form id="fGoal" data-id="' + esc(id || '') + '">' + valorao('g-target', esc(String(g.target).replace('.', ',')), 'required') + '<p class="fs">quanto você quer juntar</p><div class="fl">' +
+    linha('Para quê', texto('g-name', 'required maxlength="40" placeholder="Viagem" value="' + esc(g.name) + '"')) +
+    linha('Já tenho (R$)', texto('g-saved', 'inputmode="decimal" placeholder="0" value="' + esc(String(g.saved || '').replace('.', ',')) + '"')) +
+    linha('Prazo', '<input id="g-until" class="fi" type="month" value="' + esc(g.until || '') + '">') + '</div>' + (id ? '<button type="button" class="tx-x" data-act="del-goal" data-id="' + esc(id) + '">Apagar meta</button>' : '') +
+    '<div class="actions">' + cancelBtn + '<button class="btn primary" type="submit">Salvar</button></div></form>');
 }
 export function openValue(formId: string, title: string, text: string, value: string | number | null, extra = '', label = 'Valor (R$)'): void {
-  openDlg('<h2>' + title + '</h2><p class="muted small">' + text + '</p><form id="' + formId + '"><label class="lbl" for="v-val">' + label + '</label><input id="v-val" class="input" inputmode="decimal" required value="' + esc(value == null ? '' : value) + '">' +
-    '<div class="actions">' + cancelBtn + extra + '<button class="btn primary" type="submit">Salvar</button></div></form>');
+  openDlg('<h2>' + title + '</h2><form id="' + formId + '">' + valorao('v-val', esc(String(value == null ? '' : value).replace('.', ',')), 'required', label.includes('%') ? '%' : 'R$') + '<p class="fs">' + text + '</p>' +
+    '<div class="actions">' + (extra || cancelBtn) + '<button class="btn primary" type="submit">Salvar</button></div></form>');
   setTimeout(() => $('#v-val').focus(), 50);
 }
 export function closeSheet(): void { document.body.classList.remove('shb-open'); $('#sheetBg').hidden = true; $('#sheetB').hidden = true; }

@@ -11,10 +11,13 @@ const chaveDe = (t: Tx): string => (t.inst && t.inst.total > 1 ? t.key + '#' + t
 const simples = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 export const porCategoria = (l: Tx[]): Array<[string, number]> => { const m: Mapa<number> = {}; l.forEach((t) => { m[t.category || ''] = (m[t.category || ''] || 0) + t.amount; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
 
+/** Dias de tolerância para a cobrança de uma conta que já venceu aparecer no banco. */
+export const CARENCIA = 5;
+export const aindaVem = (dia: number, hoje: string): boolean => dia >= Number(hoje.slice(8)) - CARENCIA;
 /** As contas fixas que ainda vão sair neste mês: o dinheiro está lá, mas já tem dono. */
 export function contasAVencer(fx: Fixos, txs: Tx[], hoje: string): number {
   const cur = hoje.slice(0, 7), fim = new Date(Number(cur.slice(0, 4)), Number(cur.slice(5)), 0).getDate(), pagas = new Set(txs.filter((t) => t.kind === 'expense' && mes(t) === cur).map(chaveDe));
-  return sum(fx.items.filter((x) => !(x.type === 'inst' && x.endOffset! < 0) && !pagas.has(x.key) && Math.min(x.day || 1, fim) >= Number(hoje.slice(8))));
+  return sum(fx.items.filter((x) => !(x.type === 'inst' && x.endOffset! < 0) && !pagas.has(x.key) && aindaVem(Math.min(x.day || 1, fim), hoje)));
 }
 
 export interface Assinatura { key: string; desc: string; amount: number; dia: number; paga: boolean; antes: number | null }
@@ -81,7 +84,7 @@ export interface Conta extends Divida { pix: string | null }
 export function dividas(l: Divida[], txs: Tx[]): Conta[] {
   const usados = new Set<string>();
   return l.slice().sort((a, b) => a.date.localeCompare(b.date)).map((d) => {
-    const t = d.paid ? undefined : txs.find((x) => x.dir === 'in' && x.kind !== 'internal' && !usados.has(x.id) && x.date >= d.date && Math.abs(x.amount - d.amount) < 0.01 && (' ' + simples((x.orig || '') + ' ' + x.desc).replace(/[^a-z0-9]+/g, ' ') + ' ').includes(' ' + simples(d.who) + ' '));
+    const t = d.paid ? undefined : txs.find((x) => x.dir === (d.eu ? 'out' : 'in') && x.kind !== 'internal' && !usados.has(x.id) && x.date >= d.date && Math.abs(x.amount - d.amount) < 0.01 && (' ' + simples((x.orig || '') + ' ' + x.desc).replace(/[^a-z0-9]+/g, ' ') + ' ').includes(' ' + simples(d.who) + ' '));
     if (t) usados.add(t.id);
     return { ...d, paid: d.paid || !!t, pix: t ? t.date : null };
   });

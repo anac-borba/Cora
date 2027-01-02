@@ -8,7 +8,7 @@ import { show, showProblem } from './entrar';
 import { buildTx, catsList, DATA, offlineAt, setCdi, setData, setStore, state, STORE } from './estado';
 import { closeDlg } from './janelas';
 import { render } from './render';
-import { $, wait } from './util';
+import { $, TODAY, wait, ymdOf } from './util';
 
 ['mg-offline', 'mg-cofre', 'mg-snap'].forEach((k) => { try { localStorage.removeItem(k); } catch { } });
 let storeMode: 'server' | 'local' = 'local', saveTimer = 0, ultimoErro = 0;
@@ -62,7 +62,18 @@ export function autoSync(): void {
   if (Date.now() - t < 20 * 60000) return;
   lastAutoSync = Date.now(); syncNow(true);
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#scroll')) autoSync(); });
+/** O dia de hoje é lido ao abrir. Se o app atravessou a meia-noite aberto, ele recarrega, depois de salvar e sem interromper o que está sendo escrito. */
+async function trocarDeDia(): Promise<boolean> {
+  if (!DATA || ymdOf(new Date()) === TODAY) return false;
+  const aberta = document.querySelector<HTMLDialogElement>('#dlg[open]');
+  if (aberta) { aberta.addEventListener('close', () => { void trocarDeDia(); }, { once: true }); return true; }
+  if (document.querySelector<HTMLInputElement>('#pnq')?.value) return true;
+  await enviarAgora(); guardarParaAbrir();
+  location.reload();
+  return true;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#scroll')) void trocarDeDia().then((trocou) => { if (!trocou) autoSync(); }); });
+window.setInterval(() => { if (document.visibilityState === 'visible') void trocarDeDia(); }, 60000);
 export async function buscarTaxa(): Promise<void> {
   if (DATA.meta.demo) return;
   try { const v = Number((await (await fetch('/api/data?taxa=1', { credentials: 'same-origin' })).json()).cdi); if (v > 0) setCdi(v); } catch { return; }

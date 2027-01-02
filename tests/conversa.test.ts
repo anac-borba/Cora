@@ -126,7 +126,7 @@ test('mensagem: vários gastos, entrada, parcelas e compra dividida', () => {
   for (const s of ['30 na padaria, no Pix', 'gastei 12 no café e pão', 'paguei 30 reais e 50 centavos no pão', 'gastei 100 no jantar e dividi com a Bia']) assert.equal(v(s), null, s);
   assert.deepEqual(p2('recebi 200 do cliente no pix ontem'), { type: 'income', amount: 200, desc: 'Cliente', method: 'Pix', ago: 1 });
   assert.deepEqual(p2('comprei um notebook em 10x de 350'), { type: 'parc', amount: 350, n: 10, desc: 'Notebook', ago: 0 });
-  assert.deepEqual(p2('gastei 100 no jantar e dividi com a Bia'), { type: 'add', amount: 100, desc: 'Jantar', method: null, ago: 0, split: 2, com: 'Bia' });
+  assert.deepEqual(p2('gastei 100 no jantar e dividi com a Bia'), { type: 'add', amount: 100, desc: 'Jantar', method: null, ago: 0, split: 2, com: ['Bia'] });
   assert.deepEqual(p2('dividi 90 no uber por 3'), { type: 'add', amount: 90, desc: 'Uber', method: null, ago: 0, split: 3 });
   assert.deepEqual(p2('dividi o jantar por 3'), { type: 'split', term: 'jantar', n: 3 });
   assert.deepEqual(p2('guardei 200 para o videogame'), { type: 'save', amount: 200, term: 'videogame' });

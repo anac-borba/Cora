@@ -41,6 +41,8 @@ export function legivel(hex: string, noEscuro = false): string {
   return mistura(1);
 }
 export const perto = (e: Event, s: string): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>(s) : null);
+/** Largura de um campo de valor, para ele ficar centralizado com o R$. */
+export const largura = (v: string): string => Math.max(1, v.length) + 'ch';
 export const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 export const CHV = '<svg class="cv" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>';
 export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

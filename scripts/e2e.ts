@@ -145,6 +145,9 @@ async function main(): Promise<void> {
     check(/Bia/.test(await page.locator('.pn-msgs .pc').last().innerText()), 'Penny guarda quem deve');
     await page.locator('[data-act=recebi]').last().click();
     check(await fala('quem me deve?', /Ninguém te deve/), 'dívida recebida sai da lista');
+    check(await fala('dividi a pizza de 60 com a Bia e o Leo', /Bia e Leo te devem R\$\s20,00 cada/) && await fala('muda o valor da pizza para 90', /agora é R\$\s90,00/) && await fala('a Bia me pagou 10', /Ainda faltam R\$\s20,00/), 'divide entre várias pessoas, corrige o valor e abate pagamento parcial');
+    check(await fala('quanto gastei no cartão?', /compras/) && await fala('quanto recebi em novembro?', /entrada/) && await fala('média de gastos com mercado', /meses completos/), 'Penny soma por forma de pagamento, entradas e média');
+    await fala('apaga a pizza', /Apaguei/);
     await fala('muda a netflix para lazer', /agora é Lazer/); await page.locator('[data-act=desfazer-fala]').click();
     check(/Desfeito/.test(await page.locator('.pn-msgs .bp').last().innerText()), 'dá para desfazer o que a Penny mudou');
     await pergunta('sim');
@@ -178,7 +181,6 @@ async function main(): Promise<void> {
     await page.fill('#g-name', 'Viagem');
     await page.fill('#g-target', '3000');
     await page.fill('#g-saved', '600');
-    await page.fill('#g-monthly', '100');
     await page.fill('#g-until', '2099-12');
     await page.click('#fGoal button[type=submit]');
     await page.waitForFunction(() => /guarde R\$/.test(document.body.innerText));
@@ -199,6 +201,11 @@ async function main(): Promise<void> {
     await page.route('**/api/data', async (r) => { const x = await (await r.fetch()).json(); x.meta.demo = false; await r.fulfill({ json: x }); });
     await page.reload(); await page.waitForSelector('.dash');
     await page.waitForFunction(() => new Promise((ok) => { const a = indexedDB.open('cora', 1); a.onupgradeneeded = () => { a.transaction!.abort(); ok(false); }; a.onsuccess = () => { const g = a.result.transaction('abrir').objectStore('abrir').get('leitura'); g.onsuccess = () => { a.result.close(); ok(!!g.result); }; }; }));
+    await page.click('.dock [data-tab=penny]');
+    await page.clock.setFixedTime(new Date(new Date(HOJE).getTime() + 864e5));
+    await Promise.all([page.waitForEvent('load'), page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); })]);
+    await page.waitForSelector('.dash');
+    check(/dia 24 de/.test(await page.locator('.dash').innerText()), 'aberto de um dia para o outro, o app passa para o dia certo');
     await page.route('**/api/**', (r) => r.abort());
     await page.reload(); await page.waitForSelector('.dash');
     await page.waitForFunction(() => /Sem internet/.test(document.querySelector('#banner')?.textContent || ''));

@@ -1,5 +1,6 @@
 import type { Fixo, Fixos, Installment } from '../tipos';
 import * as servicos from '../servicos';
+import { aindaVem } from '../analises';
 import { calIcon } from '../blocos';
 import { addM, diffM, sum } from '../calc';
 import { expenseIn, fixed, keyOfTx, state, TX } from '../estado';
@@ -29,9 +30,9 @@ export function proximas(dias: number): Array<Vencimento & { iso: string }> {
 }
 const calMin = (): number => (TX.length ? Math.max(-60, Math.min(0, diffM(CUR, TX[TX.length - 1].date.slice(0, 7)))) : 0);
 function calEntries(fx: Fixos, off: number): Item[] {
-  const ym = addM(CUR, off), todayD = Number(TODAY.slice(8, 10));
+  const ym = addM(CUR, off);
   const spent: Item[] = off > 0 ? [] : expenseIn(ym).map((t) => ({ id: t.id, desc: t.desc, key: t.key, category: t.category, amount: t.amount, inst: t.inst, d: Number(t.date.slice(8, 10)), due: t.date > TODAY }));
-  const due: Item[] = off < 0 ? [] : calItems(fx, off).filter((x) => !x.paid && (off > 0 || x.d >= todayD))
+  const due: Item[] = off < 0 ? [] : calItems(fx, off).filter((x) => !x.paid && (off > 0 || aindaVem(x.d, TODAY)))
     .map((x) => ({ desc: x.desc, key: x.key, amount: x.amount, inst: x.type === 'inst' ? { n: x.n! + off, total: x.total! } : null, d: x.d, due: true }));
   return spent.concat(due);
 }

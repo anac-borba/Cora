@@ -4,7 +4,7 @@ import { atalhoOn, atalhoPode } from '../atalho';
 import { avisosOn, avisosPode } from '../notificar';
 import { state, STORE } from '../estado';
 import { faceBusy, faceOn, faceSupported } from '../faceid';
-import { CHV, CUR, esc, mName, oculto } from '../util';
+import { CHV, CUR, esc, oculto, mTitulo } from '../util';
 
 export const UP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
 export const DOWN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -50,7 +50,7 @@ export function viewConfig(): string {
       link('aparelhos', 'aparelhos', 'Aparelhos conectados')
     ]) +
     grupo('Seus dados', [
-      link('pdf', 'report-pdf', 'Relatório em PDF', esc(mName(state.month > CUR ? CUR : state.month))),
+      link('pdf', 'report-pdf', 'Relatório em PDF', esc(mTitulo(state.month > CUR ? CUR : state.month))),
       link('csv', 'export-csv', 'Exportar CSV'),
       link('backup', 'backup', 'Fazer backup'),
       link('restaurar', 'restore-backup', 'Restaurar backup'),

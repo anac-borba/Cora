@@ -9,7 +9,7 @@ import { preverFimDoMes } from '../previsao';
 import { calIcon } from '../blocos';
 import { linha } from '../linhas';
 import { proximas } from './calendario';
-import { $, BRL, CUR, dShort, esc, mName, money, oculto, TODAY, ymdOf } from '../util';
+import { $, BRL, CUR, dShort, esc, mName, money, oculto, TODAY, ymdOf, mTitulo } from '../util';
 
 let bubT = 0;
 export const stopBubble = (): void => clearInterval(bubT);
@@ -44,7 +44,7 @@ export function viewInicio(): string {
   const vencem = lado('A vencer', proximas(31).slice(0, 5).map((x) => linha(calIcon(x, 40), servicos.nameFor(x.desc), x.ym === CUR ? 'dia ' + x.d : esc(dShort(x.iso)), BRL(x.amount), 'data-tab="fixos"')));
   const ultimas = lado('Últimas compras', TX.filter((t) => t.kind === 'expense' && t.date <= TODAY).slice(0, 5).map((t) => linha(calIcon(t, 40), servicos.nameFor(t.desc), esc(dShort(t.date)), BRL(t.amount), 'data-act="tx" data-id="' + esc(t.id) + '"')));
   return '<div class="hp">' + vencem + '<div class="dash hh"><div class="hh-l"><div class="hh-bub" id="bub" aria-live="polite"></div>' + ring + '</div><div class="hh-r">' +
-    '<div class="hh-m">' + ch(['prev', 'Mês anterior', '<path d="m15 6-6 6 6 6"/>']) + '<span>' + esc(mName(ym)) + '</span>' + ch(['next', 'Próximo mês', '<path d="m9 6 6 6-6 6"/>']) + '</div>' +
+    '<div class="hh-m">' + ch(['prev', 'Mês anterior', '<path d="m15 6-6 6 6 6"/>']) + '<span>' + esc(mTitulo(ym)) + '</span>' + ch(['next', 'Próximo mês', '<path d="m9 6 6 6-6 6"/>']) + '</div>' +
     (isCur ? '<button type="button" class="hh-k" data-act="budget">' + esc(cap) + '</button>' : '<p class="hh-k">' + esc(cap) + '</p>') +
     '<button type="button" class="big hh-v" data-act="ocultar" aria-label="' + (oculto ? 'Mostrar valores' : BRL(Math.abs(left)) + '. Esconder valores') + '" data-tick="' + Math.abs(left).toFixed(2) + '">' + money(Math.abs(left)) + '</button><p class="hh-s">' + (left < 0 ? (isCur && !over ? 'vão faltar para as contas do mês' : 'acima do combinado') : isCur ? 'ainda pode gastar' : futuro ? 'livre para gastar' : 'sobrou') + (perDay >= 1 ? ' · ' + BRL(perDay).replace(/,\d\d$/, '') + ' por dia' : '') + '</p>' + (reservado > 0 && left >= 0 ? '<p class="hh-n">já sem ' + BRL(reservado).replace(/,\d\d$/, '') + ' de contas a vencer</p>' : '') +
     '<button type="button" class="hh-sync' + (syncing ? ' spin' : '') + '" data-act="sync"' + (syncing ? ' disabled' : '') + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5M20 20v-4h-4"/></svg><span>' + esc(syncing ? 'Buscando no banco…' : agoText()) + '</span></button>' +

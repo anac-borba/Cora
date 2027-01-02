@@ -11,7 +11,7 @@ import { t as T } from '../idioma';
 import { anuais, distancia, faturas, fechamento, retrospectiva } from '../planos';
 import { preverFimDoMes } from '../previsao';
 import { render } from '../render';
-import { $, BRL, CUR, dShort, esc, legivel, mName, money, mShort, oculto, semValor, TODAY } from '../util';
+import { $, BRL, CUR, dShort, esc, legivel, mName, money, mShort, oculto, semValor, TODAY, mTitulo } from '../util';
 import { abrir, analisar, comLogo, daCategoria, type Fala, fila, maiuscula, malComecou, mesPassado, tarja } from './analise';
 import { calItems, proximas } from './calendario';
 import { anotar, fazer, quemDeve } from './comandos';
@@ -54,7 +54,7 @@ function pennyCard(id: string): Fala {
   }
   if (id === 'next') {
     const B = daysInfo().B, ms = [1, 2, 3, 4, 5, 6].map((i) => { const ym = addM(CUR, i), v = fixed().at(i) + sum(todoAno().filter((a) => a.proxima.slice(0, 7) === ym)); return { ym, v, livre: B - v }; });
-    return { say: 'Em ' + mName(ms[0]!.ym) + ', ' + BRL(ms[0]!.v) + ' já têm dono.', card: tarja('Já comprometido', ms[0]!.v, 'em ' + esc(mName(ms[0]!.ym)) + ', com parcelas, fixos e assinaturas', '<ul class="pt-l">' + ms.map((m) => fila(esc(mName(m.ym)), m.livre >= 0 ? 'livre ' + BRL(m.livre) : 'passa ' + BRL(-m.livre), BRL(m.v), m.livre < 0 ? 'am' : '')).join('') + '</ul>') + abrir('data-tab="fixos"', 'Ver fixos') };
+    return { say: 'Em ' + mName(ms[0]!.ym) + ', ' + BRL(ms[0]!.v) + ' já têm dono.', card: tarja('Já comprometido', ms[0]!.v, 'em ' + esc(mName(ms[0]!.ym)) + ', com parcelas, fixos e assinaturas', '<ul class="pt-l">' + ms.map((m) => fila(esc(mTitulo(m.ym)), m.livre >= 0 ? 'livre ' + BRL(m.livre) : 'passa ' + BRL(-m.livre), BRL(m.v), m.livre < 0 ? 'am' : '')).join('') + '</ul>') + abrir('data-tab="fixos"', 'Ver fixos') };
   }
   if (id === 'bill') {
     const l = faturas(DATA.accounts || [], TX, TODAY), f = l[0];
@@ -86,7 +86,7 @@ function pennyCard(id: string): Fala {
     if (!a) return { say: 'Não tenho compras de ' + ano + '.', card: '' };
     const linha = (k: string, v: string, info = ''): string => '<li class="pt-r"><span>' + k + '</span><small>' + info + '</small><b>' + v + '</b></li>';
     return { say: a.de.slice(5) === '01' ? 'Este foi o seu ' + ano + '.' : 'Este foi o seu ' + ano + ', de ' + mName(a.de) + ' a ' + mName(a.ate) + '. Antes disso, o banco não me mandou nada.',
-      card: tarja(ano, a.total, BRL(a.media) + ' por mês, em média', '<ul class="pt-l">' + linha('Mês mais caro', BRL(a.maior.valor), esc(mName(a.maior.ym))) + (a.loja ? linha('Onde você mais foi', a.loja.vezes + 'x', '<em translate="no">' + esc(servicos.nameFor(a.loja.desc)) + '</em>') : '') + a.categorias.slice(0, 5).map(([c, v]) => fila(daCategoria(c), Math.round((v / a.total) * 100) + '%', BRL(v))).join('') + '</ul>') };
+      card: tarja(ano, a.total, BRL(a.media) + ' por mês, em média', '<ul class="pt-l">' + linha('Mês mais caro', BRL(a.maior.valor), esc(mTitulo(a.maior.ym))) + (a.loja ? linha('Onde você mais foi', a.loja.vezes + 'x', '<em translate="no">' + esc(servicos.nameFor(a.loja.desc)) + '</em>') : '') + a.categorias.slice(0, 5).map(([c, v]) => fila(daCategoria(c), Math.round((v / a.total) * 100) + '%', BRL(v))).join('') + '</ul>') };
   }
   if (id === 'valor') return { say: 'Faltou o valor. Escreva de novo com quanto custou.', card: '' };
   if (id === 'fixed') {

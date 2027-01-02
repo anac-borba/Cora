@@ -45,7 +45,7 @@ export function viewAvisos(): string {
     ...(entrou ? [{ data: entrou.date, html: linha(entrou, '+ ' + BRL(entrou.amount), 'data-act="goin"') }] : []),
     ...(aSemana ? [{ data: aSemana.id.slice(7), html: dito(aSemana) }] : []),
     ...(fechou ? [{ data: ultimo, html: dito(fechou) }] : [])
-  ].map((x) => dia(x.data === TODAY ? 'Entrou hoje' : dayLabel(x.data), x.html, ' foi')).join('');
+  ].sort((a, b) => b.data.localeCompare(a.data)).map((x) => dia(x.data === TODAY ? 'Entrou hoje' : dayLabel(x.data), x.html, ' foi')).join('');
   const precos = priceChanges(TX, CUR).slice(0, 3).map((p) => frase('<b>' + esc(p.desc) + (p.to > p.from ? ' subiu ' : ' baixou ') + Math.abs(p.pct) + '%</b>', '<small>de ' + BRL(p.from) + ' para ' + BRL(p.to) + '</small>', '')).join('');
 
   const tom = !agora.length ? '' : BOAS.includes(tipo(agora[0]!)) ? ' bom' : ' alerta';

@@ -20,6 +20,8 @@ export const mLong = (ym: string): string => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 export const mName = (ym: string): string => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(LOC(), { month: 'long' }); };
+/** O mês sozinho na tela, com maiúscula. No meio de uma frase vale o mName. */
+export const mTitulo = (ym: string): string => mName(ym).replace(/^./, (a) => a.toUpperCase());
 export const mShort = (ym: string): string => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(LOC(), { month: 'short' }).replace('.', ''); };
 export const dShort = (d: string): string => d.slice(8, 10) + ' ' + mShort(d.slice(0, 7));
 export const money = (n: number): string => {

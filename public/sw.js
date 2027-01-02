@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'cora-shell-v74';
+const CACHE = 'cora-shell-v75';
 const ESPERA = 1200;
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'fontes/gabarito.woff2', 'fontes/familjen-grotesk-600.woff2', 'entrar-dia.webp', 'entrar-noite.webp'];
 

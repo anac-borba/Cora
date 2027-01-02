@@ -4,7 +4,7 @@ import * as servicos from '../servicos';
 import { addM, diffM, sum } from '../calc';
 import { byCat, catColor, catsList, daysInfo, expenseIn, fixed, incomeIn, NOCAT, STORE, TX } from '../estado';
 import { t as T } from '../idioma';
-import { BRL, CUR, dShort, esc, mLong, mName, money, mShort, TODAY, ymdOf } from '../util';
+import { BRL, CUR, dShort, esc, mName, money, mShort, TODAY, ymdOf, mTitulo } from '../util';
 import { abrir, colunas, comLogo, daCategoria, type Fala, fila, maiuscula, tarja } from './analise';
 import { calItems } from './calendario';
 
@@ -32,7 +32,7 @@ function janela(p: Periodo | undefined): { lista: string[]; quando: string; rotu
     return { lista: Array.from(new Set([ate.slice(0, 7), de.slice(0, 7)])), quando, rotulo: quando, de, ate };
   }
   const m = p?.mes ? addM(CUR, -((Number(CUR.slice(5)) - p.mes + 12) % 12)) : addM(CUR, -(p?.atras || 0));
-  return { lista: [m], quando: 'em ' + mName(m), rotulo: mName(m) };
+  return { lista: [m], quando: 'em ' + mName(m), rotulo: mTitulo(m) };
 }
 interface Assunto { nome: string; cat: string | null; meio: boolean; serve: (t: Tx) => boolean }
 const MEIOS: Array<[string, RegExp]> = [['Pix', /^pix$/], ['Cartão', /^(?:meu )?(?:cartao|credito|card)(?: de credito)?$/], ['Débito', /^(?:cartao de )?debito$/], ['Boleto', /^boletos?$/], ['Dinheiro', /^(?:dinheiro|especie|cash)$/], ['Transferência', /^transferencias?$/]];
@@ -109,7 +109,7 @@ export function contaFixa(r: Extract<Resposta, { type: 'conta' }>): Fala {
   if (r.foco === 'cancela') return { say: 'Eu só leio o banco. O cancelamento é no site ou no app do serviço.', card: tarja(nome, x.amount * 12, 'por ano, ' + BRL(x.amount) + ' por mês', '') };
   if (r.foco === 'acaba' && x.type === 'inst') {
     const faltam = x.total! - x.n!, fim = addM(CUR, x.endOffset!);
-    return { say: faltam ? 'Acaba em ' + mLong(fim).toLowerCase() + '.' : 'Esta foi a última parcela.', card: tarja(nome, x.amount * faltam, 'ainda por pagar', '<ul class="pt-l">' + fila('Parcelas que faltam', '', String(faltam)) + fila('Por mês', '', BRL(x.amount)) + '</ul>') };
+    return { say: faltam ? 'Acaba em ' + mName(fim) + ' de ' + fim.slice(0, 4) + '.' : 'Esta foi a última parcela.', card: tarja(nome, x.amount * faltam, 'ainda por pagar', '<ul class="pt-l">' + fila('Parcelas que faltam', '', String(faltam)) + fila('Por mês', '', BRL(x.amount)) + '</ul>') };
   }
   return { say: (r.foco === 'acaba' ? 'Não tem data para acabar. ' : '') + (x.paid ? 'Já foi paga neste mês, e volta no dia ' + x.d + '.' : d < 0 ? 'Era para o dia ' + x.d + ', e a cobrança ainda não chegou.' : d ? 'Vence dia ' + x.d + '.' : 'Vence hoje.'), card: tarja(nome, x.amount, 'por mês', '') };
 }

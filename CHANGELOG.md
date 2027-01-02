@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.22.1] - 2027-01-02
+### Corrigido
+- Nos Avisos, o que já aconteceu aparece do mais recente para o mais antigo
+- O nome do mês começa com maiúscula quando aparece sozinho e, em inglês, sempre
+
 ## [1.22.0] - 2027-01-02
 ### Corrigido
 - "Desfaz" apagava o último lançamento. Agora volta a última mudança, seja ela qual for

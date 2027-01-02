@@ -2,7 +2,7 @@ name: Testes
 
 on:
   push:
-    branches: [main]
+    branches: [main, tmp-safari]
   pull_request:
 
 permissions:

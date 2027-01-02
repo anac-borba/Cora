@@ -14,23 +14,23 @@ Painel pessoal de finanças que lê minha conta do Itaú pelo **Open Finance** e
 
 **[Abrir a demonstração](https://anac-borba.github.io/Cora/)** · dados fictícios, sem login
 
-![A demonstração: tela inicial, calendário de gastos, Penny e configurações](docs/demo.gif)
+![A demonstração: tela inicial, calendário de gastos e conversa com a Penny](https://anac-borba.github.io/Cora/imagens/pt/demo.gif)
 
 <p align="center">
-  <img src="docs/inicio-claro.png" width="100%" alt="Tela inicial no computador, tema claro: quanto ainda dá para gastar no mês">
+  <img src="https://anac-borba.github.io/Cora/imagens/pt/inicio-claro.png" width="100%" alt="Tela inicial no computador, tema claro: quanto ainda dá para gastar no mês">
 </p>
 <p align="center">
-  <img src="docs/inicio-escuro.png" width="49%" alt="Tela inicial no tema escuro">
-  <img src="docs/gastos.png" width="49%" alt="Lista de transações com busca e filtros">
+  <img src="https://anac-borba.github.io/Cora/imagens/pt/inicio-escuro.png" width="49%" alt="Tela inicial no tema escuro">
+  <img src="https://anac-borba.github.io/Cora/imagens/pt/gastos.png" width="49%" alt="Calendário de gastos com as compras de cada dia">
 </p>
 
 <p align="center">
-  <img src="docs/celular-inicio.png" width="32%" alt="Início no celular">
-  <img src="docs/celular-gastos.png" width="32%" alt="Gastos no celular">
-  <img src="docs/celular-calendario.png" width="32%" alt="Calendário de gastos no celular">
+  <img src="https://anac-borba.github.io/Cora/imagens/pt/celular-inicio.png" width="32%" alt="Início no celular">
+  <img src="https://anac-borba.github.io/Cora/imagens/pt/celular-gastos.png" width="32%" alt="Gastos no celular">
+  <img src="https://anac-borba.github.io/Cora/imagens/pt/celular-penny.png" width="32%" alt="Conversa com a Penny no celular">
 </p>
 
-<sub>Layout do computador, no modo demonstração, com valores fictícios. Nas imagens do celular, o menu vira uma barra de ícones. Veja ao vivo na demonstração.</sub>
+<sub>Modo demonstração, com valores fictícios. Estas imagens são refeitas sozinhas a cada versão publicada.</sub>
 
 ## O problema
 

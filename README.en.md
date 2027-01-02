@@ -9,10 +9,10 @@ A personal finance dashboard that reads my Itaú bank account through **Open Fin
 
 **[Open the live demo](https://anac-borba.github.io/Cora/)** · fictional data, no login
 
-![The demo: home screen, spending calendar, Penny and settings](docs/demo.gif)
+![The demo: home screen, spending calendar and a chat with Penny](https://anac-borba.github.io/Cora/imagens/en/demo.gif)
 
 <p align="center">
-  <img src="docs/inicio-claro.png" width="100%" alt="Home screen on desktop, light theme: how much is left to spend this month">
+  <img src="https://anac-borba.github.io/Cora/imagens/en/inicio-claro.png" width="100%" alt="Home screen on desktop, light theme: how much is left to spend this month">
 </p>
 
 ## Why

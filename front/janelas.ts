@@ -23,6 +23,7 @@ export function openRemoved(): void {
   const fxN = Object.keys(STORE.fixedHidden || {}).length;
   const rows = Object.entries(STORE.hideKeys || {}).map(([k, v]) => line((v && v.n) || k, 'Entradas ignoradas', 'restore-key', 'data-key="' + esc(k) + '"'))
     .concat(Object.entries(STORE.hidden || {}).slice(0, 60).map(([id, v]) => line(v.d || '', esc(BRL(v.a) + (v.dt ? ' · ' + dShort(v.dt) : '')), 'restore-tx', 'data-id="' + esc(id) + '"')))
+    .concat(Object.keys(STORE.bills || {}).filter((k) => STORE.bills![k]).map((k) => line(k, 'Pagamento da fatura', 'restore-bill', 'data-key="' + esc(k) + '"')))
     .concat(fxN ? [line(T('Gastos fixos ocultos'), String(fxN), 'restore-fixed', '')] : []);
   openDlg('<h2>Transações removidas</h2><div class="cf-list">' + (rows.join('') || '<p class="muted">Nada removido.</p>') + '</div><div class="actions"><button type="button" class="btn primary" data-act="close">Pronto</button></div>');
   dlg().dataset.v = 'removed';
@@ -127,6 +128,7 @@ export function openTx(id: string): void {
       '<button type="button" class="linkbtn" data-act="manage-cats">Editar categorias</button></details>') +
     '<div class="actions">' + cancelBtn + '<button class="btn primary" type="submit">Salvar</button></div></form>' +
     '<button type="button" class="tx-x" data-act="tx-remove" data-id="' + esc(id) + '">' + (t.manual ? 'Apagar lançamento' : 'Remover esta transação') + '</button>' +
+    (t.account === 'bank' && !income && !t.manual ? '<button type="button" class="tx-x neutro" data-act="e-fatura" data-id="' + esc(id) + '">É o pagamento da fatura</button>' : '') +
     (canAll ? slideHtml('tx-remove-all', id, 'Deslize para remover todas') : ''));
 }
 export function openFilter(keepScroll: boolean): void {

@@ -70,3 +70,17 @@ test('histórico com Redis: guarda trancado e continua abrindo depois de trocar 
     assert.equal((await ler(c)).meses['2026-11']!.length, 1, 'não depende mais do segredo antigo');
   } finally { r.desligar(); delete process.env.SESSION_SECRET_ANTERIOR; }
 });
+
+test('pagar a fatura não é gasto: as compras do cartão já contam', () => {
+  const contas = [{ id: 'c', kind: 'card', name: 'Cartão', balance: null, bank: 'Itaú', credit: { limit: null, available: null, dueDate: '2027-01-07', closeDate: null } }];
+  const so = (desc: string, data = '2027-01-07', s = {}, valor = 2093.63) => gastos(montar([cartao('LOJA', 50, '2026-12-20'), conta(desc, -valor, data)], s, HOJE, contas)).length === 1;
+  for (const d of ['ITAU', 'PAGTO ELETRON COBRANCA ITAU UNIBANCO', 'INT ITAU BLACK 1234-5678', 'ITAUCARD', 'BOLETO ITAU ALGO MAIS']) assert.ok(so(d), d);
+  assert.ok(so('ITAU', '2026-12-22'), 'só o nome do banco vale em qualquer dia');
+  for (const d of ['PIX ENVIADO ITAU JOAO', 'EMPRESTIMO ITAU', 'SEGURO ITAU', 'TAR PACOTE ITAU', 'NUBANK', 'MERCADO X']) assert.ok(!so(d), d + ' continua gasto');
+  assert.ok(!so('BOLETO ITAU ALGO MAIS', '2026-12-22'), 'com outras palavras, só perto do vencimento');
+  const x = conta('BOLETO 123 QUALQUER', -80, '2027-01-05');
+  assert.deepEqual(gastos(montar([x], { bills: { [x.key]: true } }, HOJE, contas)), [], 'a pessoa marcou');
+  const par = [conta('DEB AUTOR XPTO', -321.5, '2027-01-05'), cartao('Pagamento recebido', -321.5, '2027-01-06')];
+  assert.deepEqual(gastos(montar(par, {}, HOJE)), [], 'o cartão registrou a entrada do mesmo valor');
+  assert.equal(gastos(montar([conta('ITAU', -90, '2027-01-07')], {}, HOJE)).length, 1, 'sem cartão conectado, o pagamento é o único registro');
+});

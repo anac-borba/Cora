@@ -59,6 +59,7 @@ async function main(): Promise<void> {
     await page.click('.dock [data-tab=calendario]');
     await page.waitForSelector('.fcal .cd');
     await page.click('[data-act=cal-next]');
+    await page.waitForSelector('.fl-p', { state: 'detached' });
     check(/conta/.test(await page.locator('.fcal .ftot').innerText()), 'calendário avança o mês e mostra o que vence');
     await page.click('.fcal .cd.has');
     await page.waitForSelector('.cpop.on');
@@ -66,6 +67,7 @@ async function main(): Promise<void> {
     await page.keyboard.press('Escape');
     await page.waitForSelector('.cpop', { state: 'detached' });
     await page.click('[data-act=cal-prev]');
+    await page.waitForSelector('.fl-p', { state: 'detached' });
     check(/compra/.test(await page.locator('.fcal .ftot').innerText()), 'calendário volta ao mês atual com os gastos');
     const rola = await page.evaluate(() => { const l = document.querySelector('.cup-l') as HTMLElement, s = document.querySelector('#scroll') as HTMLElement; l.scrollTop = 200; s.scrollTop = 200; return [l.scrollTop, s.scrollTop]; });
     check(rola[0]! > 0 && rola[1] === 0, 'só a lista de compras rola, a página fica parada');

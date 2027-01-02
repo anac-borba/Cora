@@ -70,6 +70,7 @@ export interface Guardado {
   onlyCat?: Mapa<string>;
   limits?: Mapa<number>;
   yearly?: Mapa<boolean>;
+  bills?: Mapa<boolean>;
   invest: { rate: number; monthly: number | null; mine?: boolean };
   look: Visual;
 }

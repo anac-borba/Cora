@@ -2,6 +2,19 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.18.1] - 2027-01-02
+### Corrigido
+- O pagamento da fatura contava como gasto, somado às compras do próprio cartão. Agora o app o reconhece pela entrada no cartão, pelo nome do banco ou pelo vencimento, também nos meses passados. Se algum escapar, o detalhe da compra tem "É o pagamento da fatura"
+- Compra com data futura aparece em "A vencer", e não no histórico
+- Virar o mês no calendário travava. A folha agora gira presa nas argolas e acompanha o dedo
+- Cantos de baixo do calendário mostravam a folha de trás por cima
+- O iOS borrava o topo do app instalado
+- Bom dia depois da meia-noite, "R$ 0 por dia" e 100% antes da hora
+- Logos de baixa resolução dão lugar ao ícone do app
+### Alterado
+- Barra de baixo compacta, com ícones da mesma família e a Penny com olhos no tema escuro
+- Início sem as linhas "Hoje" e "Vence": a próxima conta aparece no balão da Penny
+
 ## [1.18.0] - 2027-01-01
 ### Adicionado
 - Penny responde quanto dos próximos meses já está comprometido, a fatura do cartão, quando as parcelas acabam, as contas anuais, como foi o mês e a retrospectiva do ano

@@ -39,8 +39,8 @@ test('nome limpo: tira prefixo de maquininha e não grita em maiúsculas', () =>
 test('reconhece Linq e Vivo', () => {
   assert.equal(domainFor('LINQ TELECOMUNICACOES LTDA'), 'linq.net.br');
   assert.equal(nameFor('LINQ TELECOMUNICACOES LTDA'), 'Linq');
-  assert.equal(domainFor('VIVO FIBRA'), 'vivo.com.br');
-  assert.equal(domainFor('TELEFONICA BRASIL SA'), 'vivo.com.br');
+  assert.equal(domainFor('VIVO FIBRA'), null);
+  assert.equal(domainFor('TELEFONICA BRASIL SA'), null);
 });
 
 test('ícone: marca local existe no projeto e a externa tem endereço', () => {

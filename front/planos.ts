@@ -18,7 +18,7 @@ export function fatura(contas: Account[], txs: Tx[], hoje: string): Fatura | nul
   const depois = (d: string): string => proximo(vence, new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10));
   const soma = (de: string, ate: string): number => sum(txs.filter((t) => t.account === 'card' && t.kind === 'expense' && t.date > de && t.date <= ate));
   const limite = c.limit, usado = c.limit != null && c.available != null ? c.limit - c.available : null;
-  const vFechada = depois(antes), paga = txs.some((t) => t.kind === 'internal' && /fatura|pagamento|pagto|pgto/i.test(t.desc) && t.date > antes && t.date <= hoje), valor = soma(maisAntes, antes);
+  const vFechada = depois(antes), paga = txs.some((t) => t.kind === 'internal' && (t.account === 'card' ? t.dir === 'in' : t.dir === 'out' && !/cofrinho|aplic|cdb|rdb|poupan|invest/i.test(t.desc)) && t.date > antes && t.date <= hoje), valor = soma(maisAntes, antes);
   if (vFechada >= hoje && !paga && valor > 0) return { valor, vence: vFechada, fecha: antes, fechada: true, limite, usado };
   return { valor: soma(antes, hoje), vence: depois(fecha), fecha, fechada: false, limite, usado };
 }

@@ -1,6 +1,7 @@
-import type { Guardado, Lancamento, Mapa, Tx } from './tipos';
+import type { Account, Guardado, Lancamento, Mapa, Tx } from './tipos';
 import { addM } from './calc';
 import { reconcile } from './conversa';
+import { pagamentosDeFatura } from './pagamentos';
 
 const DIA = 86400000;
 const dias = (a: string, b: string): number => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / DIA);
@@ -38,10 +39,11 @@ function lancado(m: Lancamento, hoje: string): Tx[] {
 }
 
 /** Junta o que veio do banco com o que a pessoa mudou: removidas, nomes, categorias, divisões e lançamentos à mão. */
-export function montar(transacoes: Tx[], s: Partial<Guardado>, hoje: string): Tx[] {
+export function montar(transacoes: Tx[], s: Partial<Guardado>, hoje: string, contas: Account[] = []): Tx[] {
+  const faturas = pagamentosDeFatura(transacoes, contas, s.bills);
   const fora = s.hidden || {}, chaves = s.hideKeys || {}, notas = s.notes || {}, regras = s.rules || {}, nomes = s.names || {}, partes = s.shares || {}, soEsta = s.onlyCat || {}, manuais = s.manual || [];
   const lista = descontarEstornos(transacoes.filter((t) => !fora[t.id] && !(t.kind !== 'internal' && chaves[(t.dir === 'in' ? 'in:' : 'out:') + t.key])))
-    .map((t): Tx => ({ ...t, note: notas[t.id] || '' }));
+    .map((t): Tx => ({ ...t, note: notas[t.id] || '', ...(faturas.has(t.id) && { kind: 'internal' as const, category: null }) }));
   const juntas = reconcile(manuais, lista), porId: Mapa<Tx> = {};
   lista.forEach((t) => { porId[t.id] = t; });
   manuais.forEach((m) => {

@@ -184,6 +184,11 @@ export const actions: Record<string, Acao> = {
     el.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
   },
   'hide-fixed': (el) => undoable('Fixo ocultado', '', () => { STORE.fixedHidden = STORE.fixedHidden || {}; STORE.fixedHidden[el.dataset.key] = true; }),
+  'e-fatura': (el) => {
+    const t = TX.find((x) => x.id === el.dataset.id);
+    if (t) undoable('Não conta mais como gasto', 'Os próximos pagamentos iguais também não.', () => { STORE.bills = { ...STORE.bills, [t.key]: true }; });
+  },
+  'restore-bill': (el) => { const b = { ...STORE.bills }; delete b[el.dataset.key]; STORE.bills = b; saveStore(); reopenDlg(); },
   'restore-fixed': () => { STORE.fixedHidden = {}; saveStore(); reopenDlg(); },
   removed: () => openRemoved(),
   receipt: () => { $('#receiptFile').click(); },
@@ -268,6 +273,7 @@ document.addEventListener('click', (e) => {
   if (el.dataset.tab) { const voltou = el.classList.contains('h-back'); state.tab = el.dataset.tab as Aba; render(); $('#scroll').scrollTop = voltou && state.tab === 'penny' ? $('#scroll').scrollHeight : 0; return; }
   actions[el.dataset.act]?.(el);
 });
+document.addEventListener('load', (e) => { if (e.target instanceof HTMLImageElement && e.target.classList.contains('lg') && e.target.naturalWidth && e.target.naturalWidth < 48 && !/\.svg/.test(e.target.src)) perto(e, '.ci-b')?.remove(); }, true);
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement && e.target.classList.contains('lg')) perto(e, '.ci-b')?.remove(); }, true);
 document.addEventListener('change', (e) => {
   const alvo = e.target as HTMLInputElement;

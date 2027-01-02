@@ -19,7 +19,7 @@ export function calIcon(x: ComIcone, size: number): string {
   if (x.kind === 'income') return tile('#16A34A', glyphSvg(servicos.GLYPHS.income, size), size);
   const cat = x.category || KEYCAT[x.key || ''] || NOCAT, b = servicos.brand(x.desc);
   const logo = b && b.src ? '<span class="ci-b ' + b.mode + '" style="background:' + b.bg + '"><img class="lg" src="' + esc(b.src) + '" alt="" decoding="sync" referrerpolicy="no-referrer"' + (b.zoom !== 1 ? ' style="transform:scale(' + b.zoom + ')"' : '') + '></span>' : '';
-  return tile(catColor(cat), glyphSvg(servicos.glyph(x.desc, cat), size) + logo, size);
+  return tile(b && !b.src && b.bg !== '#fff' ? b.bg : catColor(cat), glyphSvg(servicos.glyph(x.desc, cat), size) + logo, size);
 }
 
 export const item = (nm: string, ds: string, vl: string, extra = '', marked = false, icon = ''): string =>

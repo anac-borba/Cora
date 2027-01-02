@@ -115,6 +115,8 @@ const PAT = [
   ['Quer ver como foi {0}? Me pergunte na Penny.', 'Want to see how {0} went? Ask me in Penny.'],
   ['Cartão em {#}x', 'Card in {0}x'],
   ['{0}. Esconder valores', '{0}. Hide amounts'],
+  ['É o pagamento da fatura', 'This is the card payment'], ['Pagamento da fatura', 'Card payment'], ['Não conta mais como gasto', 'No longer counts as spending'], ['Os próximos pagamentos iguais também não.', 'Neither will similar payments.'],
+  ['{0} vence hoje: {$}.', '{0} is due today: {1}.'], ['{0} vence amanhã: {$}.', '{0} is due tomorrow: {1}.'], ['{0} vence dia {#}: {$}.', '{0} is due on day {1}: {2}.'],
   ['{0} agora é {1}.', '{0} is now {1}.'],
   ['{$} de {$}', '{0} of {1}'], ['de {$}', 'of {0}'], ['{0} · {1}', '{0} · {1}']
 ].map(([pt, en]) => {

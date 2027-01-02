@@ -16,7 +16,7 @@ const nomeDoMes = (ym: string, l: Lingua): string => { const [y, m] = ym.split('
 
 /** Tudo o que vale avisar em `hoje` (AAAA-MM-DD). Quem chama descarta os que já foram enviados. */
 export function lembretes(d: AppData, s: Partial<Guardado>, hoje: string): Lembrete[] {
-  const todas = montar(d.transactions, s, hoje), tx = todas.filter((t) => t.kind === 'expense'), cur = hoje.slice(0, 7), out: Lembrete[] = [];
+  const todas = montar(d.transactions, s, hoje, d.accounts || []), tx = todas.filter((t) => t.kind === 'expense'), cur = hoje.slice(0, 7), out: Lembrete[] = [];
   const [ano, m, dia] = hoje.split('-').map(Number) as [number, number, number];
   const am = new Date(Date.UTC(ano, m - 1, dia + 1)).toISOString().slice(0, 10), dAm = Number(am.slice(8));
   const ultimo = new Date(Date.UTC(Number(am.slice(0, 4)), Number(am.slice(5, 7)), 0)).getUTCDate();

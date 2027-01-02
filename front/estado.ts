@@ -49,7 +49,7 @@ export function setData(d: Dados, copiaDe: number | null = null): void { DATA = 
 export function setStore(s: Partial<Guardado>): void { STORE = armazenamento.withDefaults(s); }
 export function buildTx() {
   rebuildCats();
-  const list = montar(DATA.transactions, STORE, TODAY);
+  const list = montar(DATA.transactions, STORE, TODAY, DATA.accounts || []);
   list.forEach((t) => { if (t.kind !== 'internal' && t.category && !CATMAP[t.category]) t.category = null; });
   TX = list;
   KEYCAT = {};

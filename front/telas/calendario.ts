@@ -9,7 +9,7 @@ import { $, $$, BRL, CUR, esc, mName, pad, perto, reduceMotion, TODAY } from '..
 
 export type Vencimento = Fixo & { d: number; ym: string; paid: boolean };
 interface Item { id?: string; desc: string; key: string; category?: string | null; amount: number; inst: Installment | null; d: number; due?: boolean }
-interface Arrasto { sh: HTMLElement; x: number; y: number; id: number; on: boolean; dx: number; w: number }
+interface Arrasto { sh: HTMLElement; x: number; y: number; id: number; on: boolean; dx: number; w: number; lado: number; v: Virada | null; inicio: number }
 
 export const viewCalendario = (): string => fixedCalendar(fixed());
 export function calItems(fx: Fixos, off: number): Vencimento[] {
@@ -30,7 +30,7 @@ export function proximas(dias: number): Array<Vencimento & { iso: string }> {
 const calMin = (): number => (TX.length ? Math.max(-60, Math.min(0, diffM(CUR, TX[TX.length - 1].date.slice(0, 7)))) : 0);
 function calEntries(fx: Fixos, off: number): Item[] {
   const ym = addM(CUR, off), todayD = Number(TODAY.slice(8, 10));
-  const spent: Item[] = off > 0 ? [] : expenseIn(ym).map((t) => ({ id: t.id, desc: t.desc, key: t.key, category: t.category, amount: t.amount, inst: t.inst, d: Number(t.date.slice(8, 10)) }));
+  const spent: Item[] = off > 0 ? [] : expenseIn(ym).map((t) => ({ id: t.id, desc: t.desc, key: t.key, category: t.category, amount: t.amount, inst: t.inst, d: Number(t.date.slice(8, 10)), due: t.date > TODAY }));
   const due: Item[] = off < 0 ? [] : calItems(fx, off).filter((x) => !x.paid && (off > 0 || x.d >= todayD))
     .map((x) => ({ desc: x.desc, key: x.key, amount: x.amount, inst: x.type === 'inst' ? { n: x.n! + off, total: x.total! } : null, d: x.d, due: true }));
   return spent.concat(due);
@@ -46,7 +46,7 @@ function fixedCalendar(fx: Fixos): string {
   const cells: Array<{ d: number; out?: boolean }> = [];
   for (let i = 0; i < lead; i++) cells.push({ d: prevDim - lead + 1 + i, out: true });
   for (let d = 1; d <= dim; d++) cells.push({ d });
-  while (cells.length % 7) cells.push({ d: cells.length - lead - dim + 1, out: true });
+  while (cells.length % 7 || cells.length < 35) cells.push({ d: cells.length - lead - dim + 1, out: true });
   const byDay: Record<number, Item[]> = {};
   items.forEach((x) => { (byDay[x.d] = byDay[x.d] || []).push(x); });
   const ranked = (its: Item[]): Item[] => its.slice().sort((a, b) => Number(servicos.known(b.desc)) - Number(servicos.known(a.desc)) || b.amount - a.amount);
@@ -134,24 +134,80 @@ export function refreshCal(focusDay?: number): void {
   });
   if (focusDay) { const b = document.querySelector<HTMLElement>('.fcal .cd[data-day="' + focusDay + '"]'); if (b) b.focus({ preventScroll: true }); }
 }
+interface Virada { mover: (p: number) => void; soltar: (vira: boolean, ja?: boolean) => void }
+let virada: Virada | null = null;
+const ANGULO = 92, TEMPO = 460;
+const folhaDe = (off: number): HTMLElement => {
+  const c = state.cal, era = c.off, t = document.createElement('template');
+  c.off = off; t.innerHTML = fixedCalendar(fixed()); c.off = era;
+  const el = t.content.firstElementChild as HTMLElement, atual = document.querySelector('.fcal');
+  if (atual) reaproveitarLogos(atual, el);
+  return el;
+};
+const miolo = (sh: Element): ChildNode[] => Array.from(sh.childNodes).filter((n) => !(n instanceof Element && n.matches('.rings,.fl-p,.fl-s')));
+
+/** Uma folha presa nas argolas: ao avançar, a atual sobe e mostra a seguinte; ao voltar, a anterior desce por cima. Só gira e muda a opacidade, o que o aparelho anima sem redesenhar a tela. */
+function abrirVirada(delta: number): Virada | null {
+  virada?.soltar(true, true);
+  const c = state.cal, n = Math.min(11, Math.max(calMin(), c.off + delta)), sh = document.querySelector<HTMLElement>('.fcal .sheet'), cup = document.querySelector<HTMLElement>('.fcal .cup');
+  if (n === c.off || !sh || !cup) return null;
+  closePop();
+  const novo = folhaDe(n), deAgora = miolo(sh), doNovo = miolo(novo.querySelector('.sheet')!), altura = sh.offsetHeight, topo = cup.offsetTop;
+  const folha = document.createElement('div'), sombra = document.createElement('i'), luz = document.createElement('i'), avanca = delta > 0;
+  folha.className = 'fl-p'; folha.inert = true; folha.setAttribute('aria-hidden', 'true'); sombra.className = 'fl-s'; luz.className = 'fl-l';
+  if (avanca) { folha.style.height = altura + 'px'; folha.append(...deAgora); sh.append(...doNovo); } else folha.append(...doNovo);
+  folha.append(luz); sh.append(sombra, folha);
+  const quadros = (p: number): [Keyframe, Keyframe, Keyframe] => [{ transform: 'perspective(1500px) rotateX(' + (p * ANGULO).toFixed(2) + 'deg)', opacity: p > 0.86 ? (1 - p) / 0.14 : 1 }, { opacity: 0.22 * (1 - p) }, { opacity: 0.3 * p }];
+  let p = avanca ? 0 : 1, acabou = false, solta: boolean | null = null;
+  const por = (v: number): void => { p = v; [folha, sombra, luz].forEach((e, i) => Object.assign(e.style, quadros(v)[i])); };
+  let trocou = false;
+  const trocarLista = (desliza: boolean): void => {
+    const el = document.querySelector('.fcal');
+    if (trocou || !el || !cup.isConnected) return;
+    trocou = true;
+    document.body.classList.remove('dock-off');
+    ['.ftot', '.cup'].forEach((q) => { const para = novo.querySelector(q); if (para) el.querySelector(q)?.replaceWith(para); });
+    const lista = el.querySelector<HTMLElement>('.cup'), pulo = lista ? topo - lista.offsetTop : 0;
+    if (lista && pulo && desliza) lista.animate([{ transform: 'translateY(' + pulo + 'px)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  };
+  const fechar = (ficouNovo: boolean): void => {
+    if (acabou) return;
+    if (ficouNovo) trocarLista(false);
+    acabou = true; virada = null;
+    folha.remove(); sombra.remove();
+    miolo(sh).forEach((x) => x.remove());
+    sh.append(...(ficouNovo ? doNovo : deAgora));
+  };
+  por(p);
+  virada = {
+    mover: (v) => por(avanca ? v : 1 - v),
+    soltar: (vira, ja = false) => {
+      if (acabou) return;
+      if (solta !== null) { if (ja) fechar(solta); return; }
+      solta = vira;
+      const fim = vira === avanca ? 1 : 0, dura = ja ? 0 : Math.max(160, TEMPO * Math.abs(fim - p)), passos = [0, 0.25, 0.5, 0.75, 0.86, 1].map((k) => p + (fim - p) * k);
+      if (vira) {
+        c.off = n;
+        if (ja) trocarLista(false); else setTimeout(() => trocarLista(true), 48);
+      }
+      if (ja) { fechar(vira); return; }
+      const opcoes: KeyframeAnimationOptions = { duration: dura, easing: p === 0 || p === 1 ? 'cubic-bezier(.45,.05,.3,1)' : 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' };
+      const a = [folha, sombra, luz].map((e, i) => e.animate(passos.map((v) => quadros(v)[i]!), opcoes));
+      a[0]!.onfinish = () => fechar(vira);
+    }
+  };
+  return virada;
+}
 export function calGo(delta: number): boolean {
-  const c = state.cal, n = Math.min(11, Math.max(calMin(), c.off + delta));
-  if (n === c.off) return false;
-  closePop(); c.off = n;
-  const old = document.querySelector('.fcal .sheet');
-  refreshCal();
-  const sh = document.querySelector('.fcal .sheet');
-  if (old && sh && !reduceMotion()) {
-    const page = document.createElement('div'), roll = document.createElement('i');
-    page.className = 'fl-p'; page.inert = true; page.setAttribute('aria-hidden', 'true');
-    old.querySelectorAll('.rings,.fl-p,.fl-r').forEach((e) => e.remove());
-    page.append(...old.childNodes);
-    roll.className = 'fl-r';
-    sh.append(page, roll);
-    sh.classList.add(delta > 0 ? 'flip-up' : 'flip-down');
-    roll.addEventListener('animationend', () => { page.remove(); roll.remove(); sh.classList.remove('flip-up', 'flip-down'); }, { once: true });
+  if (reduceMotion()) {
+    const c = state.cal, n = Math.min(11, Math.max(calMin(), c.off + delta));
+    if (n === c.off) return false;
+    closePop(); c.off = n; refreshCal();
+    return true;
   }
-  return true;
+  const v = abrirVirada(delta);
+  v?.soltar(true);
+  return !!v;
 }
 let pop: { el: HTMLElement; day: number } | null = null;
 export function closePop(back = false): void {
@@ -205,7 +261,7 @@ export function calDrag(): void {
   root.addEventListener('pointerdown', (e) => {
     const sh = perto(e, '.fcal .sheet');
     if (!sh || e.button > 0 || reduceMotion() || perto(e, '.cnav')) return;
-    st = { sh, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, dx: 0, w: sh.offsetWidth };
+    st = { sh, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, dx: 0, w: sh.offsetWidth, lado: 0, v: null, inicio: 0 };
   });
   root.addEventListener('pointermove', (e) => {
     if (!st || e.pointerId !== st.id) return;
@@ -213,20 +269,20 @@ export function calDrag(): void {
     if (!st.on) {
       if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) { if (Math.abs(dy) > 10) st = null; return; }
       st.on = true; try { st.sh.setPointerCapture(e.pointerId); } catch { }
-      st.sh.style.willChange = 'transform'; st.sh.style.transition = 'none';
+      st.sh.style.transition = 'none'; st.inicio = performance.now();
     }
-    const c = state.cal, blocked = (dx < 0 && c.off >= 11) || (dx > 0 && c.off <= calMin());
-    const t = dx * (blocked ? 0.18 : 1);
     st.dx = dx;
-    st.sh.style.transform = 'translate3d(' + t + 'px,0,0) rotate(' + (t / st.w * 7).toFixed(2) + 'deg)';
+    const lado = dx < 0 ? 1 : -1;
+    if (st.lado !== lado) { st.v?.soltar(false, true); st.lado = lado; st.v = abrirVirada(lado); }
+    const t = Math.min(1, Math.abs(dx) / (st.w * 0.85));
+    if (st.v) st.v.mover(t); else st.sh.style.transform = 'translate3d(' + dx * 0.12 + 'px,0,0)';
   });
   const end = (): void => {
     if (!st) return;
-    const sh = st.sh, on = st.on, dx = st.dx, w = st.w; st = null;
+    const { sh, on, dx, w, v, inicio } = st; st = null;
     if (!on) return;
     moved = true; setTimeout(() => { moved = false; }, 60);
-    sh.style.willChange = '';
-    if (Math.abs(dx) > w * 0.1 && calGo(dx < 0 ? 1 : -1)) return;
+    if (v) { v.soltar(Math.abs(dx) > w * 0.3 || (Math.abs(dx) > 24 && Math.abs(dx) / (performance.now() - inicio) > 0.35)); return; }
     sh.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1)'; sh.style.transform = '';
     sh.addEventListener('transitionend', () => { sh.style.transition = ''; }, { once: true });
   };

@@ -6,10 +6,9 @@ import { abrirAlvo } from './alvo';
 import { applyTheme } from './aparencia';
 import { abrirAtalho, criarAtalho, desligarAtalho } from './atalho';
 import { toast } from './avisos';
-import { dayLabel } from './blocos';
-import { addM, diffM, parseNum, priceChanges } from './calc';
+import { addM, diffM, parseNum } from './calc';
 import { addExpense, enviarAgora, guardarParaAbrir, idDoLancamento, moveCat, novoId, saveNote, saveStore, syncNow, undoable } from './dados';
-import { budgetValue, byCat, catColor, catLabel, catsList, DATA, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
+import { budgetValue, byCat, catColor, catLabel, catsList, expenseIn, guessCat, HEX, incomeIn, invCfg, isFixedTx, NOCAT, plannedMonthly, setStore, state, STORE, TX } from './estado';
 import { mudarCodigo } from './codigo';
 import { faceDisable, faceEnable, faceLogin, setFaceUi } from './faceid';
 import { t as T } from './idioma';
@@ -22,10 +21,8 @@ import { mudarAvisos } from './notificar';
 import { calGo, closePop, openPop, sortCal } from './telas/calendario';
 import { txListHtml } from './telas/gastos';
 import { askPenny, mudarCategoria, nomeDaPergunta, readReceipt, receiptOf } from './telas/penny';
-import { lembretes } from '../lib/lembretes';
-import type { AppData } from '../lib/types';
-import { proximas } from './telas/calendario';
-import { $, BRL, campo, CUR, dShort, esc, esconder, mLong, oculto, perto, reais, semValor, TODAY } from './util';
+import { viewAvisos } from './telas/avisos';
+import { $, BRL, campo, CUR, dShort, esconder, mLong, oculto, perto, reais, TODAY } from './util';
 import type { Mapa } from './tipos';
 
 function restaurar(st: Partial<Guardado>, pergunta: string): void {
@@ -116,20 +113,7 @@ export const actions: Record<string, Acao> = {
   'cal-sort': () => sortCal(),
   'sheet-x': () => closeSheet(),
   ask: (el) => { el.dataset.id === 'sim' ? askPenny(null, 'Simular uma compra', { type: 'sim', amount: null }) : askPenny(el.dataset.id, nomeDaPergunta(el.dataset.id)); if (el.dataset.id === 'reg') campo('#pnq').focus(); },
-  bells: () => {
-    const unc = expenseIn(CUR).filter((t) => !t.category).length, pcs = priceChanges(TX, CUR);
-    const rows: string[] = [], lg = idioma.get(), vence = proximas(7);
-    lembretes(DATA as unknown as AppData, STORE, TODAY).filter((l) => !/^(conta|reajuste):/.test(l.id)).slice(0, 5).forEach((l) => {
-      const corpo = '<b translate="no">' + esc(semValor(l.titulo[lg])) + '</b><small translate="no">' + esc(semValor(l.texto[lg])) + '</small>';
-      rows.push(l.ir ? '<button type="button" class="bl" data-act="alvo" data-id="' + esc(l.ir) + '">' + corpo + '</button>' : '<div class="bl">' + corpo + '</div>');
-    });
-    vence.slice(0, 3).forEach((x) => rows.push('<button type="button" class="bl" data-act="alvo" data-id="week"><b translate="no">' + esc(nameFor(x.desc)) + ' · ' + BRL(x.amount) + '</b><small>vence ' + (x.iso === TODAY ? 'hoje' : 'dia ' + x.d) + '</small></button>'));
-    if (unc) rows.push('<button type="button" class="bl" data-act="goto-uncat"><b>' + unc + (unc > 1 ? ' compras sem categoria' : ' compra sem categoria') + '</b><small>Classifique uma vez e o app lembra</small></button>');
-    pcs.slice(0, 3).forEach((p) => rows.push('<div class="bl"><b>' + esc(p.desc) + (p.to > p.from ? ' subiu ' : ' baixou ') + Math.abs(p.pct) + '%</b><small>de ' + BRL(p.from) + ' para ' + BRL(p.to) + '</small></div>'));
-    const li = incomeIn(CUR).slice().sort((x, y) => String(y.date).localeCompare(String(x.date)))[0];
-    if (li) rows.push('<button type="button" class="bl" data-act="goin"><b>' + esc(li.desc) + ' · ' + BRL(li.amount) + '</b><small>entrou ' + esc(dayLabel(li.date).toLowerCase()) + '</small></button>');
-    openB('<h3 class="sh-t">Avisos</h3>' + (rows.join('') || '<p class="muted" style="padding:8px 4px 16px">Tudo em dia.</p>'));
-  },
+  bells: () => openB(viewAvisos()),
   'goto-sim': (el) => { const pv = el.previousElementSibling?.querySelector<HTMLInputElement>('[data-pv]'); if (pv?.value) state.sim.valor = pv.value; state.tab = 'simular'; render(); $('#scroll').scrollTop = 0; },
   'goto-config': () => { state.tab = 'config'; render(); $('#scroll').scrollTop = 0; },
   pay: (el) => { state.sim.pay = el.dataset.id; render(); },

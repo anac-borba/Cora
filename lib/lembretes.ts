@@ -12,6 +12,7 @@ export interface Lembrete { id: string; titulo: Record<Lingua, string>; texto: R
 const reais = (n: number): string => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const mes = (t: Tx): string => t.date.slice(0, 7);
 
+const redondo = (n: number): string => (n < 0 ? '−' : '') + reais(Math.abs(Math.round(n))).replace(/,\d\d$/, '');
 const nomeDoMes = (ym: string, l: Lingua): string => { const [y, m] = ym.split('-').map(Number) as [number, number]; const n = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(l === 'pt' ? 'pt-BR' : 'en-US', { month: 'long', timeZone: 'UTC' }); return n.charAt(0).toUpperCase() + n.slice(1); };
 
 /** Tudo o que vale avisar em `hoje` (AAAA-MM-DD). Quem chama descarta os que já foram enviados. */
@@ -91,8 +92,8 @@ export function lembretes(d: AppData, s: Partial<Guardado>, hoje: string): Lembr
   const correntes = (d.accounts || []).filter((a) => a.kind === 'checking' && a.balance != null), fim = preverFimDoMes(correntes.length ? correntes.reduce((a, c) => a + c.balance!, 0) : null, todas, hoje);
   if (fim && fim.valor < 0) out.push({
     id: 'saldo:' + cur,
-    titulo: { pt: 'Sua conta pode ficar negativa', en: 'Your account may go negative' },
-    texto: { pt: 'No ritmo de sempre, o mês fecha em ' + reais(fim.valor) + '.', en: 'At your usual pace, the month ends at ' + reais(fim.valor) + '.' }, ir: 'balance'
+    titulo: { pt: 'Sua conta pode fechar o mês em ' + redondo(fim.valor), en: 'Your account may end the month at ' + redondo(fim.valor) },
+    texto: { pt: 'No ritmo de sempre, sai mais do que entra.', en: 'At your usual pace, more goes out than comes in.' }, ir: 'balance'
   });
 
   const ft = fatura(d.accounts || [], todas, hoje), falta = ft ? distancia(hoje, ft.vence) : -1;

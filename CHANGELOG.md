@@ -2,6 +2,10 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.19.0] - 2027-01-02
+### Alterado
+- Avisos em linha do tempo: o que pede atenção aparece grande no topo, depois as contas dos próximos dias com logo e, por último, o que já aconteceu
+
 ## [1.18.1] - 2027-01-02
 ### Corrigido
 - O pagamento da fatura contava como gasto, somado às compras do próprio cartão. Agora o app o reconhece pela entrada no cartão, pelo nome do banco ou pelo vencimento, também nos meses passados. Se algum escapar, o detalhe da compra tem "É o pagamento da fatura"

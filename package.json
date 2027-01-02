@@ -14,6 +14,7 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "eval": "tsx eval/run.ts",
     "demo": "tsx scripts/build-demo.ts",
+    "imagens": "tsx scripts/imagens.ts",
     "e2e": "tsx scripts/e2e.ts",
     "a11y": "tsx scripts/a11y.ts"
   },

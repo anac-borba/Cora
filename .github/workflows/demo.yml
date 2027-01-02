@@ -28,6 +28,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run demo
+      - name: Navegador e conversor das imagens
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq ffmpeg
+      - name: Refazer as imagens do README com esta versão
+        run: npm run imagens
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist-demo

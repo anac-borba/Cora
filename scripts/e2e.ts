@@ -21,7 +21,7 @@ async function main(): Promise<void> {
   try {
     await waitUp();
     const browser = await (await import('playwright'))[process.env.NAVEGADOR === 'webkit' ? 'webkit' : 'chromium'].launch();
-    const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })).newPage();
+    const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true, serviceWorkers: process.env.NAVEGADOR === 'webkit' ? 'block' : 'allow' })).newPage();
     await page.clock.setFixedTime(new Date(HOJE));
     const erros: string[] = [];
     page.on('pageerror', (e: Error) => erros.push(e.message));

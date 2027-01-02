@@ -1,10 +1,9 @@
-import type { Grupo, Mapa, Tx } from '../tipos';
-import { barRow, groupRows, item } from '../blocos';
+import type { Grupo, Tx } from '../tipos';
+import { groupRows, soltas } from '../blocos';
 import { sum } from '../calc';
-import { avgByCat, byCat, catColor, catLabel, catOf, expenseIn, incomeIn, state, TX } from '../estado';
-import { pennyNote } from './penny';
+import { catLabel, catOf, state, TX } from '../estado';
 import { nameFor } from '../servicos';
-import { BRL, esc, mName, strip, TODAY } from '../util';
+import { esc, money, strip, TODAY } from '../util';
 
 const QUICK_OUT = [['all', 'Todas'], ['Cartão', 'Cartão'], ['Pix', 'Pix'], ['Boleto', 'Boletos'], ['parc', 'Parcelas'], ['Dinheiro', 'Dinheiro'], ['Outros', 'Outros'], ['uncat', 'Sem categoria']];
 const QUICK_IN = [['all', 'Todas'], ['Pix', 'Pix'], ['Dinheiro', 'Dinheiro'], ['Outros', 'Outros']];
@@ -38,50 +37,20 @@ function pillsHtml(): string {
   fl.days.forEach((d) => p.push(pill('days', d, 'Dia ' + Number(d))));
   return p.length ? '<div class="pills">' + p.join('') + '<button type="button" class="pill-x clear" data-act="fl-clear">Limpar filtros</button></div>' : '';
 }
+/** O total e a lista do que está filtrado. Com uma busca, vale o histórico inteiro. */
 export function txListHtml(): string {
-  const l = filteredTx();
-  const isIn = state.dir === 'in';
-  const head = '<div class="sum-line"><span>' + l.length + (l.length === 1 ? ' transação' : ' transações') + '</span><b class="num">' + (isIn ? '+ ' : '− ') + BRL(sum(l)) + '</b></div>';
-  if (!l.length) return head + '<p class="muted" style="padding:16px 0">' + (state.q.trim() ? 'Nada encontrado em nenhum mês.' : flCount() || state.filter !== 'all' ? 'Nada encontrado com esses filtros neste mês.' : isIn ? 'Nenhuma entrada neste mês.' : 'Nenhum gasto neste mês.') + '</p>';
-  const shown = state.showAll ? l : l.slice(0, 30);
-  return head + groupRows(shown) + (l.length > shown.length ? '<button type="button" class="btn block soft" style="margin-top:8px" data-act="more">Ver mais ' + (l.length - shown.length) + '</button>' : '');
+  const l = filteredTx(), isIn = state.dir === 'in', busca = !!state.q.trim(), meses = new Set(l.map((t) => t.date.slice(0, 7))).size;
+  if (!l.length) return '<p class="tl-v">' + (busca ? 'Nada encontrado em nenhum mês.' : flCount() || state.filter !== 'all' ? 'Nada encontrado com esses filtros neste mês.' : isIn ? 'Nenhuma entrada neste mês.' : 'Nenhum gasto neste mês.') + '</p>';
+  const n = l.length + (isIn ? (l.length > 1 ? ' entradas' : ' entrada') : l.length > 1 ? ' compras' : ' compra'), shown = state.showAll ? l : l.slice(0, 30);
+  return '<div class="tl-n menor">' + money(sum(l)) + '</div><p class="tl-s">' + n + (busca && meses > 1 ? ' em ' + meses + ' meses' : '') + '</p>' + (busca ? soltas(shown) : groupRows(shown)) + (l.length > shown.length ? '<button type="button" class="vz" data-act="more">Ver mais ' + (l.length - shown.length) + '</button>' : '');
 }
-const FUNNEL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>';
+const FUNNEL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M8 12.500h8M10.500 17h3"/></svg>';
 
 export function viewGastos(): string {
-  const isIn = state.dir === 'in';
+  const isIn = state.dir === 'in', n = flCount();
   const quick = (isIn ? QUICK_IN : QUICK_OUT).map(([id, l]) => '<button type="button" class="chip" data-act="filter" data-id="' + id + '" aria-pressed="' + (state.filter === id) + '">' + l + '</button>').join('');
-  const n = flCount();
-  const seg = '<div class="seg" role="group" aria-label="Tipo de transação"><button type="button" data-act="dir" data-id="out" aria-pressed="' + !isIn + '">Saídas</button><button type="button" data-act="dir" data-id="in" aria-pressed="' + isIn + '">Entradas</button></div>';
-
-  let side: string;
-  if (isIn) {
-    const inc = incomeIn(state.month), incT = sum(inc), outT = sum(expenseIn(state.month));
-    const big = inc.slice().sort((a, b) => b.amount - a.amount)[0];
-    side = '<section class="card"><div><h2>Resumo de ' + esc(mName(state.month)) + '</h2><p class="sub">O que entrou e o que saiu</p></div><div>' +
-      item('Entrou', inc.length + (inc.length === 1 ? ' entrada' : ' entradas'), '<span class="good">+ ' + BRL(incT) + '</span>') +
-      item('Saiu', 'Total de gastos', '− ' + BRL(outT)) +
-      item('Saldo do mês', big ? 'Maior entrada: ' + esc(big.desc) : '', '<b class="' + (incT - outT >= 0 ? 'good' : 'amber') + '">' + (incT - outT < 0 ? '− ' : '') + BRL(Math.abs(incT - outT)) + '</b>') + '</div>' +
-      '<p class="note">Toque em uma entrada para anotar de onde veio (por exemplo, “meu pai me emprestou”) ou para remover o que não é seu, como Pix de clientes da sua mãe.</p>' +
-      '<button type="button" class="btn soft" data-act="add-in">+ Lançar entrada</button></section>';
-  } else {
-    const list = expenseIn(state.month);
-    const avg = avgByCat();
-    const cur: Mapa<number> = {};
-    byCat(list).forEach(([c, v]) => { cur[c] = v; });
-    const names = Object.keys(cur).sort((a, b) => Math.max(cur[b] || 0, avg[b] || 0) - Math.max(cur[a] || 0, avg[a] || 0)).slice(0, 8);
-    const cmp = names.length
-      ? names.map((c) => {
-          const v = cur[c] || 0, a = avg[c] || 0;
-          const over = a > 0 && v > a;
-          return barRow(catLabel(c), BRL(v) + (a > 0 ? ' <span class="muted">de ' + BRL(a) + '</span>' : ''), a > 0 ? (v / a) * 100 : (v > 0 ? 100 : 0), catColor(c), a > 0 ? (over ? '<span class="amber">' + Math.round((v / a) * 100) + '% da sua média · acima</span>' : Math.round((v / a) * 100) + '% da sua média') : 'Sem histórico para comparar', 'data-act="gocat" data-cat="' + esc(c) + '"');
-        }).join('')
-      : '<p class="muted">Sem dados ainda.</p>';
-    side = !names.length ? '' : '<section class="card"><div><h2>Comparado com sua média</h2><p class="sub">Média dos últimos 3 meses · toque para filtrar</p></div><div class="list" style="gap:12px">' + cmp + '</div></section>';
-  }
-
-  return '<div class="page-h"><h2>Transações</h2></div>' + pennyNote('gastos') + '<div class="row-wrap top"><section class="card wide" id="txcard"><div class="split" style="align-items:center">' + seg + '</div>' +
-    '<div class="search-row"><div style="flex:1 1 auto"><label class="sr-only" for="q">Buscar transação</label><input id="q" class="input" type="search" placeholder="Buscar em todos os meses" value="' + esc(state.q) + '" autocomplete="off"></div>' +
-    '<button type="button" class="icon-btn filt" data-act="filter-open" aria-label="Filtros avançados' + (n ? ', ' + n + ' ativos' : '') + '">' + FUNNEL + (n ? '<span class="badge">' + n + '</span>' : '') + '</button></div>' +
-    '<div class="chips">' + quick + '</div>' + pillsHtml() + '<div id="txlist">' + txListHtml() + '</div></section>' + side + '</div>';
+  return '<div class="tl" id="txcard"><div class="gs-b"><label class="sr-only" for="q">Buscar transação</label><input id="q" type="search" placeholder="Buscar em todos os meses" value="' + esc(state.q) + '" autocomplete="off">' +
+    '<button type="button" data-act="filter-open" aria-label="Filtros avançados' + (n ? ', ' + n + ' ativos' : '') + '">' + FUNNEL + (n ? '<span class="badge">' + n + '</span>' : '') + '</button></div>' +
+    '<div class="chips"><div class="seg" role="group" aria-label="Tipo de transação"><button type="button" data-act="dir" data-id="out" aria-pressed="' + !isIn + '">Saídas</button><button type="button" data-act="dir" data-id="in" aria-pressed="' + isIn + '">Entradas</button></div>' + quick + '</div>' + pillsHtml() + '<div id="txlist">' + txListHtml() + '</div>' +
+    (isIn ? '<button type="button" class="vz" data-act="add-in">Lançar entrada</button>' : '') + '</div>';
 }

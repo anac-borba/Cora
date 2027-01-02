@@ -118,6 +118,7 @@ const PERIODOS: Array<[RegExp, (m: RegExpExecArray) => Periodo | undefined]> = [
   [/\b(?:(?:n?os|dos)\s+)?ultimos\s+(?:(\d{1,2}|dois|tres|quatro|cinco|seis)\s+)?meses\b|\b(?:in\s+)?(?:the\s+)?(?:last|past)\s+(?:(\d{1,2}|two|three|four|five|six)\s+)?months\b/, (m) => { const x = m[1] || m[2] || '3'; return { meses: Math.min(12, Math.max(1, NUMEROS[x] || Number(x))) }; }],
   [/\b(?:(?:no|do|em)\s+)?(?:mes\s+passado|ultimo\s+mes)\b|\blast\s+month\b/, () => ({ atras: 1 })],
   [/\b(?:no\s+total|ao\s+todo|em\s+tudo|ate\s+hoje|desde\s+sempre|in\s+total|overall|all\s+time)\b/, () => ({ tudo: true })],
+  [/\b(?:n?o\s+|em\s+)?ano\s+passado\b|\b(?:in\s+)?last\s+year\b/, () => ({ anoPassado: true })],
   [/\b(?:n?est[ea]|esse|nesse)\s+ano|\bno\s+ano\b(?!\s+passado)|\b(?:so\s+far\s+)?this\s+year\b/, () => ({ ano: true })],
   [/\b(?:n?a\s+)?(?:semana\s+passada|ultima\s+semana)\b|\blast\s+week\b/, () => ({ semana: 1 })],
   [/\b(?:n?est[ea]|essa|nessa)\s+semana\b|\bthis\s+week\b/, () => ({ semana: 0 })],
@@ -125,13 +126,17 @@ const PERIODOS: Array<[RegExp, (m: RegExpExecArray) => Periodo | undefined]> = [
   ...MESES.map((n, i): [RegExp, () => Periodo] => [new RegExp('\\b(?:em|de|no mes de|in|during)\\s+(?:' + n + ')\\b'), () => ({ mes: i + 1 })]),
   [/\b(?:n?est[ea]|esse|nesse|no)\s+mes\b|\bthis\s+month\b/, () => undefined]
 ];
-function periodo(s: string): { per?: Periodo; resto: string } {
+export function periodo(s: string): { per?: Periodo; resto: string } {
   for (const [re, f] of PERIODOS) { const m = re.exec(s); if (m) return { per: f(m), resto: s.replace(re, ' ').replace(/\s+/g, ' ') }; }
   return { resto: s };
 }
 
 const RECEBI = /\b(?:recebi|ganhei|entrou|caiu|received|got|earned)\b/, DIVIDI = /\b(?:dividi(?:mos|do|da)?|rachei|rachamos|split)\b/;
 const PESSOAS = /\b(?:por|em|entre|by|between|in)\s+(\d|dois|duas|tres|quatro|cinco|seis|two|three|four|five|six)\b(?:\s+(?:pessoas|partes|amig[oa]s|people|ways))?/;
+/** O nome de quem dividiu a conta, na frase original. "com amigos" ou "com 3 pessoas" não é um nome. */
+const PARCEIRO = /\s(?:com|with)\s+(?:(?:o|a|meu|minha|my)\s+)?([a-z]{2,20})\s*[.!]*\s*$/;
+const GRUPO = /^(?:amig[oa]s|gente|pessoas|todos|todas|pessoal|galera|familia|ela|ele|eles|elas|friends|people|everyone|him|her|them|pix|dinheiro|cartao|cash|card)$/;
+const nomeBonito = (v: string): string => (v ? v.charAt(0).toUpperCase() + v.slice(1) : '');
 const VEZES = /\b(?:em\s+|in\s+)?(\d{1,2})\s*(?:x|vezes|parcelas|installments?)\b(\s*de\b|\s*of\b)?/;
 const MAX_PARCELAS = 48;
 
@@ -147,6 +152,16 @@ export function parseMessage(text: string, hoje = hojeIso()): Pedido | null {
     const m = re.exec(mask.join(''));
     return m ? tidy(Array.from(from).slice(m.index, m.index + m[0].length).join('')) : c;
   };
+
+  const daOriginal = (m: RegExpExecArray, g: number): string => { const at = m.index + m[0].indexOf(m[g]!, 0); return nomeBonito(src.slice(at, at + m[g]!.length).join('').trim()); };
+  const parceiro = (): string | undefined => { const m = PARCEIRO.exec(s); if (!m || GRUPO.test(m[1]!)) return undefined; const at = m.index + m[0].lastIndexOf(m[1]!); return nomeBonito(src.slice(at, at + m[1]!.length).join('')); };
+  const deve = /^(?:(?:o|a|meu|minha|my)\s+)?([a-z][a-z ]{0,30}?)\s+(?:me\s+deve|ta\s+me\s+devendo|esta\s+me\s+devendo|owes\s+me)\s+(.+)$/.exec(s), dei = /\b(?:emprestei|lent|i\s+lent)\b.*?\b(?:para|pra|pro|ao?|to)\s+(?:(?:o|a|meu|minha|my)\s+)?([a-z]{2,20})\b/.exec(s), emprestimo = deve || dei;
+  if (emprestimo && !/^(?:quem|quanto|who|quantos)\b/.test(emprestimo[1]!) && !/\?/.test(s)) {
+    const v = findAmount(deve ? deve[2]! : s);
+    if (v) return { type: 'owe', who: daOriginal(emprestimo, 1), amount: v.v, desc: nomeBonito(deve ? clean(deve[2]!.replace(v.raw, ' ')) : 'empréstimo') };
+  }
+  const pagou = /^(?:(?:o|a|meu|minha|my)\s+)?([a-z][a-z ]{0,30}?)\s+(?:ja\s+)?(?:me\s+)?(?:pagou|paid\s+me|devolveu)\b/.exec(s);
+  if (pagou && !/^(?:quem|quanto|who|nao|eu|ela|ele)\b/.test(pagou[1]!) && !/\?|\bnao\b/.test(s)) return { type: 'paid', who: daOriginal(pagou, 1) };
 
   const sim = /\bsimul/.test(s) ? VEZES.exec(s) : null;
   if (/\bsimul/.test(s)) { const n = sim ? Number(sim[1]) : 0, v = findAmount(sim ? s.replace(sim[0], ' ') : s)?.v ?? null; return { type: 'sim', amount: v && sim?.[2] ? v * n : v, ...(n > 1 && n <= MAX_PARCELAS && { n }) }; }
@@ -171,8 +186,9 @@ export function parseMessage(text: string, hoje = hojeIso()): Pedido | null {
   const amt = findAmount(parcelado ? semData.slice(0, x!.index) + ' '.repeat(x![0].length) + semData.slice(x!.index + x![0].length) : semGente);
   if (!amt) {
     if (!DIVIDI.test(s) || /\?|\bnao\b/.test(s)) return null;
+    const com = gente ? undefined : parceiro();
     cut(DIVIDI); if (gente) cut(PESSOAS); cut(/\s(?:com|with)\s.*$/);
-    return { type: 'split', term: rest(), n: gente ? NUMEROS[gente[1]!] || Number(gente[1]) : 2 };
+    return { type: 'split', term: rest(), n: gente ? NUMEROS[gente[1]!] || Number(gente[1]) : 2, ...(com && { com }) };
   }
   if (parcelado && FIT.test(s)) return { type: 'sim', amount: x![2] ? Math.round(amt.v * n * 100) / 100 : amt.v, n };
   for (let i = amt.at; i < amt.at + amt.raw.length; i++) mask[i] = ' ';
@@ -197,13 +213,13 @@ export function parseMessage(text: string, hoje = hojeIso()): Pedido | null {
     return { type: 'income', amount: amt.v, desc: pos(rest().slice(0, 60)) || 'Entrada', method, ago };
   }
   if (parcelado) { cut(VEZES); cut(/\bparcel(?:ad[oa]|ei)\b/); }
-  const racha = DIVIDI.test(s), por = racha ? PESSOAS.exec(s) : null;
+  const racha = DIVIDI.test(s), por = racha ? PESSOAS.exec(s) : null, com = racha && !por ? parceiro() : undefined;
   if (racha) { cut(new RegExp('(?:\\be\\s+)?' + DIVIDI.source)); if (por) cut(PESSOAS); cut(/\s(?:com|with)\s+(?:(?:o|a|os|as|meu|minha|my)\s+)?[^\s]+\s*$/); }
   cut(ADD);
   const desc = rest().slice(0, 60);
   if (!ADD.test(s) && !desc) return null;
   if (parcelado) return { type: 'parc', amount: x![2] ? amt.v : Math.round((amt.v / n) * 100) / 100, n, desc: pos(desc) || 'Compra', ago };
-  return { type: 'add', amount: amt.v, desc: desc ? desc.charAt(0).toUpperCase() + desc.slice(1) : 'Gasto', method, ago, ...(racha && { split: por ? NUMEROS[por[1]!] || Number(por[1]) : 2 }) };
+  return { type: 'add', amount: amt.v, desc: desc ? desc.charAt(0).toUpperCase() + desc.slice(1) : 'Gasto', method, ago, ...(racha && { split: por ? NUMEROS[por[1]!] || Number(por[1]) : 2 }), ...(com && { com }) };
 }
 
 /** Separa "30 na padaria e 20 no uber". Devolve null quando a frase fala de um gasto só. */
@@ -219,8 +235,40 @@ export function parseVarios(text: string, hoje = hojeIso()): Array<Extract<Pedid
   return lidas.map((r) => ({ ...r, ago: datas.length === 1 ? datas[0]! : r.ago }));
 }
 
+type Conta = Extract<Pedido, { type: 'sum' | 'sim' | 'fit' }>;
+/** Entende a continuação da última pergunta: "e em novembro?", "e com o uber?", "e em 3x?". */
+export function continuar(text: string, antes: Conta | null | undefined): Conta | null {
+  if (!antes) return null;
+  const s = tidy(strip(spoken(text))), m = /^(?:e|and|mas|but)\s+(.+)$/.exec(s), corpo = m ? m[1]! : s;
+  if (ADD.test(s) || RECEBI.test(s)) return null;
+  if (antes.type !== 'sum') {
+    const x = VEZES.exec(corpo), n = x ? Number(x[1]) : 0;
+    if (n > 1 && n <= MAX_PARCELAS && antes.amount && tidy(corpo.replace(x![0], '')) === '') return { type: 'sim', amount: antes.amount, n };
+    const v = m && !x ? findAmount(corpo) : null;
+    return v && antes.type === 'fit' ? { ...antes, amount: v.v } : null;
+  }
+  const { per, resto } = periodo(corpo), mudou = resto.trim() !== corpo.trim(), termo = clean(resto);
+  if (mudou && !termo) { const { per: _, ...base } = antes; return { ...base, ...(per && { per }) }; }
+  if (!m || !termo || /\d/.test(termo) || termo.split(' ').length > 3 || matchQuestion(corpo) !== 'help') return null;
+  const fica = mudou ? per : antes.per;
+  return { type: 'sum', term: termo, ...(fica && { per: fica }) };
+}
+/** "uber mês passado" também é uma pergunta: devolve o assunto e o período quando a frase é só isso. */
+export function assuntoSolto(text: string): Extract<Pedido, { type: 'sum' }> | null {
+  const { per, resto } = periodo(strip(text)), term = clean(resto.replace(/^(?:gastos?|compras?|spending)\b/, ' '));
+  return term && !/\d/.test(term) && term.split(' ').length <= 3 ? { type: 'sum', term, ...(per && { per }) } : null;
+}
+
 export function matchQuestion(text: string): string {
-  const t = strip(text);
+  const t = strip(text).trim();
+  if (/^(?:oi+|ola|opa|e ai|bom dia|boa (?:tarde|noite)|hey|hi|hello)\b.{0,12}$/.test(t)) return 'oi';
+  if (/^(?:muito )?(?:obrigad|brigad|valeu|thanks|thank you|perfeito|beleza|otimo|legal|ok\b).{0,16}$/.test(t)) return 'valeu';
+  if (/o que (?:voce|vc|tu) (?:sabe|faz|pode|consegue)|^(?:ajuda|help|menu)\b|what can you/.test(t)) return 'menu';
+  if (/me dev(?:e|em|endo)|owes? me/.test(t)) return 'owe';
+  if (/dia (?:da|de) semana|que dia.*gast|qual dia|day of the week|which day/.test(t)) return 'wday';
+  if (/econom|gastar menos|cortar|reduzir|onde.*(?:poup|diminu)|cut back|spend less|save money/.test(t)) return 'economy';
+  if (/^(?:por ?que|pq|why)\b|por ?que.*(?:gast|mais|alto|caro)|\bwhy\b/.test(t)) return 'why';
+  if (/(?:minha|resumo d[ae]|como foi a) semana|my week|semana passada/.test(t)) return 'semana';
   if (/\bsaldo\b|tenho n[ao] (?:minha )?(?:conta|banco)|\bbalance\b|in my account/.test(t)) return 'balance';
   if (/sem categoria|arruma|uncategor/.test(t)) return 'uncat';
   if (/fatura|limite|\bstatement\b|credit card/.test(t)) return 'bill';
@@ -233,12 +281,12 @@ export function matchQuestion(text: string): string {
   if (/guardad|guardei|\bmetas?\b|cofrinho|\bsaved\b|\bgoals?\b/.test(t)) return 'saved';
   if (/categori|categor(?:y|ies)/.test(t)) return 'cats';
   if (/maior|mais caro|biggest|largest/.test(t)) return 'top';
-  if (/vence|semana|conta|\bdue\b|week|\bbills?\b/.test(t)) return 'week';
+  if (/venc|esta semana|essa semana|\bcontas\b|a pagar|\bdue\b|week|\bbills?\b/.test(t)) return 'week';
   if (/passad|compar|antes|last month/.test(t)) return 'month';
   if (/assin|netflix|stream|subscri/.test(t)) return 'subs';
   if (/guard|poup|invest|cofre|\bsav(?:e|ing)/.test(t)) return 'save';
-  if (/dia|sobr|posso|per day|a day|\bleft\b|can i/.test(t)) return 'day';
-  if (/onde|gast|categor|vai|where|spen|\bgo\b/.test(t)) return 'spend';
+  if (/\bdia\b|diari|sobr|posso|per day|a day|\bleft\b|can i/.test(t)) return 'day';
+  if (/onde|gast|\bvai\b|where|spen|\bgo\b/.test(t)) return 'spend';
   return 'help';
 }
 

@@ -6,7 +6,7 @@ import { DOWN, UP } from './telas/config';
 import { anuais } from './planos';
 import { nameFor } from './servicos';
 import { filteredTx, METHODS } from './telas/gastos';
-import { $, $$, BRL, campo, dShort, esc, mName, pad, TODAY } from './util';
+import { $, $$, BRL, campo, dShort, esc, mName, money, pad, TODAY } from './util';
 
 export function openB(html: string): void { $('#sheetBin').innerHTML = html; $('#sheetBg').hidden = false; $('#sheetB').hidden = false; requestAnimationFrame(() => document.body.classList.add('shb-open')); }
 export function openCats(): void {
@@ -35,7 +35,7 @@ export function reopenDlg(): void {
   dlg().scrollTop = top;
 }
 export const dlg = (): HTMLDialogElement => $<HTMLDialogElement>('#dlg');
-export function openDlg(html: string): void { delete dlg().dataset.v; dlg().innerHTML = html; if (!dlg().open) dlg().showModal(); }
+export function openDlg(html: string): void { delete dlg().dataset.v; dlg().classList.remove('editando'); dlg().innerHTML = html; if (!dlg().open) dlg().showModal(); }
 export function closeDlg(): void { if (dlg().open) dlg().close(); }
 const cancelBtn = '<button type="button" class="btn" data-act="close">Cancelar</button>';
 interface PedidoSenha { titulo: string; texto: string; botao: string; nova?: boolean; opcional?: boolean; tentar: (senha: string) => Promise<boolean> }
@@ -113,23 +113,24 @@ export function openTx(id: string): void {
   const canAll = income && !t.manual && t.key && t.key.indexOf('id:') !== 0, parcelada = !!(t.inst && t.inst.total > 1);
   const chave = (act: string, nome: string, ligada: boolean, extra = ''): string => '<button type="button" class="sw" role="switch" aria-label="' + nome + '" aria-checked="' + ligada + '" data-act="' + act + '"' + extra + '><i></i></button>';
   const metodos = income ? ['Pix', 'Dinheiro', 'Transferência'] : ['Dinheiro', 'Pix', 'Cartão', 'Boleto'];
-  openDlg('<div class="tx-h">' + calIcon(t, 44) + '<div><h2 translate="no">' + esc(nameFor(t.desc)) + '</h2><p>' + (income ? '+ ' : '− ') + BRL(t.amount) + ' · ' + esc(t.method) + ' · ' + dShort(t.date) + '</p></div></div>' +
-    (t.back ? '<p class="tx-i">' + BRL(t.back) + ' de estorno já descontado.</p>' : '') + (t.total ? '<p class="tx-i">Sua parte de ' + BRL(t.total) + '.</p>' : '') +
-    '<form id="fTx" data-id="' + esc(id) + '"><label class="lbl" for="t-nome">Nome</label><input id="t-nome" class="input" maxlength="60" autocomplete="off" value="' + esc(nameFor(t.desc)) + '">' +
+  const info = [t.back ? BRL(t.back) + ' de estorno já descontado.' : '', t.total ? 'Sua parte de ' + BRL(t.total) + '.' : ''].filter(Boolean);
+  openDlg('<div class="tx-h">' + calIcon(t, 56) + '<h2 translate="no">' + esc(nameFor(t.desc)) + '</h2><div class="tl-n">' + (income ? '<span class="mais">+</span>' : '') + money(t.amount) + '</div><p>' + esc(t.method) + ' · ' + dShort(t.date) + (parcelada ? ' · ' + t.inst!.n + '/' + t.inst!.total : '') + '</p>' + info.map((x) => '<p>' + x + '</p>').join('') + (t.note ? '<p class="tx-o">' + esc(t.note) + '</p>' : '') + '</div>' +
+    '<form id="fTx" data-id="' + esc(id) + '"><div id="t-mais" hidden><label class="lbl" for="t-nome">Nome</label><input id="t-nome" class="input" maxlength="60" autocomplete="off" value="' + esc(nameFor(t.desc)) + '">' +
     (t.manual ? '<div class="r2"><div><label class="lbl" for="t-val">' + (parcelada ? 'Valor da parcela (R$)' : 'Valor (R$)') + '</label><input id="t-val" class="input" inputmode="decimal" autocomplete="off" required value="' + valor(t.amount) + '"></div><div><label class="lbl" for="t-met">Pagamento</label><select id="t-met" class="input">' + Array.from(new Set(metodos.concat(t.method))).map((m) => '<option' + (m === t.method ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select></div></div>' +
       (t.id.includes('~') ? '' : '<label class="lbl" for="t-data">Data</label><input id="t-data" type="date" class="input" max="' + TODAY + '" required value="' + t.date + '">')
       : income ? '' : '<label class="lbl" for="t-parte">Minha parte (R$)</label><input id="t-parte" class="input" inputmode="decimal" autocomplete="off" placeholder="' + valor(t.total || t.amount) + '" value="' + (t.total ? valor(t.amount) : '') + '">') +
-    '<label class="lbl" for="t-note">Descritivo (opcional)</label><input id="t-note" class="input" maxlength="80" autocomplete="off" placeholder="' + (income ? 'Ex.: meu pai me emprestou' : 'Ex.: presente da minha mãe') + '" value="' + esc(t.note || '') + '">' +
-    (income ? '' : '<div class="tx-l"><span>Gasto fixo</span>' + (parcelada ? '<small>Parcela ' + t.inst!.n + ' de ' + t.inst!.total + '</small>' : chave('toggle-fixed', 'Gasto fixo', isFixedTx(t), ' data-id="' + esc(id) + '"')) + '</div>' +
-      (parcelada || t.manual ? '' : '<div class="tx-l"><span>Todo ano</span>' + chave('toggle-year', 'Todo ano', anuais(TX, STORE.yearly || {}, TODAY).some((a) => a.key === t.key), ' data-id="' + esc(id) + '"') + '</div>') +
-      '<details class="tx-c"><summary class="tx-l"><span>Categoria</span><small><i class="dot" style="background:' + catColor(t.category || NOCAT) + '"></i>' + esc(catLabel(t.category || NOCAT)) + '</small></summary>' +
+    '<label class="lbl" for="t-note">Observação</label><input id="t-note" class="input" maxlength="80" autocomplete="off" placeholder="' + (income ? 'Ex.: meu pai me emprestou' : 'Ex.: presente da minha mãe') + '" value="' + esc(t.note || '') + '">' +
+    (income || parcelada || t.manual ? '' : '<div class="tx-l"><span>Conta anual</span>' + chave('toggle-year', 'Conta anual', anuais(TX, STORE.yearly || {}, TODAY).some((a) => a.key === t.key), ' data-id="' + esc(id) + '"') + '</div>') + '</div>' +
+    (income ? '' : '<details class="tx-c"><summary class="tx-l"><span>Categoria</span><small><i class="dot" style="background:' + catColor(t.category || NOCAT) + '"></i>' + esc(catLabel(t.category || NOCAT)) + '</small></summary>' +
       (t.manual ? '' : '<div class="tx-l"><span>Mudar também as parecidas</span>' + chave('chave', 'Mudar também as parecidas', !(STORE.onlyCat || {})[t.id], ' id="t-todas"') + '</div>') +
       '<div class="cat-grid">' + catsList().map((c) => '<button type="button" class="btn" data-act="setcat" data-id="' + esc(id) + '" data-cat="' + esc(c.id) + '" aria-pressed="' + (t.category === c.id) + '"><span class="dot" style="margin:0;background:' + catColor(c.id) + '"></span>' + esc(c.name) + '</button>').join('') + '</div>' +
-      '<button type="button" class="linkbtn" data-act="manage-cats">Editar categorias</button></details>') +
-    '<div class="actions">' + cancelBtn + '<button class="btn primary" type="submit">Salvar</button></div></form>' +
-    '<button type="button" class="tx-x" data-act="tx-remove" data-id="' + esc(id) + '">' + (t.manual ? 'Apagar lançamento' : 'Remover esta transação') + '</button>' +
+      '<button type="button" class="linkbtn" data-act="manage-cats">Editar categorias</button></details>' +
+      (parcelada ? '' : '<div class="tx-l"><span>Gasto fixo</span>' + chave('toggle-fixed', 'Gasto fixo', isFixedTx(t), ' data-id="' + esc(id) + '"') + '</div>')) +
+    '<div class="actions tx-ver"><button type="button" class="btn" data-act="tx-editar">Editar</button><button type="button" class="btn primary" data-act="close">Pronto</button></div>' +
+    '<div class="actions tx-edi">' + cancelBtn + '<button class="btn primary" type="submit">Salvar</button></div></form><div class="tx-edi">' +
     (t.account === 'bank' && !income && !t.manual ? '<button type="button" class="tx-x neutro" data-act="e-fatura" data-id="' + esc(id) + '">É o pagamento da fatura</button>' : '') +
-    (canAll ? slideHtml('tx-remove-all', id, 'Deslize para remover todas') : ''));
+    '<button type="button" class="tx-x" data-act="tx-remove" data-id="' + esc(id) + '">' + (t.manual ? 'Apagar lançamento' : 'Remover esta transação') + '</button>' +
+    (canAll ? slideHtml('tx-remove-all', id, 'Deslize para remover todas') : '') + '</div>');
 }
 export function openFilter(keepScroll: boolean): void {
   const top = keepScroll ? dlg().scrollTop : 0;

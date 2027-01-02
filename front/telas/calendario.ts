@@ -50,15 +50,13 @@ function fixedCalendar(fx: Fixos): string {
   const byDay: Record<number, Item[]> = {};
   items.forEach((x) => { (byDay[x.d] = byDay[x.d] || []).push(x); });
   const ranked = (its: Item[]): Item[] => its.slice().sort((a, b) => Number(servicos.known(b.desc)) - Number(servicos.known(a.desc)) || b.amount - a.amount);
-  const top = Math.max.apply(null, Object.values(byDay).map(sum).concat([1]));
-  const heat = (its: Item[]): number => { const k = sum(its) / top; return k >= 0.75 ? 3 : k >= 0.4 ? 2 : k >= 0.15 ? 1 : 0; };
   const cell = (k: { d: number; out?: boolean }): string => {
     if (k.out) return '<div class="cd out"><span>' + k.d + '</span></div>';
     const its = byDay[k.d] || [], isToday = off === 0 && k.d === todayD;
     const tab = isToday || (off !== 0 && k.d === 1) ? 0 : -1;
     const cls = 'cd' + (isToday ? ' today' : '') + (its.length ? ' has' : '') + (off === 0 && its.length && its.every((x) => x.due) ? ' due' : '');
     const inner = its.length
-      ? '<span class="cw' + (its.length > 1 ? ' many' : '') + ' h' + heat(its) + '">' + (its.length > 1 ? calIcon(ranked(its)[1], 27) : '') + calIcon(ranked(its)[0], 27) + '<small>' + k.d + '</small></span>'
+      ? '<span class="cw' + (its.length > 1 ? ' many' : '') + '">' + (its.length > 1 ? calIcon(ranked(its)[1], 27) : '') + calIcon(ranked(its)[0], 27) + '<small>' + k.d + '</small></span>'
       : '<span>' + k.d + '</span>';
     return '<button type="button" class="' + cls + '" tabindex="' + tab + '" data-act="cal-day" data-day="' + k.d + '" aria-label="' + k.d + ' de ' + mName(ym) + (its.length ? ', ' + esc(its.map((x) => servicos.nameFor(x.desc) + ' ' + BRL(x.amount)).join(', ')) : ', sem gastos') + '"' + (its.length ? ' aria-haspopup="dialog"' : '') + '>' + inner + '</button>';
   };

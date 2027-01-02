@@ -1,4 +1,5 @@
 import type { Aba, Grupo, Guardado, Lancamento, Simulacao } from './tipos';
+import { logoPronto } from './blocos';
 import type { Botao, Tx } from './tipos';
 import * as exportar from './exportar';
 import * as idioma from './idioma';
@@ -13,15 +14,18 @@ import { mudarCodigo } from './codigo';
 import { faceDisable, faceEnable, faceLogin, setFaceUi } from './faceid';
 import { t as T } from './idioma';
 import { closeDlg, closeSheet, dlg, openAdd, openAparelhos, openB, openCatEdit, openCats, openCopias, openFilter, openGoal, openRemoved, openTx, openValue, pedirSenha, reopenDlg, setPickedColor } from './janelas';
-import { render } from './render';
+import { marcarBusca, render } from './render';
 import { nameFor } from './servicos';
 import { mediasPorCategoria, relatorioDoMes } from './relatorio';
 import { apagarInstantaneo } from './instantaneo';
 import { mudarAvisos } from './notificar';
 import { calGo, closePop, openPop, sortCal } from './telas/calendario';
 import { txListHtml } from './telas/gastos';
-import { askPenny, mudarCategoria, nomeDaPergunta, readReceipt, receiptOf } from './telas/penny';
+import { askPenny, desfazerFala, mudarCategoria, readReceipt, receiptOf, recebi, tellPenny } from './telas/penny';
+import { menuHtml, nomeDaPergunta } from './telas/perguntas';
 import { viewAvisos } from './telas/avisos';
+import { fixoHtml } from './telas/fixos';
+import { saidaSimulador } from './telas/simular';
 import { $, BRL, campo, CUR, dShort, esconder, mLong, oculto, perto, reais, TODAY } from './util';
 import type { Mapa } from './tipos';
 
@@ -77,6 +81,11 @@ function salvarDetalhes(t: Tx): void {
   if (parte > 0 && parte < (t.total || t.amount)) partes[t.id] = parte; else delete partes[t.id];
   STORE.shares = partes;
 }
+/** Confirma o que mudou e oferece voltar atrás. */
+function comVolta(title: string, era: string): void {
+  if (JSON.stringify(STORE) === era) return;
+  toast({ title, tone: 'success', duration: 5200, action: { label: 'Desfazer', fn: () => { setStore(JSON.parse(era)); saveStore(); } } });
+}
 export type Acao = (el: Botao) => unknown;
 export const actions: Record<string, Acao> = {
   close: closeDlg,
@@ -99,7 +108,7 @@ export const actions: Record<string, Acao> = {
     if (dlg().open) openFilter(true);
   },
   'fl-clear': () => { state.fl = { methods: [], cats: [], days: [] }; state.showAll = false; render(); if (dlg().open) openFilter(true); },
-  gocat: (el) => { goList(() => { state.dir = 'out'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [el.dataset.cat], days: [] }; }); },
+  gocat: (el) => { goList(() => { if (el.dataset.ym) state.month = el.dataset.ym; state.dir = 'out'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [el.dataset.cat], days: [] }; }); },
   gomethod: (el) => { closeSheet(); goList(() => { state.dir = 'out'; state.filter = el.dataset.id; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
   goin: () => { goList(() => { state.dir = 'in'; state.filter = 'all'; state.q = ''; state.fl = { methods: [], cats: [], days: [] }; }); },
   alvo: (el) => { closeSheet(); abrirAlvo(el.dataset.id); },
@@ -113,6 +122,12 @@ export const actions: Record<string, Acao> = {
   'cal-sort': () => sortCal(),
   'sheet-x': () => closeSheet(),
   ask: (el) => { el.dataset.id === 'sim' ? askPenny(null, 'Simular uma compra', { type: 'sim', amount: null }) : askPenny(el.dataset.id, nomeDaPergunta(el.dataset.id)); if (el.dataset.id === 'reg') campo('#pnq').focus(); },
+  dizer: (el) => tellPenny(el.dataset.id),
+  'penny-menu': () => openB(menuHtml()),
+  'desfazer-fala': () => desfazerFala(),
+  recebi: (el) => recebi(el.dataset.id),
+  fixo: (el) => openB(fixoHtml(el.dataset.key)),
+  'tx-editar': () => { $('#dlg').classList.add('editando'); $('#t-mais').hidden = false; campo('#t-nome').focus({ preventScroll: true }); },
   bells: () => openB(viewAvisos()),
   'goto-sim': (el) => { const pv = el.previousElementSibling?.querySelector<HTMLInputElement>('[data-pv]'); if (pv?.value) state.sim.valor = pv.value; state.tab = 'simular'; render(); $('#scroll').scrollTop = 0; },
   'goto-config': () => { state.tab = 'config'; render(); $('#scroll').scrollTop = 0; },
@@ -121,10 +136,10 @@ export const actions: Record<string, Acao> = {
   setcat: (el) => {
     const t = TX.find((x) => x.id === el.dataset.id);
     if (!t) return;
-    const todas = $('#t-todas');
+    const todas = $('#t-todas'), era = JSON.stringify(STORE);
     if ($('#t-nome')) salvarDetalhes(t);
     mudarCategoria(t, el.dataset.cat, !todas || todas.getAttribute('aria-checked') === 'true');
-    closeDlg(); saveStore(); toast({ title: 'Categoria alterada', tone: 'success', duration: 2200 });
+    closeDlg(); saveStore(); comVolta('Categoria alterada', era);
   },
   'toggle-fixed': (el) => {
     const t = TX.find((x) => x.id === el.dataset.id);
@@ -184,7 +199,7 @@ export const actions: Record<string, Acao> = {
     const m = state.chat.find((x) => x.r === r); if (m) m.r = { type: 'add', id: e.id };
     saveStore();
   },
-  'undo-entry': (el) => { const ids = el.dataset.id.split(','); STORE.manual = (STORE.manual || []).filter((m) => !ids.includes(m.id)); saveStore(); },
+  'undo-entry': (el) => { const ids = el.dataset.id.split(','); STORE.manual = (STORE.manual || []).filter((m) => !ids.includes(m.id)); if (STORE.owed) STORE.owed = STORE.owed.filter((d) => !ids.includes(d.tx || '')); saveStore(); },
   ocultar: () => { esconder(!oculto); render(); if (state.tab === 'inicio') toast({ title: oculto ? 'Valores escondidos' : 'Valores à mostra', duration: 1600 }); },
   atalho: () => abrirAtalho(),
   'atalho-criar': () => criarAtalho(),
@@ -257,7 +272,7 @@ document.addEventListener('click', (e) => {
   if (el.dataset.tab) { const voltou = el.classList.contains('h-back'); state.tab = el.dataset.tab as Aba; render(); $('#scroll').scrollTop = voltou && state.tab === 'penny' ? $('#scroll').scrollHeight : 0; return; }
   actions[el.dataset.act]?.(el);
 });
-document.addEventListener('load', (e) => { if (e.target instanceof HTMLImageElement && e.target.classList.contains('lg') && e.target.naturalWidth && e.target.naturalWidth < 48 && !/\.svg/.test(e.target.src)) perto(e, '.ci-b')?.remove(); }, true);
+document.addEventListener('load', (e) => { if (e.target instanceof HTMLImageElement && e.target.classList.contains('lg') && e.target.naturalWidth && e.target.naturalWidth < 48 && !/\.svg/.test(e.target.src)) perto(e, '.ci-b')?.remove(); else if (e.target instanceof HTMLImageElement && e.target.classList.contains('lg')) logoPronto(e.target); }, true);
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement && e.target.classList.contains('lg')) perto(e, '.ci-b')?.remove(); }, true);
 document.addEventListener('change', (e) => {
   const alvo = e.target as HTMLInputElement;
@@ -277,16 +292,18 @@ document.addEventListener('change', (e) => {
     return;
   }
   const k = alvo.dataset.sim as keyof Simulacao | undefined;
-  if (k) { state.sim[k] = alvo.value; render(); }
+  if (k && k !== 'valor') { state.sim[k] = k === 'pay' ? String(Math.min(48, Math.max(0, Math.round(Number(alvo.value) || 0)))) : alvo.value; render(); $<HTMLDetailsElement>('.sm-d').open = true; }
 });
 document.addEventListener('input', (e) => {
   const alvo = e.target as HTMLInputElement;
-  if (alvo.id === 'q') { state.q = alvo.value; state.showAll = false; $('#txlist').innerHTML = txListHtml(); }
+  if (alvo.id === 's-valor') { state.sim.valor = alvo.value; $('#s-out').innerHTML = saidaSimulador(); return; }
+  if (alvo.id === 'q') { state.q = alvo.value; state.showAll = false; marcarBusca(); $('#txlist').innerHTML = txListHtml(); }
 });
 document.addEventListener('submit', (e) => {
   const f = e.target as HTMLFormElement;
   if (f.id === 'loginForm') return;
   e.preventDefault();
+  const era = JSON.stringify(STORE);
   if (f.id === 'fAdd') {
     const amount = parseNum(campo('#a-val').value);
     if (!(amount > 0)) { campo('#a-val').setCustomValidity(T('Informe um valor maior que zero')); campo('#a-val').reportValidity(); return; }
@@ -345,7 +362,7 @@ document.addEventListener('submit', (e) => {
     STORE.cofrinho = v > 0 ? v : null;
     closeDlg(); saveStore();
   }
-  if (f.id !== 'fAdd' && f.id !== 'pnIn') toast({ title: 'Salvo', tone: 'success', duration: 1800 });
+  if (f.id !== 'fAdd' && f.id !== 'pnIn') comVolta('Salvo', era);
 });
 document.addEventListener('input', (e) => {
   const alvo = e.target as HTMLInputElement;

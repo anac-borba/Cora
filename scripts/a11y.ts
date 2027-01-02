@@ -5,7 +5,7 @@ const PORT = 3792;
 const BASE = 'http://localhost:' + PORT;
 const HOJE = '2026-12-23T15:00:00';
 const TELAS = ['inicio', 'gastos', 'penny', 'calendario', 'fixos', 'invest', 'config', 'simular'];
-const PERGUNTAS = ['reg', 'next', 'bill', 'inst', 'annual', 'fixed', 'saved', 'sim', 'cats', 'spend', 'subs', 'day', 'save'];
+const PERGUNTAS = ['owe', 'why', 'economy', 'wday', 'semana', 'reg', 'next', 'bill', 'inst', 'annual', 'fixed', 'saved', 'sim', 'cats', 'spend', 'subs', 'day', 'save'];
 const REGRAS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
 type Achado = { id: string; help: string; nodes: Array<{ target: unknown[]; failureSummary?: string }> };
 
@@ -61,13 +61,15 @@ async function main(): Promise<void> {
         }, tela);
         for (const tela of TELAS) { await vai(tela); await confere(tela); }
         await vai('penny');
-        for (const [i, pergunta] of PERGUNTAS.entries()) {
-          await page.locator('.chip-q').nth(i).click();
+        await page.click('.chip-t'); await confere('menu da penny'); await page.keyboard.press('Escape');
+        for (const frase of ['o Leo me deve 30 do cinema', 'quanto gastei com uber?', 'qual o sentido da vida']) { await page.fill('#pnq', frase); await page.press('#pnq', 'Enter'); await confere('penny ' + frase); }
+        for (const pergunta of PERGUNTAS) {
+          await page.click('.chip-t'); await page.click('.pm [data-id=' + pergunta + ']');
           await confere('penny ' + pergunta);
         }
         await vai('gastos');
         await page.locator('.tx').first().click();
-        await confere('janela compra');
+        await confere('janela compra'); await page.click('[data-act=tx-editar]'); await confere('janela editar compra');
         await page.keyboard.press('Escape');
         await page.click('[data-act=filter-open]');
         await confere('janela filtros');
@@ -81,7 +83,8 @@ async function main(): Promise<void> {
         await page.click('[data-act=goal]');
         await confere('janela meta');
         await page.keyboard.press('Escape');
-        await page.click('.h-bell');
+        await vai('fixos'); await page.locator('.ln').first().click(); await confere('folha do fixo'); await page.keyboard.press('Escape');
+        await vai('inicio'); await page.click('.h-bell');
         await confere('avisos');
         await page.keyboard.press('Escape');
         await page.click('.h-av');

@@ -4,7 +4,8 @@ import { alvoDaAbertura } from './alvo';
 import { atalhoStatus } from './atalho';
 import { abrirRapido, autoSync, buscarTaxa, fetchData, foto, guardarParaAbrir, loadStore, mudouDesde, syncUI } from './dados';
 import { show, showProblem } from './entrar';
-import { buildTx } from './estado';
+import { adiantarLogos } from './blocos';
+import { buildTx, fixed, TX } from './estado';
 import { codigoStatus } from './codigo';
 import { avisosStatus } from './notificar';
 import { faceNome, faceStatus } from './faceid';
@@ -22,6 +23,7 @@ export async function boot(): Promise<void> {
   await Promise.all([faceStatus(), codigoStatus()]);
   await loadStore();
   buildTx();
+  adiantarLogos([...TX.slice(0, 200), ...fixed().items]);
   if (!rapido) { show('app'); render(); } else if (mudouDesde(antes)) render(); else syncUI();
   guardarParaAbrir();
   autoSync();

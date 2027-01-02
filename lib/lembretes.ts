@@ -1,6 +1,8 @@
 import { addM, budgetValue, detectFixed, diffM, priceChanges, sum } from '../front/calc';
 import { anuais, distancia, estranhas, fatura, fechamento, metaVencida } from '../front/planos';
 import { preverFimDoMes } from '../front/previsao';
+import { semana } from '../front/analises';
+import { EN } from '../front/idioma';
 import { montar } from '../front/montar';
 import { nameFor } from '../front/servicos';
 import type { Guardado, Tx } from '../front/tipos';
@@ -54,17 +56,17 @@ export function lembretes(d: AppData, s: Partial<Guardado>, hoje: string): Lembr
   });
   else if (pct >= 80) out.push({
     id: 'orcamento:' + cur + ':80',
-    titulo: { pt: 'Restam ' + reais(teto - gasto) + ' neste mês', en: reais(teto - gasto) + ' left this month' },
-    texto: { pt: 'Você já usou ' + pct + '% do combinado.', en: 'You have used ' + pct + '% of your budget.' },
+    titulo: { pt: 'Você já usou ' + pct + '% do combinado', en: 'You have used ' + pct + '% of your budget' },
+    texto: { pt: 'Saíram ' + reais(gasto) + ' de ' + reais(teto) + ' neste mês.', en: reais(gasto) + ' of ' + reais(teto) + ' spent this month.' },
     ir: 'day'
   });
 
-  const nomes = new Map((Array.isArray(s.cats) ? s.cats : []).map((c) => [c.id, c.name])), cat = (id: string | null): string => (id ? nomes.get(id) || id : 'Sem categoria');
+  const nomes = new Map((Array.isArray(s.cats) ? s.cats : []).map((c) => [c.id, c.name])), cat = (id: string | null, l: Lingua = 'pt'): string => { const n = id ? nomes.get(id) || id : 'Sem categoria'; return l === 'en' ? EN[n] || n : n; };
   Object.entries(s.limits || {}).forEach(([id, limite]) => {
     const g = sum(tx.filter((t) => mes(t) === cur && t.category === id)), p = Math.floor((g / limite) * 100), passo = p >= 100 ? 100 : p >= 80 ? 80 : 0;
     if (passo) out.push({
       id: 'limite:' + id + ':' + cur + ':' + passo,
-      titulo: passo === 100 ? { pt: cat(id) + ' passou do limite', en: cat(id) + ' is over its limit' } : { pt: cat(id) + ' perto do limite', en: cat(id) + ' is close to its limit' },
+      titulo: passo === 100 ? { pt: cat(id) + ' passou do limite', en: cat(id, 'en') + ' is over its limit' } : { pt: cat(id) + ' perto do limite', en: cat(id, 'en') + ' is close to its limit' },
       texto: { pt: reais(g) + ' de ' + reais(limite) + ' neste mês.', en: reais(g) + ' of ' + reais(limite) + ' this month.' }, ir: 'cats'
     });
   });
@@ -77,8 +79,21 @@ export function lembretes(d: AppData, s: Partial<Guardado>, hoje: string): Lembr
       titulo: { pt: nomeDoMes(f.ym, 'pt') + ' fechou em ' + reais(f.total), en: nomeDoMes(f.ym, 'en') + ' closed at ' + reais(f.total) },
       texto: {
         pt: (f.antes == null ? '' : reais(Math.abs(dif)) + (dif > 0 ? ' a mais' : ' a menos') + ' que em ' + em('pt').toLowerCase() + '. ') + cat(topo.id) + ' foi a maior parte.',
-        en: (f.antes == null ? '' : reais(Math.abs(dif)) + (dif > 0 ? ' more' : ' less') + ' than in ' + em('en') + '. ') + cat(topo.id) + ' was the largest part.'
+        en: (f.antes == null ? '' : reais(Math.abs(dif)) + (dif > 0 ? ' more' : ' less') + ' than in ' + em('en') + '. ') + cat(topo.id, 'en') + ' was the largest part.'
       }, ir: 'close'
+    });
+  }
+
+  const w = new Date(hoje + 'T12:00:00Z').getUTCDay() === 0 ? semana(tx, hoje) : null;
+  if (w && w.total > 0) {
+    const dif = w.total - w.antes, igual = !w.antes || Math.abs(dif) < 1;
+    out.push({
+      id: 'semana:' + w.ate,
+      titulo: { pt: 'Sua semana: ' + reais(w.total), en: 'Your week: ' + reais(w.total) },
+      texto: {
+        pt: (igual ? '' : reais(Math.abs(dif)) + (dif > 0 ? ' a mais' : ' a menos') + ' que na anterior. ') + cat(w.topo) + ' foi a maior parte.',
+        en: (igual ? '' : reais(Math.abs(dif)) + (dif > 0 ? ' more' : ' less') + ' than the one before. ') + cat(w.topo, 'en') + ' was the largest part.'
+      }, ir: 'semana'
     });
   }
 

@@ -8,7 +8,8 @@ import { viewFixos } from './telas/fixos';
 import { viewGastos } from './telas/gastos';
 import { startBubble, stopBubble, viewInicio } from './telas/inicio';
 import { viewInvest } from './telas/invest';
-import { perguntas, viewPenny } from './telas/penny';
+import { viewPenny } from './telas/penny';
+import { chipsHtml } from './telas/perguntas';
 import { viewSimular } from './telas/simular';
 import { $, $$, CUR, esc, mLong, money, mShort, reduceMotion, TODAY } from './util';
 
@@ -32,7 +33,14 @@ function renderBanner(): void {
   }
   $('#banner').innerHTML = parts.join('');
 }
-const TELAS: Record<Aba, string> = { inicio: 'Início', gastos: 'Transações', simular: 'Simular uma compra', penny: 'Penny', fixos: 'Fixos', calendario: 'Gastos', invest: 'Investimentos', config: 'Configurações' };
+/** Com uma busca, valem todos os meses, e as setas de mês somem. */
+export function marcarBusca(): void {
+  const sim = state.tab === 'gastos' && !!state.q.trim();
+  document.body.classList.toggle('buscando', sim);
+  if (sim) $('#monthLabel').textContent = 'Todos os meses'; else if (state.tab === 'gastos') $('#monthLabel').textContent = rotuloDoMes();
+}
+const rotuloDoMes = (): string => (state.month.slice(0, 4) === TODAY.slice(0, 4) ? mLong(state.month).replace(/( de)? \d{4}$/, '') : mShort(state.month).replace(/^./, (a) => a.toUpperCase()) + ' ' + state.month.slice(0, 4));
+const TELAS: Record<Aba, string> = { inicio: 'Início', gastos: 'Transações', simular: 'Simular', penny: 'Penny', fixos: 'Fixos', calendario: 'Gastos', invest: 'Guardado', config: 'Configurações' };
 let lastTab: Aba | null = null, lastLook = '';
 let tickLast: { key: string; to: number; from: number; t0: number } | null = null;
 function tickNumbers(root: ParentNode): void {
@@ -57,18 +65,19 @@ export function render(): void {
   closePop();
   const principal = (t: Aba): boolean => t === 'inicio' || t === 'penny' || t === 'calendario';
   if (lastTab && lastTab !== state.tab && principal(lastTab) && !principal(state.tab)) state.volta = lastTab;
-  const shown = state.tab === 'simular' ? 'config' : state.tab;
+  const shown = state.tab;
   $$('.tab').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === shown ? 'page' : 'false'));
   moveInd();
-  $('#monthLabel').textContent = state.month.slice(0, 4) === TODAY.slice(0, 4) ? mLong(state.month).replace(/( de)? \d{4}$/, '') : mShort(state.month).replace(/^./, (a) => a.toUpperCase()) + ' ' + state.month.slice(0, 4);
+  $('#monthLabel').textContent = rotuloDoMes();
   const mt = state.tab === 'gastos';
+  marcarBusca();
   $('.month').hidden = !mt;
   const dockT = state.tab === 'inicio' || state.tab === 'penny' || state.tab === 'calendario';
-  { const hb = $('.h-back'), sub = state.tab === 'gastos'; hb.hidden = dockT; hb.dataset.tab = state.volta; hb.textContent = sub ? '‹' : '‹ ' + TELAS[state.volta]; hb.classList.toggle('mini', sub); hb.setAttribute('aria-label', 'Voltar para ' + TELAS[state.volta]); $('#hTitle').hidden = state.tab !== 'calendario'; } $('#dock').hidden = false; $('#sky').hidden = true;
+  { const hb = $('.h-back'), sub = !dockT && state.tab !== 'config', tt = $('#hTitle'); hb.hidden = dockT; hb.dataset.tab = state.volta; hb.setAttribute('aria-label', 'Voltar para ' + TELAS[state.volta]); document.body.classList.toggle('on-sub', sub); tt.hidden = state.tab === 'gastos' || (!sub && state.tab !== 'calendario'); tt.textContent = TELAS[state.tab]; } $('#dock').hidden = false; $('#sky').hidden = true;
   document.body.classList.remove('dock-off'); document.body.classList.toggle('on-home', state.tab === 'inicio'); document.body.classList.toggle('on-penny', state.tab === 'penny'); document.body.classList.toggle('on-cal', state.tab === 'calendario'); document.body.classList.toggle('on-cfg', state.tab === 'config');
-  $$('#dock [data-tab]').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === (shown === 'gastos' ? 'calendario' : shown) ? 'page' : 'false'));
+  $$('#dock [data-tab]').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === (shown === 'gastos' ? 'calendario' : principal(shown) || shown === 'config' ? shown : 'penny') ? 'page' : 'false'));
   $('#pnIn').hidden = state.tab !== 'penny';
-  $('#pnChips').innerHTML = perguntas().map((q) => '<button type="button" class="chip-q" data-act="ask" data-id="' + q[0] + '">' + q[1] + '</button>').join('');
+  if (state.tab === 'penny') $('#pnChips').innerHTML = chipsHtml();
   { const un = expenseIn(CUR).filter((t) => !t.category).length; $('#bellDot').hidden = !un; }
   $('#subtitle').textContent = DATA.meta.demo ? 'Dados de exemplo' : 'Itaú';
   const views: Record<Aba, () => string> = { inicio: viewInicio, gastos: viewGastos, simular: viewSimular, penny: viewPenny, fixos: viewFixos, calendario: viewCalendario, invest: viewInvest, config: viewConfig };

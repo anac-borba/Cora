@@ -3,6 +3,7 @@ type Lingua = 'pt' | 'en';
 interface Par { pt: string; en: string }
 
 export const EN: Record<string, string> = {
+  'Observação': 'Note', 'Conta anual': 'Yearly bill', 'Para onde foi': 'Where it went', 'O que subiu': 'What went up', 'Minha semana': 'My week', 'Economizar': 'Save money', 'Dia mais caro': 'Priciest day', 'Mês passado': 'Last month', 'Esta semana': 'This week', 'Fatura': 'Card statement', 'Anuais': 'Yearly', 'Próximos meses': 'Coming months', 'Saldo': 'Balance', 'Registrar gasto': 'Log expense', 'Simular compra': 'Simulate purchase', 'E se eu guardar': 'What if I save', 'Quem me deve': 'Who owes me', 'Planejar': 'Plan', 'Pergunte sobre': 'Ask about', 'Por que gastei mais?': 'Why did I spend more?', 'Como foi minha semana?': 'How was my week?', 'Onde posso economizar?': 'Where can I save?', 'Em que dia gasto mais?': 'Which day do I spend most?', 'Quem me deve?': 'Who owes me?', 'Tudo o que dá para perguntar': 'Everything you can ask', 'Nada por aqui.': 'Nothing here.', 'Últimas compras': 'Latest purchases', 'Onde está': 'Where it is', 'Guardando': 'Saving', 'Reserva': 'Safety net', 'meta atingida': 'goal reached', 'toque para informar o que você já guardou': 'tap to enter what you have saved', 'Mudar o saldo do Cofrinho': 'Change the Cofrinho balance', 'Todos os meses': 'All months', 'Simular': 'Simulate', 'Número de parcelas': 'Number of installments', 'Juros, desconto e mais parcelas': 'Interest, discount and more installments', 'Escreva o valor da compra.': 'Enter the purchase amount.', 'Cabe no Pix': 'Pix fits', 'Não cabe no Pix': 'Pix does not fit', 'Cabe no cartão': 'It fits on the card', 'Não cabe no cartão': 'It does not fit on the card', 'vão faltar para as contas do mês': 'short for this month’s bills', 'De nada! Estou por aqui.': 'You are welcome! I am here.', 'Oi, Ana!': 'Hi, Ana!', 'O que você quer saber?': 'What would you like to know?', 'Respondo sobre seus gastos, contas e planos, e anoto o que você contar.': 'I answer about your spending, bills and plans, and log what you tell me.', 'Ver tudo': 'See all', 'Todo mundo já pagou.': 'Everyone has paid.', 'Ninguém te deve. Para anotar, diga “a Bia me deve 45 do jantar”.': 'Nobody owes you. To log one, say “Bia owes me 45 for dinner”.', 'Já pagaram': 'Already paid', 'nos últimos 30 dias': 'in the last 30 days', 'Quando o Pix chegar com o nome da pessoa, eu marco sozinha.': 'When a Pix arrives with their name, I tick it off myself.', 'Te devem': 'Owed to you', 'Recebi': 'Received', 'Ainda não tenho meses suficientes para comparar.': 'I do not have enough months to compare yet.', 'O total ficou igual ao normal.': 'The total was the same as usual.', 'Nada fora do normal: você está gastando como sempre.': 'Nothing unusual: you are spending as always.', 'Rever assinaturas': 'Review subscriptions', 'Dá para poupar': 'You could save', 'voltar ao normal': 'back to normal', 'metade das vezes': 'half as often', 'Preciso de pelo menos três semanas de compras para responder.': 'I need at least three weeks of purchases to answer.', 'em média, nos últimos 3 meses': 'on average, over the last 3 months', 'Nenhum gasto nos últimos 7 dias.': 'No spending in the last 7 days.', 'Foi assim que a semana passou.': 'This is how the week went.', 'Não achei assinaturas.': 'I found no subscriptions.', 'Nenhuma mudou de preço neste mês.': 'None changed price this month.', 'E no mês passado?': 'And last month?', 'E nos últimos 3 meses?': 'And in the last 3 months?', 'E este ano?': 'And this year?', 'Essa eu ainda não sei responder.': 'I cannot answer that yet.', 'Talvez uma destas ajude:': 'Maybe one of these helps:', 'Desfeito.': 'Undone.', 'Marquei aqui.': 'Noted here.',
   'Entrou hoje': 'Came in today', 'Neste mês': 'This month',
   'Quanto já está comprometido?': 'How much is already committed?', 'Minha fatura': 'My card statement', 'Minhas parcelas': 'My installments', 'Contas anuais': 'Yearly bills', 'Meu 2026': 'My 2026', 'Já comprometido': 'Already committed', 'O banco não enviou os dados da fatura.': 'The bank did not send the statement data.', 'A fatura fechou e vence amanhã.': 'The statement closed and is due tomorrow.', 'A fatura fechou e vence hoje.': 'The statement closed and is due today.', 'Fatura fechada': 'Closed statement', 'Fatura aberta': 'Open statement', 'soma das suas compras, pode variar um pouco': 'the sum of your purchases, may vary a little', 'Vencimento': 'Due date', 'Limite usado': 'Limit used', 'Limite total': 'Total limit', 'Você não tem parcelas em andamento.': 'You have no ongoing installments.', 'Ainda não encontrei contas que vêm uma vez por ano. Para marcar uma, abra a compra e ligue “Todo ano”.': 'I have not found bills that come once a year yet. To mark one, open the purchase and turn on “Every year”.', 'por ano': 'per year', 'Todo ano': 'Every year', 'Baixar em PDF': 'Download PDF', 'igual': 'same', 'Mês mais caro': 'Most expensive month', 'Onde você mais foi': 'Where you went most', 'Há um ano': 'A year ago', 'Ver fixos': 'See recurring', 'Esconder valores': 'Hide amounts', 'Mostrar valores': 'Show amounts', 'Valores escondidos': 'Amounts hidden', 'Valores à mostra': 'Amounts shown', 'Siri e Apple Pay': 'Siri and Apple Pay', 'Ligado': 'On', 'Copie a chave agora. Ela não aparece de novo.': 'Copy the key now. It is not shown again.', 'Endereço': 'Address', 'Chave': 'Key', 'Copiar': 'Copy', 'Copiado': 'Copied', 'Lance gastos pelo app Atalhos, sem abrir o Cora. A chave só lança, não lê nada.': 'Log expenses from the Shortcuts app, without opening Cora. The key can only add, not read.', 'Trocar a chave': 'Replace the key', 'Criar chave': 'Create key', 'Atalho desligado': 'Shortcut turned off', 'Não consegui copiar': 'Could not copy', 'Usar o CDI': 'Use the CDI rate', 'Limite por mês (opcional)': 'Monthly limit (optional)', 'Escolher arquivo': 'Choose file', 'O Cora guarda uma cópia por dia das suas anotações, por 30 dias.': 'Cora keeps one copy of your notes per day, for 30 days.', 'Voltar a este dia': 'Go back to this day', 'Ainda não há cópias automáticas. Você pode usar um arquivo de backup.': 'There are no automatic copies yet. You can use a backup file.', 'Voltar ao que era nesse dia? O que você anotou depois sai.': 'Go back to that day? What you noted afterwards goes away.', 'vence hoje': 'due today', 'Como foi o mês passado?': 'How was last month?', 'Quanto tenho na conta?': 'How much is in my account?',
   'ontem': 'yesterday', 'anteontem': 'two days ago', 'nesta semana': 'this week', 'na semana passada': 'last week', 'Supus que foi no cartão; se foi em dinheiro, diga “em dinheiro” no fim.': 'I assumed it was by card; if it was cash, end with “in cash”.',
@@ -38,7 +39,58 @@ export const EN: Record<string, string> = {
   'Preferências': 'Preferences', 'Idioma': 'Language', 'Tema': 'Theme', 'Claro': 'Light', 'Escuro': 'Dark', 'Cor de destaque': 'Accent color', 'Azul': 'Blue', 'Verde': 'Green', 'Violeta': 'Violet', 'Logos dos serviços': 'Service logos', 'Acesso': 'Access', 'Face ID': 'Face ID', 'Orçamento': 'Budget', 'Cofrinho': 'Cofrinho', 'Rendimento ao ano': 'Yearly return', 'Guardar por mês': 'Save per month', 'Dados': 'Your data', 'Atualizar agora': 'Refresh now', 'Atualizando…': 'Refreshing…', 'Exportar CSV': 'Export CSV', 'Relatório em PDF': 'PDF report', 'Relatório pronto': 'Report ready', 'Nada para mostrar neste mês': 'Nothing to show for this month', 'gastos no mês': 'spent this month', 'gastos no mês, acima do combinado': 'spent this month, over budget', 'gastos no mês, dentro do combinado': 'spent this month, within budget', 'Combinado': 'Budget', 'Por categoria': 'By category', 'Maiores gastos': 'Largest expenses', 'média': 'average', 'Gastos fixos': 'Recurring costs', 'Outros gastos': 'Other expenses', 'Fazer backup': 'Back up', 'Restaurar backup': 'Restore backup', 'Transações removidas': 'Removed transactions', 'Restaurar': 'Restore', 'Nada removido.': 'Nothing removed.', 'Gastos fixos ocultos': 'Hidden recurring costs', 'Sair': 'Sign out', 'Indisponível neste navegador': 'Not available in this browser', 'Pronto': 'Done', 'por mês': 'per month', 'dia 1': 'day 1', 'a mais': 'more'
 };
 
-const PAT = [
+const PARES: Array<[string, string]> = [
+  ['E em {#}x?', 'And in {0}x?'],
+  ['já sem {$} de contas a vencer', 'after {0} in upcoming bills'],
+  ['{#} compras em {#} meses', '{0} purchases in {1} months'],
+  ['{#} entradas em {#} meses', '{0} deposits in {1} months'],
+  ['por mês, {#}% do combinado', 'per month, {0}% of budget'],
+  ['rende uns {$} por mês', 'earns about {0} a month'],
+  ['cobre {0} meses de gastos, o ideal são 6', 'covers {0} months of spending, 6 is ideal'],
+  ['{$} por mês', '{0} per month'],
+  ['Em {0}/{#}', 'In {0}/{1}'],
+  ['guarde {$} por mês até {0}', 'save {0} a month until {1}'],
+  ['o prazo passou, faltam {$}', 'deadline passed, {0} to go'],
+  ['faltam {$}', '{0} to go'],
+  ['{0} · parcela {#} de {#}', '{0} · installment {1} of {2}'],
+  ['Previsão bruta, a {0} ao ano. O rendimento real varia, e há imposto.', 'Gross estimate, at {0} a year. Real returns vary, and there is tax.'],
+  ['Cabe em {#}x', 'It fits in {0}x'],
+  ['Não cabe em {#}x', 'It does not fit in {0}x'],
+  ['{$} por mês.', '{0} per month.'],
+  ['No mês mais apertado, {0}, ainda sobram {$}.', 'In the tightest month, {0}, you still have {1} left.'],
+  ['Em {0}, passa {$} do combinado.', 'In {0}, it goes {1} over budget.'],
+  ['Em {#}x cabe: {$} por mês.', 'In {0}x it fits: {1} per month.'],
+  ['Juntando {$} por mês, você chega lá em {#} meses.', 'Saving {0} a month, you get there in {1} months.'],
+  ['Juntando {$} por mês, você chega lá em {#} mês.', 'Saving {0} a month, you get there in {1} month.'],
+  ['Com o que você tem guardado dá para pagar à vista, e ficariam {$}.', 'Your savings cover it in full, leaving {0}.'],
+  ['Você ainda pode gastar {$} neste mês.', 'You can still spend {0} this month.'],
+  ['pagou em {0}', 'paid on {0}'],
+  ['{w} mal começou, então olhei {w}.', '{0} has barely started, so I looked at {1}.'],
+  ['Saíram {$} a mais que o normal.', 'You spent {0} more than usual.'],
+  ['Na verdade, saíram {$} a menos que o normal.', 'Actually, you spent {0} less than usual.'],
+  ['O que mais subiu foi {0}.', '{0} went up the most.'],
+  ['o normal é {$}', '{0} is usual'],
+  ['o normal até o dia {#} é {$}', '{1} is usual by day {0}'],
+  ['Comece por {0}, que passou do normal no mês passado.', 'Start with {0}, which was above usual last month.'],
+  ['Comece por {0}: são {#} compras por mês.', 'Start with {0}: {1} purchases a month.'],
+  ['por mês, e {$} em um ano', 'a month, and {0} in a year'],
+  ['por mês, e {$} por ano', 'a month, and {0} a year'],
+  ['Sem as contas fixas, seu dia mais caro é {0}.', 'Recurring bills aside, your priciest day is {0}.'],
+  ['Foram {$} a mais que na semana anterior.', '{0} more than the week before.'],
+  ['Foram {$} a menos que na semana anterior.', '{0} less than the week before.'],
+  ['De {0} a {0}', 'From {0} to {1}'],
+  ['{0} ficou mais caro: era {$}.', '{0} got more expensive: it was {1}.'],
+  ['subiu {#}%', 'up {0}%'],
+  ['Nada em {0} ainda.', 'Nothing in {0} yet.'],
+  ['Em {#}x são {$} por mês, e cabe.', 'In {0}x it is {1} a month, and it fits.'],
+  ['Em {#}x são {$} por mês, e passa do combinado em {0}.', 'In {0}x it is {1} a month, and goes over budget in {2}.'],
+  ['Já separei {$} para as contas que ainda vencem.', 'I set aside {0} for the bills still due.'],
+  ['Com as contas que ainda vencem, faltam {$}.', 'With the bills still due, you are {0} short.'],
+  ['{w} te deve {$}.', '{0} owes you {1}.'],
+  ['Anotei: {0} te deve {$}.', 'Noted: {0} owes you {1}.'],
+  ['{0} pagou {$}.', '{0} paid {1}.'],
+  ['Não achei dívida de {0}.', 'I found no debt from {0}.'],
+  ['Mostrar os {#} ocultos de novo', 'Show the {0} hidden ones again'],
   ['Bom dia, {0}', 'Good morning, {0}'], ['Boa tarde, {0}', 'Good afternoon, {0}'], ['Boa noite, {0}', 'Good evening, {0}'],
   ['Atualizado há {0}', 'Updated {0} ago'], ['{#} transações novas', '{0} new transactions'],
   ['dia {#} de {#} · {#}% do combinado', 'day {0} of {1} · {2}% of budget'], ['dia {#} de {#}', 'day {0} of {1}'],
@@ -120,7 +172,8 @@ const PAT = [
   ['{0} vence hoje: {$}.', '{0} is due today: {1}.'], ['{0} vence amanhã: {$}.', '{0} is due tomorrow: {1}.'], ['{0} vence dia {#}: {$}.', '{0} is due on day {1}: {2}.'],
   ['{0} agora é {1}.', '{0} is now {1}.'],
   ['{$} de {$}', '{0} of {1}'], ['de {$}', 'of {0}'], ['{0} · {1}', '{0} · {1}']
-].map(([pt, en]) => {
+];
+const PAT = PARES.map(([pt, en]) => {
   let n = 0;
   const src = pt.replace(/[.*+?^$()|[\]\\]/g, (c, i) => (c === '$' && pt[i - 1] === '{' ? c : '\\' + c))
     .replace(/\{(\d|#|\$|w)\}/g, (_, k) => { n++; return k === '#' ? '(\\d+)' : k === '$' ? '((?:− ?)?R\\$\\s?[\\d.]+(?:,\\d+)?)' : k === 'w' ? '([^\\s\\d,]+)' : '(.+?)'; });
@@ -129,14 +182,16 @@ const PAT = [
 
 export function translate(text: string): string {
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(String(text == null ? '' : text))!;
-  const s = m[2];
+  const s = m[2]!;
   if (!s) return text;
-  if (Object.prototype.hasOwnProperty.call(EN, s)) return m[1] + EN[s] + m[3];
+  if (Object.prototype.hasOwnProperty.call(EN, s)) return m[1] + EN[s]! + m[3];
   if (!/[A-Za-zÀ-ú]/.test(s)) return text;
   for (const p of PAT) {
     const h = p.re.exec(s);
-    if (h) return m[1] + p.en.replace(/\{(\d)\}/g, (_, i) => translate(h[Number(i) + 1])) + m[3];
+    if (h) return m[1] + p.en.replace(/\{(\d)\}/g, (_, i) => translate(h[Number(i) + 1]!)) + m[3];
   }
+  const frases = s.split(/(?<=[.!?:])\s+(?=[A-ZÀ-Ú])/);
+  if (frases.length > 1) return m[1] + frases.map(translate).join(' ') + m[3];
   return text;
 }
 

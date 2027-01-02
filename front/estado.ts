@@ -4,6 +4,7 @@ import * as calc from './calc';
 import { addM, detectFixed, sum } from './calc';
 import { suggestCategory } from './conversa';
 import { montar } from './montar';
+import { contasAVencer } from './analises';
 import { CUR, TODAY } from './util';
 
 const DEFAULT_CATS: Categoria[] = [
@@ -37,7 +38,7 @@ export const catLabel = (id: string): string => (id === NOCAT ? NOCAT : catName(
 export const catColor = (id: string): string => (CATMAP[id] && HEX.test(CATMAP[id].color) ? CATMAP[id].color : '#D97706');
 export const catOf = (t: Tx): string => t.category || NOCAT;
 const defaultStore = armazenamento.defaultStore;
-export const state: Estado = { chat: [], tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, q: '', showAll: false, cal: { off: 0, sort: 'date' }, volta: 'inicio', sim: { n: '12', valor: '2000', juros: '0', desc: '0', pay: 'card12' } };
+export const state: Estado = { chat: [], tab: 'inicio', month: CUR, dir: 'out', filter: 'all', fl: { methods: [], cats: [], days: [] }, q: '', showAll: false, cal: { off: 0, sort: 'date' }, volta: 'inicio', sim: { n: '12', valor: '2000', juros: '0', desc: '0', pay: '12' } };
 export let DATA = null as unknown as Dados;
 export let STORE: Guardado = defaultStore();
 export let TX: Tx[] = [];
@@ -108,18 +109,12 @@ export function varAvg(): number {
 }
 export const keyOfTx = (t: Tx): string => (t.inst && t.inst.total > 1 ? t.key + '#' + t.inst.total : t.key);
 export const isFixedTx = (t: Tx): boolean => t.kind === 'expense' && fixed().items.some((i) => i.key === keyOfTx(t));
-const isSub = (t: Tx): boolean => /assinatura/i.test(catLabel(t.category || ''));
-export function subsOf(ym: string): { items: Array<{ d: string; v: number }>; total: number } {
-  const g: Mapa<{ d: string; v: number }> = {};
-  expenseIn(ym).filter(isSub).forEach((t) => { const k = t.key || t.desc; (g[k] = g[k] || { d: t.desc, v: 0 }); g[k].v += t.amount; });
-  const items = Object.values(g).sort((a, b) => b.v - a.v);
-  return { items, total: items.reduce((a, x) => a + x.v, 0) };
-}
 export function monthsBack(n: number): string[] { const o: string[] = []; for (let i = n - 1; i >= 0; i--) o.push(addM(CUR, -i)); return o; }
-export function daysInfo(): { B: number; left: number; daysLeft: number; perDay: number } {
+/** `left` é o que sobra do combinado depois das contas que ainda vencem; `due` é a soma delas. */
+export function daysInfo(): { B: number; left: number; due: number; daysLeft: number; perDay: number } {
   const nowD = new Date(TODAY + 'T12:00:00'), dim = new Date(Number(CUR.slice(0, 4)), Number(CUR.slice(5, 7)), 0).getDate();
-  const B = budgetValue(), left = B - sum(expenseIn(CUR)), daysLeft = Math.max(1, dim - nowD.getDate() + 1);
-  return { B, left, daysLeft, perDay: left > 0 ? left / daysLeft : 0 };
+  const B = budgetValue(), due = contasAVencer(fixed(), TX, TODAY), left = B - sum(expenseIn(CUR)) - due, daysLeft = Math.max(1, dim - nowD.getDate() + 1);
+  return { B, left, due, daysLeft, perDay: left > 0 ? left / daysLeft : 0 };
 }
 /** O que há nas contas agora, sem cartão nem investimento. Nulo quando o banco não mandou. */
 export function saldoEmConta(): number | null {

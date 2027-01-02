@@ -2,6 +2,30 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.20.0] - 2027-01-02
+### Adicionado
+- A Penny responde por que você gastou mais, onde dá para economizar, em que dia da semana você gasta mais e como foi a semana. No começo do mês, ela olha o mês que fechou e diz isso
+- A Penny entende a continuação: "quanto gastei com uber?", "e em novembro?", "e em 3x?". Também entende o assunto solto ("uber mês passado"), cumprimentos e "ano passado"
+- Quem me deve: "dividi o jantar de 90 com a Bia" ou "o Leo me deve 30". Quando o Pix chega com o nome e o valor, a dívida sai sozinha
+- Resumo da semana no domingo, na notificação e nos Avisos
+- Desfazer o que a Penny mudou, a troca de categoria e qualquer edição salva
+- Início no computador com as próximas contas e as últimas compras
+### Alterado
+- O "ainda pode gastar" desconta as contas que ainda vencem no mês, e o anel mostra essa parte mais clara
+- A Penny sugere três perguntas por vez, de acordo com a conversa, e o resto fica em um menu por assunto
+- Assinaturas mostra todas, cobradas ou não, com o custo por ano e as que subiram
+- Fixos, Guardado, Simular e a busca de Gastos redesenhados
+- Detalhe da compra mostra o essencial, e os campos abrem em Editar
+- De 54 para 11 tamanhos de letra e de 46 tipos de canto para seis medidas no app inteiro. Os números dos dias no calendário ficaram neutros
+### Corrigido
+- "Dia da semana" e "economizar" recebiam respostas de outro assunto
+- A conversa inteira se animava de novo a cada mensagem
+- Logos piscavam em branco ao carregar
+- "É o pagamento da fatura" aparecia em vermelho, como se apagasse algo
+- Nomes de categoria em português nos avisos em inglês
+### Removido
+- 118 estilos e uma fonte sem uso
+
 ## [1.19.1] - 2027-01-02
 ### Corrigido
 - A faixa do topo, que evita o desfoque do iOS 26, agora existe desde a tela de entrada.

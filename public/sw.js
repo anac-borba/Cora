@@ -1,7 +1,7 @@
 'use strict';
-const CACHE = 'cora-shell-v71';
+const CACHE = 'cora-shell-v72';
 const ESPERA = 1200;
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'playfair.ttf', 'fontes/gabarito.woff2', 'fontes/familjen-grotesk-600.woff2', 'entrar-dia.webp', 'entrar-noite.webp'];
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'fontes/gabarito.woff2', 'fontes/familjen-grotesk-600.woff2', 'entrar-dia.webp', 'entrar-noite.webp'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

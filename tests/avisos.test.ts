@@ -53,7 +53,7 @@ test('lembretes: conta que vence amanhã, na virada do mês e no fim de mês cur
   const l = mensal('28', ['2026-09', '2026-10', '2026-11']);
   assert.deepEqual(ids(l, '2026-12-27'), ['conta:2026-12-28']);
   assert.deepEqual(ids(l, '2026-12-26'), []);
-  assert.deepEqual(ids([...l, tx('2026-12-24', 'Netflix', 44.9)], '2026-12-27'), [], 'já paga neste mês');
+  assert.deepEqual(ids([...l, tx('2026-12-24', 'Netflix', 44.9)], '2026-12-27'), ['semana:2026-12-26'], 'já paga neste mês; no domingo, só o resumo da semana');
   assert.deepEqual(ids(mensal('01', ['2026-10', '2026-11', '2026-12']), '2026-12-31'), ['conta:2027-01-01']);
   assert.deepEqual(ids(mensal('31', ['2026-10', '2026-12', '2027-01']), '2027-02-27'), ['conta:2027-02-28']);
   assert.deepEqual(ids(l, '2026-12-27', { fixedHidden: { netflix: true } }), []);

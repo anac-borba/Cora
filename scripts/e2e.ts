@@ -112,12 +112,14 @@ async function main(): Promise<void> {
     check(await page.locator('[data-act=undo-entry]').count() === 1, 'cupom confirmado vira lançamento');
     await page.click('[data-act=undo-entry]');
 
+    const pergunta = async (id: string): Promise<void> => { await page.click('.chip-t'); await page.click('.pm [data-id=' + id + ']'); };
+    check(await page.locator('.chip-r .chip-q').count() <= 3, 'a Penny sugere no máximo três perguntas por vez');
     for (const [id, abre] of [['fixed', '[data-tab=fixos]'], ['saved', '[data-tab=invest]'], ['cats', '[data-act=manage-cats]']] as const) {
-      await page.click('.chip-q[data-id=' + id + ']');
+      await pergunta(id);
       await page.waitForSelector('.pn-msgs .pill-b' + abre);
     }
     check(true, 'Penny traz fixos, guardado e categorias');
-    await page.click('.chip-q[data-id=reg]');
+    await pergunta('reg');
     await page.fill('#pnq', 'padaria'); await page.press('#pnq', 'Enter');
     await page.waitForFunction(() => /Faltou o valor/.test(document.querySelector('.pn-msgs')!.textContent!));
     await page.fill('#pnq', '30 na padaria, no Pix'); await page.press('#pnq', 'Enter');
@@ -137,7 +139,15 @@ async function main(): Promise<void> {
     check(await fala('dividi a padaria', /15,00, a sua parte de R\$\s30,00/), 'Penny divide uma compra');
     check(await fala('apaga a padaria', /Apaguei Padaria/), 'Penny apaga o que foi lançado');
     check(await fala('recebi 500 do meu pai', /Anotei a entrada/), 'Penny anota uma entrada');
-    await page.click('.chip-q[data-id=sim]');
+    check(await fala('por que gastei mais esse mês?', /normal/) && await fala('onde posso economizar?', /Comece por|Nada fora/) && await fala('que dia da semana gasto mais?', /dia mais caro/), 'Penny compara, sugere cortes e acha o dia mais caro');
+    check(await fala('quanto gastei com uber?', /compra/) && await fala('e em novembro?', /em novembro/), 'Penny entende a continuação da pergunta');
+    await fala('dividi o jantar de 90 com a Bia', /Bia te deve/); await fala('quem me deve?', /Pix/);
+    check(/Bia/.test(await page.locator('.pn-msgs .pc').last().innerText()), 'Penny guarda quem deve');
+    await page.locator('[data-act=recebi]').last().click();
+    check(await fala('quem me deve?', /Ninguém te deve/), 'dívida recebida sai da lista');
+    await fala('muda a netflix para lazer', /agora é Lazer/); await page.locator('[data-act=desfazer-fala]').click();
+    check(/Desfeito/.test(await page.locator('.pn-msgs .bp').last().innerText()), 'dá para desfazer o que a Penny mudou');
+    await pergunta('sim');
     await page.fill('[data-pv]', '2000');
     check(await page.locator('.pv-o .pt-r').count() === 4 && /12x R\$/.test(await page.locator('.pv-o').innerText()), 'Penny simula uma compra na conversa');
     await page.locator('[data-act=goto-sim]').last().click();
@@ -163,7 +173,7 @@ async function main(): Promise<void> {
     check(JSON.parse(bkTxt).app === 'cora', 'o backup é da Cora');
 
     await page.click('.dock [data-tab=inicio]');
-    await page.click('.dock [data-tab=penny]'); await page.click('.chip-q[data-id=saved]'); await page.locator('.pn-msgs .pill-b[data-tab=invest]').last().click();
+    await page.click('.dock [data-tab=penny]'); await pergunta('saved'); await page.locator('.pn-msgs .pill-b[data-tab=invest]').last().click();
     await page.click('[data-act=goal]');
     await page.fill('#g-name', 'Viagem');
     await page.fill('#g-target', '3000');
@@ -173,7 +183,7 @@ async function main(): Promise<void> {
     await page.click('#fGoal button[type=submit]');
     await page.waitForFunction(() => /guarde R\$/.test(document.body.innerText));
     check(/guarde R\$/.test(await page.locator('body').innerText()), 'meta com prazo mostra quanto guardar por mês');
-    await page.click('.h-av');
+    await page.click('.dock [data-tab=inicio]'); await page.click('.h-av');
 
     await page.route('**/api/aparelhos', (r) => r.fulfill({ json: r.request().method() === 'POST' ? { ok: true } : { aparelhos: [{ id: 'a'.repeat(22), nome: 'Mac · Chrome', visto: Date.now(), este: true, faceId: false }, { id: 'b'.repeat(22), nome: 'iPhone · Safari', visto: Date.now() - 864e5, este: false, faceId: true }] } }));
     await page.click('[data-act=aparelhos]');
